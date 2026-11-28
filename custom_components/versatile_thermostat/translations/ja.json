@@ -312,7 +312,7 @@
                     "auto_tpi_continuous_kext": "Kext の継続学習"
                 },
                 "data_description": {
-                    "heater_heating_time": "最大電力に到達するまでの時間（分）です\n\n| タイプ | 暖房時間 |\n| :--- | :--- |\n| 電気ラジエーター | 5 分 |\n| 温水ラジエーター | 15 分 |\n| 床暖房 | 30 分 |",
+                    "heater_heating_time": "ヒーターの電源を入れてから最大電力に到達するまでの時間（分）です。Auto TPI はこの値を使って、調整の目標とする応答速度を決めます。\n\n| タイプ | 暖房時間 |\n| :--- | :--- |\n| 電気ラジエーター | 5 分 |\n| 温水ラジエーター | 15 分 |\n| 床暖房 | 30 分 |",
                     "auto_tpi_continuous_kext": "AutoTPI のセッション外でも外部係数（Kext）の継続学習を有効にする場合はチェックを入れてください。"
                 }
             },
@@ -716,7 +716,7 @@
                     "auto_tpi_continuous_kext": "Kext の継続学習"
                 },
                 "data_description": {
-                    "heater_heating_time": "最大電力に到達するまでの時間（分）です\n\n| タイプ | 暖房時間 |\n| :--- | :--- |\n| 電気ラジエーター | 5 分 |\n| 温水ラジエーター | 15 分 |\n| 床暖房 | 30 分 |",
+                    "heater_heating_time": "ヒーターの電源を入れてから最大電力に到達するまでの時間（分）です。Auto TPI はこの値を使って、調整の目標とする応答速度を決めます。\n\n| タイプ | 暖房時間 |\n| :--- | :--- |\n| 電気ラジエーター | 5 分 |\n| 温水ラジエーター | 15 分 |\n| 床暖房 | 30 分 |",
                     "auto_tpi_continuous_kext": "AutoTPI のセッション外でも外部係数（Kext）の継続学習を有効にする場合はチェックを入れてください。"
                 }
             },
@@ -1057,5 +1057,11 @@
             }
         }
     },
-    "exceptions": {}
+    "exceptions": {},
+    "issues": {
+        "auto_tpi_relearn": {
+            "title": "Auto TPI：{name} の係数を学習し直してください",
+            "description": "{name} の Auto TPI 学習が改善されました。以前に学習した係数（Kint {kint}、Kext {kext}）は正しくない可能性があり、特に Kint は低すぎることがよくあります。Auto TPI カード、Equinox ダッシュボード、または `reinitialise: true` を付けた `versatile_thermostat.set_auto_tpi_mode` アクションから、新しい学習セッションを開始してください。セッションが始まると、このメッセージは消えます。"
+        }
+    }
 }
