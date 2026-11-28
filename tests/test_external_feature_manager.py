@@ -2,6 +2,7 @@
 
 """Test that external feature managers (provided by plugins) are refreshed on each cycle."""
 
+import asyncio
 import logging
 from datetime import datetime, timedelta
 
@@ -353,3 +354,102 @@ async def test_unload_last_entry_without_plugin_removes_api(hass: HomeAssistant,
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert DOMAIN not in hass.data
+
+
+class _BlockingPropHandler:
+    """External proportional handler whose data loading waits until it is released."""
+
+    def __init__(self, release: asyncio.Event):
+        self.release = release
+        self.removed = False
+        self.started = False
+
+    def init_algorithm(self):
+        """Nothing to build."""
+
+    def on_scheduler_ready(self, scheduler):
+        """The scheduler is not needed."""
+
+    async def async_added_to_hass(self):
+        """Load the data: waits for the release."""
+        await self.release.wait()
+
+    async def async_startup(self):
+        """Record that the handler was started."""
+        self.started = True
+
+    def remove(self):
+        """Record that the handler was removed."""
+        self.removed = True
+
+
+class _BlockingPropFactory:
+    """Factory registered after the thermostat was built."""
+
+    name = "late_external_prop"
+
+    def __init__(self, handler: _BlockingPropHandler):
+        self.handler = handler
+
+    def create(self, thermostat):
+        """Return the handler."""
+        return self.handler
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_removal_while_the_late_handler_loads_stops_the_startup(
+    hass: HomeAssistant, skip_hass_states_is_state, skip_send_event, fake_underlying_switch: MockSwitch
+):
+    """An entity removed while its late-registered handler loads must not start the handler or the managers."""
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="TheLatePropName",
+        unique_id="latePropUniqueId",
+        data={
+            CONF_NAME: "TheLatePropName",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH,
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            "eco_temp": 17,
+            "comfort_temp": 18,
+            "boost_temp": 19,
+            CONF_USE_WINDOW_FEATURE: False,
+            CONF_USE_MOTION_FEATURE: False,
+            CONF_USE_POWER_FEATURE: False,
+            CONF_USE_PRESENCE_FEATURE: False,
+            CONF_UNDERLYING_LIST: ["switch.mock_switch"],
+            CONF_PROP_FUNCTION: "late_external_prop",
+            CONF_MINIMAL_ACTIVATION_DELAY: 30,
+            CONF_MINIMAL_DEACTIVATION_DELAY: 0,
+            CONF_SAFETY_DELAY_MIN: 5,
+            CONF_SAFETY_MIN_ON_PERCENT: 0.3,
+            CONF_DEVICE_POWER: 200,
+        },
+    )
+    entity = await create_thermostat(hass, entry, "climate.thelatepropname")
+    assert entity._algo_handler is None
+
+    release = asyncio.Event()
+    handler = _BlockingPropHandler(release)
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    api.register_prop_algorithm(_BlockingPropFactory(handler))
+    try:
+        startup = hass.async_create_task(entity.async_startup(api.find_central_configuration()))
+        await asyncio.sleep(0)
+        assert not startup.done()
+
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        assert handler.removed
+
+        release.set()
+        await startup
+
+        assert not handler.started
+        assert not entity._is_startup_done
+    finally:
+        api.unregister_prop_algorithm("late_external_prop")
