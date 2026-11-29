@@ -147,6 +147,8 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
     async def async_startup(self, central_configuration):
         """Startup the Entity. Listen to the underlying state changes"""
         await super().async_startup(central_configuration)
+        if self._is_removed:
+            return
 
         # Register the valve listener
         for under in self._underlyings_valve_regulation:

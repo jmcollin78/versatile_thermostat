@@ -666,11 +666,17 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
     async def async_startup(self, central_configuration):
         """Triggered on startup, used to get old state and set internal states
         accordingly. This is triggered by VTherm API"""
+        if self._is_removed:
+            return
+
         write_event_log(_LOGGER, self, "Start up VTherm")
 
         # Issue #2087 - restore the inhibition (gate closed) before any manager or underlying
         # starts. set_inhibition / unset_inhibition are refused until this has run.
         old_state = await self.async_get_last_state()
+        # Removed while waiting: the managers stopped by the removal must stay stopped
+        if self._is_removed:
+            return
         self._startup_last_state = (old_state,)
         self._inhibition.restore_state(old_state)
 
@@ -686,6 +692,9 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         # start listening for all managers
         for manager in self._managers:
             await manager.start_listening()
+            if self._is_removed:
+                manager.stop_listening()
+                return
 
         await self.get_my_previous_state()
 

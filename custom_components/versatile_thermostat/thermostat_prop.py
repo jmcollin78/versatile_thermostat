@@ -206,8 +206,14 @@ class ThermostatProp(BaseThermostat[T], Generic[T]):
             # Catch up on the lifecycle call that was skipped at entity creation.
             await self._algo_handler.async_added_to_hass()
 
+        # The entity can be removed while the handler loads its data (a reload of the
+        # entry is not serialized with this startup): the removal has already stopped
+        # the handler and the managers, so nothing must be started again.
+        if self._is_removed:
+            return
+
         await super().async_startup(central_configuration)
-        if self._algo_handler:
+        if self._algo_handler and not self._is_removed:
             await self._algo_handler.async_startup()
 
     def remove_thermostat(self):
