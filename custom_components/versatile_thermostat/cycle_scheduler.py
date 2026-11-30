@@ -31,6 +31,7 @@ from .cycle_tick_logic import (
     compute_target_state,
     evaluate_need_on,
     evaluate_need_off,
+    is_duration_sufficient,
     keep_on_duration_when_postponed,
     compute_e_eff,
 )
@@ -77,16 +78,27 @@ def calculate_cycle_times(
     on_time_sec = on_percent * cycle_sec
     forced_by_timing = False
 
-    if on_time_sec > 0 and on_time_sec < min_on:
+    if on_time_sec > 0 and not is_duration_sufficient(on_time_sec, min_on):
         on_time_sec = 0
         forced_by_timing = True
 
+    # When the predicate accepts a duration that is nominally the minimum, publish
+    # the minimum itself: integer truncation would otherwise drop one second below
+    # the bound that was just accepted, and the executed duration would differ from
+    # the published one.
+    if 0 < on_time_sec < min_on and is_duration_sufficient(on_time_sec, min_on):
+        on_time_sec = float(min_on)
+
     off_time_sec = cycle_sec - on_time_sec
 
-    if on_time_sec < cycle_sec and off_time_sec < min_off:
+    # Same predicate on the OFF bound, so planning and execution cannot diverge.
+    if on_time_sec < cycle_sec and not is_duration_sufficient(off_time_sec, min_off):
         on_time_sec = cycle_sec
         off_time_sec = 0
         forced_by_timing = True
+
+    if 0 < off_time_sec < min_off and is_duration_sufficient(off_time_sec, min_off):
+        off_time_sec = float(min_off)
 
     return int(on_time_sec), int(off_time_sec), forced_by_timing
 
@@ -749,7 +761,7 @@ class CycleScheduler:
                                 return False
                             under._should_be_on = True
                     elif action == 'skip' and new_on_t is not None:
-                        if under_dt < self.min_deactivation_delay and state_duration > self.min_activation_delay:
+                        if under_dt < self.min_deactivation_delay and is_duration_sufficient(state_duration, self.min_activation_delay):
                             # Only the minimal deactivation delay holds this ON phase back:
                             # start it later, but do not shorten it.
                             state.off_t, pen_delta = keep_on_duration_when_postponed(

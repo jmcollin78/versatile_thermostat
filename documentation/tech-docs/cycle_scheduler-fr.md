@@ -92,10 +92,10 @@ APRÈS :
 
 ### 2.3 Séparation en deux fichiers
 
-| Fichier               | Rôle                                                                                         |
-| --------------------- | -------------------------------------------------------------------------------------------- |
-| `cycle_scheduler.py`  | Orchestration (timers HA, callbacks, gestion du cycle maître, intégration thermostat)         |
-| `cycle_tick_logic.py` | Logique pure (calculs d'offsets, état cible, need_on/need_off, e_eff) — sans dépendance HA   |
+| Fichier               | Rôle                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| `cycle_scheduler.py`  | Orchestration (timers HA, callbacks, gestion du cycle maître, intégration thermostat)      |
+| `cycle_tick_logic.py` | Logique pure (calculs d'offsets, état cible, need_on/need_off, e_eff) — sans dépendance HA |
 
 ---
 
@@ -138,13 +138,21 @@ def calculate_cycle_times(
 
 **Règles de contrainte :**
 
-| Condition                              | Effet                                                  |
-| -------------------------------------- | ------------------------------------------------------ |
-| `0 < on_time < min_activation_delay`  | `on_time` forcé à 0 (trop court pour être utile)       |
-| `off_time < min_deactivation_delay`   | `on_time` forcé à `cycle_sec` (reste en ON permanent)  |
-| `forced_by_timing = True`             | Les gestionnaires l'utilisent pour mettre à jour `realized_power` |
+| Condition                                                                         | Effet                                                             |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `on_time > 0` et non `is_duration_sufficient(on_time, min_activation)`            | `on_time` forcé à 0 (trop court pour être utile)                  |
+| `on_time < cycle_sec` et non `is_duration_sufficient(off_time, min_deactivation)` | `on_time` forcé à `cycle_sec` (reste en ON permanent)             |
+| `forced_by_timing = True`                                                         | Les gestionnaires l'utilisent pour mettre à jour `realized_power` |
 
-Cette fonction est également appelée directement par les gestionnaires (TPI, SmartPI) pour calculer `realized_percent` en retour d'algorithme — indépendamment du calcul interne du planificateur.
+`is_duration_sufficient` est le prédicat de durée unique exporté par `cycle_tick_logic.py`. Il compare une phase à la précision de la seconde : `round(duration_sec) >= minimum_sec`. Un minimum à `0` n'impose aucune contrainte. Pour un minimum de `1800` s, `1799,9` s est suffisant et `1728` s ne l'est pas. Python arrondit les demi-secondes exactes vers l'entier pair : `9,5` s est suffisant pour `10` s, mais `10,5` s est insuffisant pour `11` s.
+
+Le même prédicat est utilisé par `evaluate_need_on()`, `evaluate_need_off()` et la garde de conservation de la marche ON de `_tick()`. La planification et l'exécution ne peuvent donc pas diverger sur une même durée.
+
+Les gardes de temps écoulé restent strictes : `under_dt >= minimal_deactivation_delay` pour ON et `under_dt >= minimal_activation_delay` pour OFF. `under_dt` n'est jamais arrondi, même s'il ne manque que quelques millisecondes. La comparaison de phase accepte les résidus sub-seconde et petits retards de tick non significatifs ; elle ne compense ni une phase manquée ni une suspension de Home Assistant.
+
+Lorsqu'une durée légèrement sous son minimum est acceptée à la seconde, la fonction publie le minimum plutôt que le produit tronqué. La troncature entière publierait sinon une durée sous la borne acceptée. Les autres conversions de durée restent inchangées.
+
+Cette fonction est également appelée directement par les gestionnaires (TPI, SmartPI) pour calculer `realized_percent` pour le retour à l'algorithme, indépendamment du calcul interne du planificateur.
 
 ---
 
@@ -165,8 +173,8 @@ Cas particulier :
 
 **5 sous-jacents, cycle de 5 minutes (300s) :**
 
-| Sous-jacent | Index | Offset                |
-| ----------- | ----- | --------------------- |
+| Sous-jacent | Index | Offset               |
+| ----------- | ----- | -------------------- |
 | R1          | 0     | (300 / 5) × 0 = 0s   |
 | R2          | 1     | (300 / 5) × 1 = 60s  |
 | R3          | 2     | (300 / 5) × 2 = 120s |
@@ -175,10 +183,10 @@ Cas particulier :
 
 **2 sous-jacents, cycle de 600s :**
 
-| Sous-jacent | Index | Offset                 |
-| ----------- | ----- | ---------------------- |
-| R1          | 0     | (600 / 2) × 0 = 0s    |
-| R2          | 1     | (600 / 2) × 1 = 300s  |
+| Sous-jacent | Index | Offset               |
+| ----------- | ----- | -------------------- |
+| R1          | 0     | (600 / 2) × 0 = 0s   |
+| R2          | 1     | (600 / 2) × 1 = 300s |
 
 Les offsets sont indépendants du `on_percent`. La répartition est fixe et circulaire — chaque sous-jacent démarre son activation à un point régulièrement espacé dans le cycle, avec un retour au début du cycle (wrap-around) si `on_t + on_time` dépasse la durée du cycle.
 
@@ -197,11 +205,11 @@ Cette étape se produit une fois par cycle, au démarrage. Elle réinitialise le
 
 **Par sous-jacent (`UnderlyingCycleState`) :**
 
-| Variable  | Formule                                        | Description                                        |
-| --------- | ---------------------------------------------- | -------------------------------------------------- |
-| `on_t`    | `offset`                                       | Temps auquel le sous-jacent doit être allumé       |
-| `on_time` | `cycle_duration × on_percent`                  | Durée de fonctionnement du sous-jacent             |
-| `off_t`   | `(on_t + on_time) % cycle_duration`            | Temps auquel le sous-jacent doit être éteint       |
+| Variable  | Formule                             | Description                                  |
+| --------- | ----------------------------------- | -------------------------------------------- |
+| `on_t`    | `offset`                            | Temps auquel le sous-jacent doit être allumé |
+| `on_time` | `cycle_duration × on_percent`       | Durée de fonctionnement du sous-jacent       |
+| `off_t`   | `(on_t + on_time) % cycle_duration` | Temps auquel le sous-jacent doit être éteint |
 
 ```python
 on_t = offset
@@ -215,9 +223,9 @@ Quand `on_t + on_time > cycle_duration`, `off_t` revient au début du cycle grâ
 
 **Exemple** — 2 sous-jacents, cycle 600s, on_percent = 60% (on_time = 360s) :
 
-| Sous-jacent | offset | on_t | on_time | off_t             | Période ON         |
-| ----------- | ------ | ---- | ------- | ----------------- | ------------------ |
-| R1          | 0s     | 0s   | 360s    | 360s              | 0–360s             |
+| Sous-jacent | offset | on_t | on_time | off_t             | Période ON          |
+| ----------- | ------ | ---- | ------- | ----------------- | ------------------- |
+| R1          | 0s     | 0s   | 360s    | 360s              | 0–360s              |
 | R2          | 300s   | 300s | 360s    | (300+360)%600=60s | 300–600s puis 0–60s |
 
 ### 6.4 Enchaînement
@@ -252,11 +260,11 @@ Les conditions sont évaluées en cascade (if / elif). Dès qu'un état est dét
 0          on_t       off_t       cycle_end
 ```
 
-| Condition            | État | Prochain tick  | Durée dans l'état    |
-| -------------------- | ---- | -------------- | -------------------- |
-| `current_t < on_t`   | OFF  | `on_t`         | `on_t - current_t`   |
-| `current_t < off_t`  | ON   | `off_t`        | `off_t - current_t`  |
-| `current_t >= off_t` | OFF  | `cycle_end`    | `cycle_end - current_t` |
+| Condition            | État | Prochain tick | Durée dans l'état       |
+| -------------------- | ---- | ------------- | ----------------------- |
+| `current_t < on_t`   | OFF  | `on_t`        | `on_t - current_t`      |
+| `current_t < off_t`  | ON   | `off_t`       | `off_t - current_t`     |
+| `current_t >= off_t` | OFF  | `cycle_end`   | `cycle_end - current_t` |
 
 #### Cas 2 : `off_t <= on_t` — ON enveloppe la fin et le début du cycle `[0, off_t) ∪ [on_t, cycle_end)`
 
@@ -265,11 +273,11 @@ Les conditions sont évaluées en cascade (if / elif). Dès qu'un état est dét
 0          off_t       on_t       cycle_end
 ```
 
-| Condition            | État | Prochain tick  | Durée dans l'état    |
-| -------------------- | ---- | -------------- | -------------------- |
-| `current_t < off_t`  | ON   | `off_t`        | `off_t - current_t`  |
-| `current_t < on_t`   | OFF  | `on_t`         | `on_t - current_t`   |
-| `current_t >= on_t`  | ON   | `cycle_end`    | `cycle_end - current_t` |
+| Condition           | État | Prochain tick | Durée dans l'état       |
+| ------------------- | ---- | ------------- | ----------------------- |
+| `current_t < off_t` | ON   | `off_t`       | `off_t - current_t`     |
+| `current_t < on_t`  | OFF  | `on_t`        | `on_t - current_t`      |
+| `current_t >= on_t` | ON   | `cycle_end`   | `cycle_end - current_t` |
 
 ### 7.3 Application de l'état — Need ON / Need OFF
 
@@ -291,9 +299,11 @@ On connaît `state_duration` : le temps entre `current_t` et le prochain changem
 
 Si les deux conditions suivantes sont remplies :
 - `under_dt >= minimal_deactivation_delay` (le sous-jacent est resté OFF assez longtemps)
-- `state_duration > minimal_activation_delay` (la durée d'activation prévue est suffisante)
+- `is_duration_sufficient(state_duration, minimal_activation_delay)` (la durée d'activation restante atteint le minimum après arrondi à la seconde)
 
 Alors l'action est `turn_on`.
+
+Une durée exactement égale à `minimal_activation_delay` est suffisante. La précision seconde accepte aussi les résidus non significatifs de la durée reconstruite et les petits retards de tick, sans assouplir la garde de temps écoulé.
 
 ### 8.2 Cas de racollage (skip + décalage de `on_t`)
 
@@ -308,7 +318,7 @@ Si l'activation ne peut pas avoir lieu (conditions non remplies), on procède à
 
 3. Le temps de chauffe non réalisé est ajouté à `penalty` (valeur positive = temps de chauffe perdu).
 
-Lorsque seule la désactivation minimale retarde l'activation (`under_dt < minimal_deactivation_delay` et `state_duration > minimal_activation_delay`) et que la fenêtre ne boucle pas, `off_t` est décalé de la même durée que `on_t`. La durée d'activation prévue est conservée, et seule la partie qui ne tient plus dans le cycle est ajoutée à `penalty`. Que le dernier changement d'état soit un ré-horodatage au démarrage de Home Assistant ou un arrêt réel, la désactivation minimale est respectée sans perdre la phase ON.
+Lorsque seule la désactivation minimale retarde l'activation (`under_dt < minimal_deactivation_delay` et `is_duration_sufficient(state_duration, minimal_activation_delay)`) et que la fenêtre ne boucle pas, `off_t` est décalé de la même durée que `on_t`. La durée d'activation prévue est conservée, et seule la partie qui ne tient plus dans le cycle est ajoutée à `penalty`. Que le dernier changement d'état soit un ré-horodatage au démarrage de Home Assistant ou un arrêt réel, la désactivation minimale est respectée sans perdre la phase ON.
 
 Un nouveau tick est planifié au moment du nouveau `on_t`.
 
@@ -324,9 +334,11 @@ Si le sous-jacent est déjà commandé OFF, aucune action n'est nécessaire.
 
 Si les deux conditions suivantes sont remplies :
 - `under_dt >= minimal_activation_delay` (le sous-jacent est resté ON assez longtemps)
-- `state_duration > minimal_deactivation_delay` (la durée de désactivation prévue est suffisante)
+- `is_duration_sufficient(state_duration, minimal_deactivation_delay)` (la durée de désactivation restante atteint le minimum après arrondi à la seconde)
 
 Alors l'action est `turn_off`.
+
+Symétriquement à Need ON, une durée exactement égale à `minimal_deactivation_delay` est suffisante : le relais est éteint à chaque cycle au lieu de rester alimenté en continu.
 
 ### 9.2 Cas de racollage (skip + décalage de `off_t`)
 
@@ -568,9 +580,9 @@ Cet appel est indépendant du callback `on_cycle_started` (qui se déclenche uni
 
 `request_id` est opaque : il est stocké avec la requête en attente et renvoyé dans le reçu de la commande réellement appliquée. Il ne participe jamais à `_same_cycle_request()` : un cycle inactif inchangé est conservé quel que soit l'identifiant.
 
-| Type          | Émission                                                                                                                                                                                         |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `CYCLE_START` | À chaque début de cycle maître, juste après les callbacks de début et avant l'actionnement. Le redémarrage automatique porte `is_repeat=True` et la requête stockée (identifiant, demande, altérations). |
+| Type          | Émission                                                                                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CYCLE_START` | À chaque début de cycle maître, juste après les callbacks de début et avant l'actionnement. Le redémarrage automatique porte `is_repeat=True` et la requête stockée (identifiant, demande, altérations).           |
 | `UPDATE`      | Vanne uniquement : à chaque `start_cycle()` qui passe par le chemin « cycle en cours », même à valeur inchangée, et à chaque `apply_valve_update()` (`request_id=None` ; `cycle_start_monotonic=None` hors cycle). |
 
 - Une requête switch stockée en attente pendant un cycle en cours (y compris un cycle inactif inchangé) n'émet pas de reçu ; son reçu est le `CYCLE_START` du redémarrage suivant.
@@ -583,11 +595,11 @@ Cet appel est indépendant du callback `on_cycle_started` (qui se déclenche uni
 
 `CycleScheduler._fire_underlying_power()` appelle `async_on_underlying_power(command)` (`vtherm_api` 0.9.0, issue #2181) sur les feature managers externes configurés, via `BaseThermostat.async_on_underlying_power()`. Elle construit un `UnderlyingPowerCommand` par sous-jacent (`underlying_type` vaut `switch`, `valve` ou `valve_regulation` ; `climate_entity_id` n'est renseigné que pour `valve_regulation`). C'est une notification : elle ne modifie jamais le cycle. Elle est distincte des reçus de commande appliquée du 13.7 : le reçu décrit le thermostat entier et sert au plugin d'algorithme, le hook décrit chaque sous-jacent et sert aux feature managers.
 
-| Type          | Émission                                                                                                                                                                                                                     |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type          | Émission                                                                                                                                                                                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CYCLE_START` | Dans `start_cycle()`, après `_start_cycle_switch()` ou `_start_cycle_valve()` (donc après l'actionnement), y compris le redémarrage automatique (`is_repeat=True`). Pour un switch, `start_offset_sec` est lu dans `self._states` rempli par `_init_cycle()` ; il vaut `None` pour les branches 0 % et 100 % et pour une vanne. |
-| `UPDATE`      | Vanne uniquement : dans `_update_running_valve_cycle()` et `apply_valve_update()`, après `_apply_valve_command()`, même à valeur inchangée.                                                                                  |
-| `STOP`        | Dans `_cancel_cycle_impl()` quand un cycle tournait, avec `applied_on_percent=0`. Une annulation interne suivie d'un redémarrage (`start_cycle()`, `_restarting=True`) n'envoie pas de `STOP` : le `CYCLE_START` suit.      |
+| `UPDATE`      | Vanne uniquement : dans `_update_running_valve_cycle()` et `apply_valve_update()`, après `_apply_valve_command()`, même à valeur inchangée.                                                                                                                                                                                     |
+| `STOP`        | Dans `_cancel_cycle_impl()` quand un cycle tournait, avec `applied_on_percent=0`. Une annulation interne suivie d'un redémarrage (`start_cycle()`, `_restarting=True`) n'envoie pas de `STOP` : le `CYCLE_START` suit.                                                                                                          |
 
 - `requested_on_percent`, `applied_on_percent` et `is_repeat` sont les valeurs données à `_fire_command_receipt()`, pour que les deux notifications restent cohérentes.
 - `cycle_start_monotonic` vaut `self._cycle_start_monotonic`, la même valeur que `AppliedCommandReceipt.cycle_start_monotonic`, et `monotonic` vaut `time.monotonic()` à la construction de la commande. `cycle_start_monotonic` vaut `None` quand aucun cycle ne tourne : toujours pour `STOP` (le début de cycle est effacé avant la notification) et pour un `UPDATE` émis hors cycle.
@@ -600,15 +612,15 @@ Cet appel est indépendant du callback `on_cycle_started` (qui se déclenche uni
 
 ## 14. Cas Particuliers
 
-| Cas                        | Comportement                                                                                                                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `on_percent = 0`           | Tous les sous-jacents éteints. Cycle inactif planifié pour `cycle_duration_sec` (maintient le rythme maître). Pas d'appel à `_init_cycle`.                                     |
-| `on_percent = 1.0` (100%)  | Tous les sous-jacents allumés inconditionnellement. Pas de tick scheduling. Fin de cycle planifiée pour la prochaine itération.                                                 |
-| Redémarrage forcé          | `force=True` annule tous les minuteurs actuels via `cancel_cycle()` puis redémarre immédiatement.                                                                              |
-| HVAC_MODE_OFF              | Le gestionnaire positionne `t._on_time_sec=0`, `t._off_time_sec=cycle_sec` directement, puis appelle `async_underlying_entity_turn_off()` (→ `cancel_cycle()` + `turn_off()`). |
-| Sous-jacent unique         | `compute_circular_offsets` retourne `[0.0]`. Comportement identique : un seul sous-jacent avec offset 0.                                                                      |
-| Keep-alive                 | Reste dans `UnderlyingSwitch`. Lit `_is_on_part_running` (l'état commandé) pour le renvoyer périodiquement.                                                                    |
-| Contraintes temporelles    | `calculate_cycle_times()` est appelé **en interne** par `start_cycle()`. Les gestionnaires l'appellent aussi directement pour le retour `realized_percent` uniquement.         |
+| Cas                       | Comportement                                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `on_percent = 0`          | Tous les sous-jacents éteints. Cycle inactif planifié pour `cycle_duration_sec` (maintient le rythme maître). Pas d'appel à `_init_cycle`.                                     |
+| `on_percent = 1.0` (100%) | Tous les sous-jacents allumés inconditionnellement. Pas de tick scheduling. Fin de cycle planifiée pour la prochaine itération.                                                |
+| Redémarrage forcé         | `force=True` annule tous les minuteurs actuels via `cancel_cycle()` puis redémarre immédiatement.                                                                              |
+| HVAC_MODE_OFF             | Le gestionnaire positionne `t._on_time_sec=0`, `t._off_time_sec=cycle_sec` directement, puis appelle `async_underlying_entity_turn_off()` (→ `cancel_cycle()` + `turn_off()`). |
+| Sous-jacent unique        | `compute_circular_offsets` retourne `[0.0]`. Comportement identique : un seul sous-jacent avec offset 0.                                                                       |
+| Keep-alive                | Reste dans `UnderlyingSwitch`. Lit `_is_on_part_running` (l'état commandé) pour le renvoyer périodiquement.                                                                    |
+| Contraintes temporelles   | `calculate_cycle_times()` est appelé **en interne** par `start_cycle()`. Les gestionnaires l'appellent aussi directement pour le retour `realized_percent` uniquement.         |
 
 ---
 
@@ -627,30 +639,30 @@ Cet appel est indépendant du callback `on_cycle_started` (qui se déclenche uni
 
 ### 15.2 Fichiers supprimés
 
-| Fichier            | Raison                                                                                        |
-| ------------------ | --------------------------------------------------------------------------------------------- |
-| `timing_utils.py`  | `calculate_cycle_times()` déplacé au niveau module de `cycle_scheduler.py`                    |
-| `cycle_manager.py` | Détection de cycle basée sur le polling ; remplacée par les callbacks dans `CycleScheduler`   |
+| Fichier            | Raison                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `timing_utils.py`  | `calculate_cycle_times()` déplacé au niveau module de `cycle_scheduler.py`                  |
+| `cycle_manager.py` | Détection de cycle basée sur le polling ; remplacée par les callbacks dans `CycleScheduler` |
 
 ### 15.3 Fichiers ajoutés
 
-| Fichier              | Rôle                                                                                         |
-| -------------------- | -------------------------------------------------------------------------------------------- |
+| Fichier               | Rôle                                                                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cycle_tick_logic.py` | Logique pure du tick scheduler : `UnderlyingCycleState`, `compute_circular_offsets`, `compute_target_state`, `evaluate_need_on`, `evaluate_need_off` |
 
 ### 15.4 Fichiers modifiés
 
-| Fichier                        | Changement                                                                                                                                                                                                                                                                 |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `thermostat_switch.py`         | Appelle `_bind_scheduler(CycleScheduler(...))` dans `post_init()` en passant les attributs de délai (définis par `init_algorithm()` plus tôt dans la chaîne d'appel)                                                                                                      |
-| `thermostat_valve.py`          | Identique à ci-dessus                                                                                                                                                                                                                                                      |
-| `thermostat_climate_valve.py`  | Identique à ci-dessus                                                                                                                                                                                                                                                      |
-| `thermostat_prop.py`           | Ajout de `_bind_scheduler()` pour stocker le planificateur et notifier le gestionnaire via `on_scheduler_ready()` ; suppression de `_on_prop_cycle_start()` (code mort)                                                                                                    |
-| `base_thermostat.py`           | `_cycle_scheduler = None` dans `__init__` ; propriété `cycle_scheduler` ; `async_underlying_entity_turn_off()` appelle `cancel_cycle()` ; suppression de `_fire_cycle_start_callbacks()` (code mort) ; suppression de l'import `asyncio` inutilisé                        |
-| `prop_handler_tpi.py`          | Importe `calculate_cycle_times` depuis `cycle_scheduler` ; appelle `start_cycle(hvac_mode, on_percent, force)` ; implémente `on_scheduler_ready()` pour enregistrer les callbacks `AutoTpiManager` ; appelle `update_realized_power()` à chaque pulsation                  |
-| `prop_handler_smartpi.py`      | Même schéma que le gestionnaire TPI ; implémente `on_scheduler_ready()` pour enregistrer les callbacks de l'algo `SmartPI`                                                                                                                                                 |
-| `auto_tpi_manager.py`          | Suppression de l'héritage `CycleManager` ; implémente les callbacks `on_cycle_started()` / `on_cycle_completed()` ; stocke les paramètres de cycle dans `state.current_cycle_params`                                                                                       |
-| `prop_algo_smartpi.py`         | Suppression de l'héritage `CycleManager` ; ajout de la propriété `cycle_min` ; simplification de `on_cycle_completed()` ; ajout de la méthode `reset_cycle_state()`                                                                                                       |
+| Fichier                       | Changement                                                                                                                                                                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thermostat_switch.py`        | Appelle `_bind_scheduler(CycleScheduler(...))` dans `post_init()` en passant les attributs de délai (définis par `init_algorithm()` plus tôt dans la chaîne d'appel)                                                                                      |
+| `thermostat_valve.py`         | Identique à ci-dessus                                                                                                                                                                                                                                     |
+| `thermostat_climate_valve.py` | Identique à ci-dessus                                                                                                                                                                                                                                     |
+| `thermostat_prop.py`          | Ajout de `_bind_scheduler()` pour stocker le planificateur et notifier le gestionnaire via `on_scheduler_ready()` ; suppression de `_on_prop_cycle_start()` (code mort)                                                                                   |
+| `base_thermostat.py`          | `_cycle_scheduler = None` dans `__init__` ; propriété `cycle_scheduler` ; `async_underlying_entity_turn_off()` appelle `cancel_cycle()` ; suppression de `_fire_cycle_start_callbacks()` (code mort) ; suppression de l'import `asyncio` inutilisé        |
+| `prop_handler_tpi.py`         | Importe `calculate_cycle_times` depuis `cycle_scheduler` ; appelle `start_cycle(hvac_mode, on_percent, force)` ; implémente `on_scheduler_ready()` pour enregistrer les callbacks `AutoTpiManager` ; appelle `update_realized_power()` à chaque pulsation |
+| `prop_handler_smartpi.py`     | Même schéma que le gestionnaire TPI ; implémente `on_scheduler_ready()` pour enregistrer les callbacks de l'algo `SmartPI`                                                                                                                                |
+| `auto_tpi_manager.py`         | Suppression de l'héritage `CycleManager` ; implémente les callbacks `on_cycle_started()` / `on_cycle_completed()` ; stocke les paramètres de cycle dans `state.current_cycle_params`                                                                      |
+| `prop_algo_smartpi.py`        | Suppression de l'héritage `CycleManager` ; ajout de la propriété `cycle_min` ; simplification de `on_cycle_completed()` ; ajout de la méthode `reset_cycle_state()`                                                                                       |
 
 ### 15.5 Fichiers non affectés
 
@@ -678,24 +690,24 @@ CycleScheduler(
 
 ### 16.2 Propriétés
 
-| Propriété               | Type   | Description                                           |
-| ----------------------- | ------ | ----------------------------------------------------- |
-| `is_cycle_running`      | `bool` | True si un tick ou une fin de cycle est planifié      |
-| `is_valve_mode`         | `bool` | True si gestion de sous-jacents de type vanne         |
-| `min_activation_delay`  | `int`  | Durée minimale ON en secondes (protection matériel)   |
-| `min_deactivation_delay`| `int`  | Durée minimale OFF en secondes (protection matériel)  |
+| Propriété                | Type   | Description                                          |
+| ------------------------ | ------ | ---------------------------------------------------- |
+| `is_cycle_running`       | `bool` | True si un tick ou une fin de cycle est planifié     |
+| `is_valve_mode`          | `bool` | True si gestion de sous-jacents de type vanne        |
+| `min_activation_delay`   | `int`  | Durée minimale ON en secondes (protection matériel)  |
+| `min_deactivation_delay` | `int`  | Durée minimale OFF en secondes (protection matériel) |
 
 ### 16.3 État interne du cycle
 
-| Attribut              | Type                       | Description                                                    |
-| --------------------- | -------------------------- | -------------------------------------------------------------- |
-| `_states`             | `list[UnderlyingCycleState]` | État par sous-jacent (on_t, off_t, on_time, offset)          |
-| `_penalty`            | `float`                    | Cumul des ajustements de racollage (secondes)                  |
-| `_cycle_start_time`   | `float`                    | Timestamp du début du cycle (pour calcul de la durée réelle)   |
-| `_cycle_start_monotonic` | `float \| None`          | `time.monotonic()` au début du cycle maître, reporté dans les reçus |
-| `_current_request`    | `_CommandRequest`          | `request_id`, `on_percent` demandé et altérations rejoués par le redémarrage automatique |
-| `_tick_unsub`         | `CALLBACK_TYPE | None`     | Annulation du prochain tick planifié                           |
-| `_cycle_end_unsub`    | `CALLBACK_TYPE | None`     | Annulation de la fin du cycle maître                           |
+| Attribut                 | Type                         | Description                                                                              |
+| ------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `_states`                | `list[UnderlyingCycleState]` | État par sous-jacent (on_t, off_t, on_time, offset)                                      |
+| `_penalty`               | `float`                      | Cumul des ajustements de racollage (secondes)                                            |
+| `_cycle_start_time`      | `float`                      | Timestamp du début du cycle (pour calcul de la durée réelle)                             |
+| `_cycle_start_monotonic` | `float \| None`              | `time.monotonic()` au début du cycle maître, reporté dans les reçus                      |
+| `_current_request`       | `_CommandRequest`            | `request_id`, `on_percent` demandé et altérations rejoués par le redémarrage automatique |
+| `_tick_unsub`            | `CALLBACK_TYPE               | None`                                                                                    | Annulation du prochain tick planifié |
+| `_cycle_end_unsub`       | `CALLBACK_TYPE               | None`                                                                                    | Annulation de la fin du cycle maître |
 
 ### 16.4 `UnderlyingCycleState`
 
