@@ -4,7 +4,7 @@
 import logging
 
 from datetime import timedelta
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, PropertyMock, patch
 
 import pytest
 
@@ -12,6 +12,7 @@ from homeassistant.components.climate import DOMAIN as CLIMATE_DOMAIN
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, UnitOfPower
 from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
 from pytest_homeassistant.common import (
@@ -78,6 +79,494 @@ async def _fire_after(hass: HomeAssistant, seconds: int) -> None:
     """Move the time forward and let the timers run"""
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds + 1))
     await hass.async_block_till_done()
+
+
+async def _create_boiler_climate(
+    hass: HomeAssistant,
+    underlying_ids: list[str],
+    *,
+    name: str = "Boiler climate",
+    participant: bool = True,
+    extra_config: dict | None = None,
+) -> BaseThermostat:
+    """Create a real boiler participant without thermostat-side regulation."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=name,
+        data={
+            **MOCK_TH_OVER_CLIMATE_USER_CONFIG,
+            **MOCK_TH_OVER_CLIMATE_MAIN_CONFIG,
+            **MOCK_TH_OVER_CLIMATE_CENTRAL_MAIN_CONFIG,
+            **MOCK_TH_OVER_CLIMATE_TYPE_NOT_REGULATED_CONFIG,
+            **MOCK_DEFAULT_FEATURE_CONFIG,
+            **MOCK_DEFAULT_CENTRAL_CONFIG,
+            CONF_NAME: name,
+            CONF_UNDERLYING_LIST: underlying_ids,
+            CONF_USED_BY_CENTRAL_BOILER: participant,
+            CONF_DEVICE_POWER: 1500,
+            **(extra_config or {}),
+        },
+    )
+    return await create_thermostat(hass, entry, "climate.boiler_climate")
+
+
+def _publish_boiler_climate(
+    hass: HomeAssistant,
+    entity_id: str = "climate.mock_climate",
+    *,
+    state: str = HVACMode.HEAT,
+    action: str = HVACAction.HEATING,
+) -> None:
+    """Publish device feedback while retaining its advertised capabilities."""
+    previous = hass.states.get(entity_id)
+    hass.states.async_set(
+        entity_id, state,
+        {
+            **(previous.attributes if previous else {}),
+            "hvac_action": action,
+            "temperature": 23,
+            "current_temperature": 10,
+        },
+    )
+
+
+@pytest.fixture(name="late_boiler_climate")
+async def late_boiler_climate_fixture(
+    hass: HomeAssistant,
+    init_central_config_with_boiler_fixture,
+    fake_underlying_climate,
+):
+    """Start real boiler entities before a physical climate reports its state."""
+    async_mock_service(hass, CLIMATE_DOMAIN, "set_temperature")
+    async_mock_service(hass, CLIMATE_DOMAIN, "set_hvac_mode")
+    hass.states.async_set(
+        fake_underlying_climate.entity_id, STATE_UNAVAILABLE,
+        hass.states.get(fake_underlying_climate.entity_id).attributes,
+    )
+    hass.states.async_set("sensor.mock_temp_sensor", "10")
+    pump = MockSwitch(hass, "pompe_chaudiere", "Boiler pump")
+    await register_mock_entity(hass, pump, SWITCH_DOMAIN)
+    entity = await _create_boiler_climate(hass, [fake_underlying_climate.entity_id])
+    manager = VersatileThermostatAPI.get_vtherm_api(hass).central_boiler_manager
+    manager._set_nb_active_device_threshold(1)
+    manager._set_total_power_active_threshold(0)
+    await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
+    await entity.async_set_temperature(temperature=23)
+    await hass.async_block_till_done()
+    try:
+        yield entity, manager, pump
+    finally:
+        entity.remove_thermostat()
+        manager.stop_listening()
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+@pytest.mark.parametrize("counter_listener", [False, True])
+@pytest.mark.parametrize("starting", [False, True])
+async def test_counter_updated_when_underlying_becomes_active_during_initialisation(
+    hass: HomeAssistant, late_boiler_climate, counter_listener: bool, starting: bool,
+):
+    """The first usable heating state updates demand without a second device event."""
+    entity, manager, pump = late_boiler_climate
+    counter = manager.nb_device_active_for_boiler_entity
+    if not counter_listener:
+        counter.cancel_listening_nb_active()
+    if starting:
+        manager.notify_vtherms_starting()
+    assert not entity.is_ready
+    assert not entity.underlying_entities[0].is_initialized
+    assert manager.is_on is False
+
+    with (
+        patch.object(manager, "call_service", wraps=manager.call_service) as commands,
+        patch.object(counter, "async_write_ha_state", wraps=counter.async_write_ha_state) as writes,
+    ):
+        _publish_boiler_climate(hass)
+        first_state = hass.states.get("climate.mock_climate")
+        await hass.async_block_till_done()
+
+        assert entity.is_ready
+        assert entity.device_actives == ["climate.mock_climate"]
+        assert counter.native_value == 1
+        assert counter.active_device_ids == ["climate.mock_climate"]
+        if starting:
+            assert manager.is_on is False
+            commands.assert_not_awaited()
+            await manager.notify_vtherms_started()
+            await hass.async_block_till_done()
+        assert manager.is_on is True
+        assert pump.is_on
+        commands.assert_awaited_once_with(manager._service_activate)
+        assert hass.states.get("climate.mock_climate") is first_state
+        assert manager.total_power_active_for_boiler == 1500
+        assert 1 <= writes.call_count <= 2
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_counter_updates_on_vtherm_state_change_when_ready(
+    hass: HomeAssistant, late_boiler_climate,
+):
+    """A published count change matters even when HVAC state and action are equal."""
+    entity, manager, pump = late_boiler_climate
+    _publish_boiler_climate(hass)
+    await hass.async_block_till_done()
+    assert entity.is_ready
+    counter = manager.nb_device_active_for_boiler_entity
+    underlying_state = hass.states.get("climate.mock_climate")
+    initial_state = hass.states.get(entity.entity_id)
+
+    with (
+        patch.object(type(entity), "device_actives", new_callable=PropertyMock, return_value=[]) as active,
+        patch.object(counter, "async_write_ha_state", wraps=counter.async_write_ha_state) as writes,
+        patch.object(manager, "call_service", wraps=manager.call_service) as commands,
+    ):
+        entity.update_custom_attributes()
+        entity.async_write_ha_state()
+        await hass.async_block_till_done()
+
+        assert counter.native_value == 0
+        assert counter.active_device_ids == []
+        assert not pump.is_on
+        writes.assert_called_once()
+        commands.assert_awaited_once_with(manager._service_deactivate)
+        current_state = hass.states.get(entity.entity_id)
+        assert current_state.state == initial_state.state
+        assert current_state.attributes["hvac_action"] == initial_state.attributes["hvac_action"]
+
+        writes.reset_mock()
+        commands.reset_mock()
+        await entity.async_set_temperature(temperature=22)
+        await hass.async_block_till_done()
+        writes.assert_not_called()
+        commands.assert_not_awaited()
+
+        active.return_value = ["climate.mock_climate"]
+        entity.update_custom_attributes()
+        entity.async_write_ha_state()
+        await hass.async_block_till_done()
+        assert counter.native_value == 1
+        writes.assert_called_once()
+        commands.assert_awaited_once_with(manager._service_activate)
+        assert hass.states.get("climate.mock_climate") is underlying_state
+        assert manager.total_power_active_for_boiler == 1500
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+@pytest.mark.parametrize("cancel_demand", [False, True])
+async def test_delayed_activation_after_underlying_initialisation(
+    hass: HomeAssistant, late_boiler_climate, cancel_demand: bool,
+):
+    """Initial device feedback uses the configured delay and demand recheck."""
+    entity, manager, pump = late_boiler_climate
+    manager.post_init({**FULL_CENTRAL_CONFIG_WITH_BOILER, CONF_CENTRAL_BOILER_ACTIVATION_DELAY_SEC: 120})
+    with (
+        patch.object(manager, "call_service", wraps=manager.call_service) as commands,
+        patch(f"{MANAGER_MODULE}.async_call_later", wraps=async_call_later) as timers,
+    ):
+        _publish_boiler_climate(hass)
+        await hass.async_block_till_done()
+        assert manager.nb_active_device_for_boiler == 1
+        assert not pump.is_on
+        handle = manager._call_later_handle
+        assert handle is not None
+        timers.assert_called_once()
+        commands.assert_not_awaited()
+
+        await entity.init_underlyings_completed()
+        await entity.init_underlyings_completed()
+        await hass.async_block_till_done()
+        assert manager._call_later_handle is handle
+        timers.assert_called_once()
+        await _fire_after(hass, 60)
+        assert not pump.is_on
+
+        if cancel_demand:
+            _publish_boiler_climate(hass, action=HVACAction.IDLE)
+            await hass.async_block_till_done()
+            assert manager.nb_active_device_for_boiler == 0
+
+        await _fire_after(hass, 120)
+        assert pump.is_on is not cancel_demand
+        assert manager._call_later_handle is None
+        if cancel_demand:
+            commands.assert_not_awaited()
+        else:
+            commands.assert_awaited_once_with(manager._service_activate)
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_no_recalculation_when_vtherm_not_ready(
+    hass: HomeAssistant, late_boiler_climate,
+):
+    """An incomplete thermostat cannot refresh the boiler counter."""
+    entity, manager, _ = late_boiler_climate
+    counter = manager.nb_device_active_for_boiler_entity
+    previous = counter.native_value
+    with patch.object(counter, "calculate_nb_active_devices", wraps=counter.calculate_nb_active_devices) as calculate:
+        await entity.init_underlyings_completed()
+        await hass.async_block_till_done()
+        calculate.assert_not_awaited()
+        assert counter.native_value == previous
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+@pytest.mark.parametrize("missing", ["api", "manager", "sensor"])
+async def test_initial_counter_refresh_with_missing_component(
+    hass: HomeAssistant, late_boiler_climate, missing: str,
+):
+    """Partial startup safely skips a missing API, boiler manager or counter."""
+    entity, manager, _ = late_boiler_climate
+    counter = manager.nb_device_active_for_boiler_entity
+    api = None if missing == "api" else MagicMock(
+        central_boiler_manager=None if missing == "manager" else MagicMock(nb_device_active_for_boiler_entity=None)
+    )
+    with (
+        patch.object(VersatileThermostatAPI, "get_vtherm_api", return_value=api),
+        patch.object(counter, "calculate_nb_active_devices", wraps=counter.calculate_nb_active_devices) as calculate,
+    ):
+        await entity._refresh_central_boiler_active_devices()
+        calculate.assert_not_awaited()
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_initialisation_of_nonparticipant_does_not_refresh_counter(
+    hass: HomeAssistant, late_boiler_climate,
+):
+    """A thermostat outside the participant list cannot drive the counter."""
+    entity, manager, pump = late_boiler_climate
+    counter = manager.nb_device_active_for_boiler_entity
+    with patch.object(type(entity), "is_used_by_central_boiler", new_callable=PropertyMock, return_value=False):
+        await manager.reload_central_boiler_entities_list()
+        previous = counter.native_value
+        with patch.object(counter, "calculate_nb_active_devices", wraps=counter.calculate_nb_active_devices) as calculate:
+            _publish_boiler_climate(hass)
+            await hass.async_block_till_done()
+            assert entity.is_ready
+            await entity.init_underlyings_completed()
+            calculate.assert_not_awaited()
+            assert counter.native_value == previous
+            assert not pump.is_on
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+@pytest.mark.parametrize("offline_state", [STATE_UNKNOWN, STATE_UNAVAILABLE])
+async def test_counter_excludes_only_offline_devices(
+    hass: HomeAssistant, late_boiler_climate, offline_state: str,
+):
+    """Unknown participants do not mask the demand of an initialized one."""
+    _, manager, pump = late_boiler_climate
+    hass.states.async_set("climate.offline", offline_state)
+    offline = await _create_boiler_climate(hass, ["climate.offline"], name="Offline climate")
+    try:
+        _publish_boiler_climate(hass)
+        await hass.async_block_till_done()
+        counter = manager.nb_device_active_for_boiler_entity
+        assert counter.native_value == 1
+        assert counter.active_device_ids == ["climate.mock_climate"]
+        assert not offline.is_ready
+        assert pump.is_on
+    finally:
+        offline.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_counter_refreshed_after_single_entry_reload(
+    hass: HomeAssistant, late_boiler_climate,
+):
+    """A reloaded entry binds the counter to its replacement thermostat."""
+    entity, manager, pump = late_boiler_climate
+    _publish_boiler_climate(hass)
+    await hass.async_block_till_done()
+    initial_state = hass.states.get("climate.mock_climate")
+    replacement = None
+    try:
+        with patch.object(manager, "notify_vtherms_started", wraps=manager.notify_vtherms_started) as notify:
+            assert await hass.config_entries.async_reload(entity.unique_id)
+            await hass.async_block_till_done()
+            replacement = search_entity(hass, entity.entity_id, CLIMATE_DOMAIN)
+            assert replacement is not entity
+            assert replacement.is_ready
+            counter = manager.nb_device_active_for_boiler_entity
+            assert counter._entities == [replacement]
+            assert counter.native_value == 1
+            assert counter.active_device_ids == ["climate.mock_climate"]
+            assert pump.is_on
+            assert hass.states.get("climate.mock_climate") is initial_state
+            notify.assert_not_awaited()
+    finally:
+        if replacement is not None:
+            replacement.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_counter_listener_rearmed_for_current_participants(
+    hass: HomeAssistant, late_boiler_climate,
+):
+    """Reloading membership cancels old subscriptions and tracks added VTherms."""
+    entity, manager, _ = late_boiler_climate
+    _publish_boiler_climate(hass)
+    await hass.async_block_till_done()
+    hass.states.async_set(
+        "climate.added", HVACMode.HEAT,
+        hass.states.get("climate.mock_climate").attributes,
+    )
+    added = await _create_boiler_climate(hass, ["climate.added"], name="Added climate")
+    replacement = None
+    try:
+        await hass.async_block_till_done()
+        counter = manager.nb_device_active_for_boiler_entity
+        assert counter._entities == [entity, added]
+        assert counter.native_value == 2
+        entry = hass.config_entries.async_get_entry(entity.unique_id)
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_USED_BY_CENTRAL_BOILER: False})
+        await hass.async_block_till_done()
+        replacement = search_entity(hass, entity.entity_id, CLIMATE_DOMAIN)
+        assert replacement is not entity
+        assert counter._entities == [added]
+        assert counter.native_value == 1
+        assert counter.active_device_ids == ["climate.added"]
+
+        cancellations = []
+
+        def track_participants(*args, **kwargs):
+            """Observe cancellation without replacing the sensor's handle slot."""
+            cancel = MagicMock(wraps=async_track_state_change_event(*args, **kwargs))
+            cancellations.append(cancel)
+            return cancel
+
+        with patch.object(counter, "calculate_nb_active_devices", wraps=counter.calculate_nb_active_devices) as calculate:
+            with patch(
+                "custom_components.versatile_thermostat.sensor.async_track_state_change_event",
+                side_effect=track_participants,
+            ) as track:
+                await counter.listen_vtherms_entities()
+                await counter.listen_vtherms_entities()
+                assert track.call_count == 2
+                assert all(call.args[1] == [added.entity_id] for call in track.call_args_list)
+                cancellations[0].assert_called_once()
+                cancellations[1].assert_not_called()
+
+            calculate.reset_mock()
+            _publish_boiler_climate(hass, action=HVACAction.IDLE)
+            await hass.async_block_till_done()
+            calculate.assert_not_awaited()
+            assert counter.native_value == 1
+
+            published = []
+            cancel_tracking = async_track_state_change_event(hass, [added.entity_id], published.append)
+            try:
+                with patch.object(counter, "async_write_ha_state", wraps=counter.async_write_ha_state) as writes:
+                    _publish_boiler_climate(hass, "climate.added", action=HVACAction.IDLE)
+                    await hass.async_block_till_done()
+                    events = [call.args[0] for call in calculate.await_args_list if call.args[0] is not None]
+                    assert events == published
+                    assert 1 <= len(events) <= 2
+                    assert calculate.await_count <= 3
+                    assert writes.call_count <= 2
+            finally:
+                cancel_tracking()
+            assert counter.native_value == 0
+            assert counter.active_device_ids == []
+    finally:
+        added.remove_thermostat()
+        if replacement is not None:
+            replacement.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_counter_listener_released_on_removal(
+    hass: HomeAssistant, late_boiler_climate,
+):
+    """Removing the sensor releases the latest listener exactly once."""
+    entity, manager, _ = late_boiler_climate
+    _publish_boiler_climate(hass)
+    await hass.async_block_till_done()
+    counter = manager.nb_device_active_for_boiler_entity
+    with patch.object(counter, "calculate_nb_active_devices", wraps=counter.calculate_nb_active_devices) as calculate:
+        await counter.listen_vtherms_entities()
+        calculate.reset_mock()
+        with patch.object(counter, "_cancel_listener_nb_active", wraps=counter._cancel_listener_nb_active) as cancel:
+            await counter.async_remove()
+            assert counter._cancel_listener_nb_active is None
+            await counter.async_will_remove_from_hass()
+            cancel.assert_called_once()
+        with patch.object(type(entity), "device_actives", new_callable=PropertyMock, return_value=[]):
+            entity.update_custom_attributes()
+            entity.async_write_ha_state()
+            await hass.async_block_till_done()
+        calculate.assert_not_awaited()
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+@pytest.mark.parametrize("delay", [0, 120])
+async def test_valve_regulation_repeated_completions_are_idempotent(
+    hass: HomeAssistant,
+    init_central_config_with_boiler_fixture,
+    fake_underlying_climate,
+    fake_opening_degree,
+    delay: int,
+):
+    """Repeated valve readiness keeps one demand, one command and one timer."""
+    async_mock_service(hass, CLIMATE_DOMAIN, "set_temperature")
+    async_mock_service(hass, CLIMATE_DOMAIN, "set_hvac_mode")
+    hass.states.async_set(
+        fake_underlying_climate.entity_id, STATE_UNAVAILABLE,
+        hass.states.get(fake_underlying_climate.entity_id).attributes,
+    )
+    hass.states.async_set("sensor.mock_temp_sensor", "10")
+    pump = MockSwitch(hass, "pompe_chaudiere", "Boiler pump")
+    await register_mock_entity(hass, pump, SWITCH_DOMAIN)
+    entity = await _create_boiler_climate(
+        hass, [fake_underlying_climate.entity_id],
+        extra_config={
+            CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
+            CONF_OPENING_DEGREE_LIST: [fake_opening_degree.entity_id],
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_TPI_COEF_INT: 0.3,
+            CONF_TPI_COEF_EXT: 0,
+        },
+    )
+    manager = VersatileThermostatAPI.get_vtherm_api(hass).central_boiler_manager
+    manager.post_init({**FULL_CENTRAL_CONFIG_WITH_BOILER, CONF_CENTRAL_BOILER_ACTIVATION_DELAY_SEC: delay})
+    manager._set_nb_active_device_threshold(1)
+    manager._set_total_power_active_threshold(0)
+    try:
+        assert entity.have_valve_regulation
+        assert not entity.is_ready
+        await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
+        await entity.async_set_temperature(temperature=23)
+        with (
+            patch.object(manager, "call_service", wraps=manager.call_service) as commands,
+            patch(f"{MANAGER_MODULE}.async_call_later", wraps=async_call_later) as timers,
+        ):
+            _publish_boiler_climate(hass)
+            await hass.async_block_till_done()
+            assert entity.is_ready
+            counter = manager.nb_device_active_for_boiler_entity
+            assert counter.native_value == 1
+            assert counter.active_device_ids == [fake_opening_degree.entity_id]
+            handle = manager._call_later_handle
+            for underlying in entity.all_underlying_entities:
+                await entity.init_underlyings_completed(underlying.entity_id)
+            await hass.async_block_till_done()
+            assert counter.native_value == 1
+            assert counter.active_device_ids == [fake_opening_degree.entity_id]
+            assert manager._call_later_handle is handle
+            if delay:
+                timers.assert_called_once()
+                commands.assert_not_awaited()
+                await _fire_after(hass, delay)
+            else:
+                timers.assert_not_called()
+            assert pump.is_on
+            commands.assert_awaited_once_with(manager._service_activate)
+            await entity.init_underlyings_completed()
+            await hass.async_block_till_done()
+            commands.assert_awaited_once()
+            assert manager._call_later_handle is None
+    finally:
+        entity.remove_thermostat()
+        manager.stop_listening()
 
 
 async def test_boiler_entity_missing_defers_deactivate_until_it_appears(hass: HomeAssistant):

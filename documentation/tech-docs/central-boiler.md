@@ -25,6 +25,7 @@ classDiagram
         +post_init()
         +update_states()
         +async_control_heating()
+      +init_underlyings_completed()
     }
 
     class VersatileThermostatAPI {
@@ -174,6 +175,7 @@ The base class for all thermostat instances that can control the central boiler.
 - Provides device activity status for active count monitoring
 - Provides power consumption metrics for power threshold monitoring
 - Can request boiler manager to refresh its custom attributes
+- At the end of `init_underlyings_completed()`, after `reset_last_change_time_from_vtherm()`, refreshes only the active-device counter. The existing `is_ready` early return prevents premature refreshes; nonparticipants and missing API, manager or counter references are skipped. The boiler decision follows through the manager's demand-sensor listener, without directly refreshing power or commanding the boiler.
 
 ### NbActiveDeviceForBoilerSensor
 
@@ -186,6 +188,7 @@ A sensor entity that tracks the number of VTherm devices actively demanding heat
 
 **Key Responsibilities:**
 - Monitors all VTherm devices configured for central boiler control
+- Listens to participant VTherm state events, recalculating only when `specific_states.nb_device_actives` differs from the previous state (or no previous state exists)
 - Calculates the count of currently active devices
 - Maintains the list of active device entity IDs
 - Updates the manager with new calculations
@@ -238,19 +241,30 @@ A sensor entity that tracks the total power consumption of all VTherm devices ac
    ↓
 7. Central boiler entity registers with manager
    ↓
-8. start_listening() is called → manager begins monitoring state changes
+8. init_vtherm_links() rearms both demand-sensor listeners on participant VTherms
+   ↓
+9. Selected VTherms start; each ready VTherm refreshes the active-device counter
+   at the end of init_underlyings_completed()
+   ↓
+10. The manager monitors demand-sensor changes; global startup completion
+    releases the existing startup guard
 ```
+
+Underlyings can report usable states after global startup completion. The readiness refresh also covers this ordering and single-entry reloads, without relying on a global startup notification. A count of zero before the device states are known is legitimate; unknown or unavailable devices are excluded while other active devices remain counted.
 
 ### State Change Processing
 
 ```
-When a BaseThermostat changes state:
+When a participating BaseThermostat publishes a state:
    ↓
-1. NbActiveDeviceForBoilerSensor.calculate_nb_active_devices() is triggered
+1. The count listener compares specific_states.nb_device_actives
+   and skips events whose count is unchanged
    ↓
-2. TotalPowerActiveDeviceForBoilerSensor.calculate_total_power() is triggered
+2. Independently, the power listener compares power_manager.mean_cycle_power
+   and skips events whose mean power is unchanged
    ↓
-3. Both sensors update their values and notify the manager
+3. Each qualifying listener recalculates its value and active_device_ids,
+   writes its sensor state and refreshes the boiler's custom attributes
    ↓
 4. FeatureCentralBoilerManager.calculate_central_boiler_state() is triggered
    ↓
@@ -264,6 +278,18 @@ When a BaseThermostat changes state:
    ↓
 7. Update manager state and send events
 ```
+
+The first usable underlying state takes the initialization branch of `UnderlyingEntity._underlying_changed()`, which returns before its nominal counter refresh. `BaseThermostat.init_underlyings_completed()` supplies that refresh once the thermostat is ready. Subsequent underlying events retain their nominal direct counter refresh alongside the filtered VTherm listener.
+
+Repeated readiness notifications, including climate thermostats with valve regulation, can recalculate the same count. Equal sensor states do not trigger another state-change decision; the manager also avoids redundant boiler commands and preserves an already scheduled activation timer.
+
+### Listener Symmetry and Cleanup
+
+Both demand sensors subscribe to the same population: the entity IDs of VTherms participating in central boiler control, never their underlying IDs. Their filters differ: `specific_states.nb_device_actives` for count and `power_manager.mean_cycle_power` for power.
+
+`init_vtherm_links(entry_id)` invokes `reload_central_boiler_binary_listener()` and `reload_central_boiler_entities_list()`. Each sensor's `listen_vtherms_entities()` cancels its previous listener and rebuilds its participant list before subscribing. Added, removed and reloaded participants are therefore reflected in the current subscription.
+
+Removal calls the sensors' explicit `async_will_remove_from_hass()` cleanup, which cancels the current listener. The count listener is not additionally registered through `async_on_remove`. Counter updates write sensor and boiler states, not VTherm states, so they cannot trigger their own subscription in a loop.
 
 ### Boiler Activation Decision
 
