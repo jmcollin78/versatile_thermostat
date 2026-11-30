@@ -3,10 +3,12 @@
 although it lists only off and heat. A VTherm following its underlying must not adopt this mode,
 which the VTherm does not offer."""
 
+import pytest
 from homeassistant.components.climate import HVACAction
 from homeassistant.core import HomeAssistant
 
 from custom_components.versatile_thermostat.const import (
+    CENTRAL_MODE_HEAT_ONLY,
     CONF_AUTO_REGULATION_MODE,
     CONF_AUTO_REGULATION_VALVE,
     CONF_CLOSING_DEGREE_LIST,
@@ -28,8 +30,12 @@ from .commons import (
 )
 
 
-async def test_unsupported_underlying_hvac_mode_is_not_adopted(hass: HomeAssistant, skip_hass_states_is_state, skip_turn_on_off_heater, skip_send_event):
-    """The TRVZB goes heat -> heat_cool (its Auto mode) -> heat, with the setpoint of its own schedule."""
+@pytest.mark.parametrize("central_mode", [None, CENTRAL_MODE_HEAT_ONLY])
+async def test_unsupported_underlying_hvac_mode_is_not_adopted(hass: HomeAssistant, skip_hass_states_is_state, skip_turn_on_off_heater, skip_send_event, central_mode):
+    """The TRVZB goes heat -> heat_cool (its Auto mode) -> heat, with the setpoint of its own schedule.
+
+    With the central mode "heat only", the effective mode stays heat while the requested mode is heat_cool,
+    as in the logs of the issue. Before the fix, the return to heat then left the requested mode on heat_cool."""
     await create_and_register_mock_climate(
         hass, "mock_climate", "MockClimateName", {}, hvac_mode=VThermHvacMode_HEAT, hvac_action=HVACAction.OFF, hvac_modes=[VThermHvacMode_OFF, VThermHvacMode_HEAT]
     )
@@ -52,6 +58,7 @@ async def test_unsupported_underlying_hvac_mode_is_not_adopted(hass: HomeAssista
         entity.set_follow_underlying_temp_change(True)
         await hass.async_block_till_done()
         under = entity.underlying_entity(0)
+        entity._last_central_mode = central_mode
         assert entity.vtherm_hvac_mode == VThermHvacMode_HEAT
 
         # The button of the TRVZB switches it to its Auto mode: heat_cool, without setpoint.
