@@ -905,8 +905,11 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
 
             # A report already matching the effective mode can be an echo of
             # VTherm's own command, not a new requested mode (e.g. forced OFF).
+            # Issue #2296 - a mode this VTherm does not offer is not a requested mode either
+            # (e.g. heat_cool reported by ZHA for a Sonoff TRVZB in its own Auto mode).
             if (
                 can_follow_hvac_mode
+                and reported_mode in self.vtherm_hvac_modes
                 and reported_mode != self.vtherm_hvac_mode
                 and reported_mode != self.requested_state.hvac_mode
                 and self._can_send_underlying_tracking_command()
@@ -914,9 +917,11 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
                 mode_adopted = self._adopt_underlying_value(under.entity_id, "mode", reported_mode)
             else:
                 _LOGGER.debug(
-                    "%s - HVAC tracking refused for %s: alignment=%s budget=%s suspended=%s",
+                    "%s - HVAC tracking refused for %s: mode=%s offered=%s alignment=%s budget=%s suspended=%s",
                     self,
                     under.entity_id,
+                    reported_mode,
+                    reported_mode in self.vtherm_hvac_modes,
                     can_follow_hvac_mode,
                     self._underlying_tracking_attempts,
                     self._underlying_tracking_suspended,
