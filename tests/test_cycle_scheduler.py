@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from unittest.mock import DEFAULT, MagicMock, AsyncMock, patch, call
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 from vtherm_api.command_receipt import (
     AppliedCommandReceipt,
     CommandAlteration,
@@ -13,7 +14,12 @@ from vtherm_api.command_receipt import (
     InterfaceCommandReceiptScheduler,
 )
 
-from custom_components.versatile_thermostat.cycle_scheduler import CycleScheduler
+from custom_components.versatile_thermostat.cycle_scheduler import CycleScheduler, calculate_cycle_times
+from custom_components.versatile_thermostat.cycle_tick_logic import (
+    compute_target_state,
+    evaluate_need_on,
+    evaluate_need_off,
+)
 from custom_components.versatile_thermostat.valve_command import ValveCommandMixin
 from custom_components.versatile_thermostat.underlyings import UnderlyingEntityType
 from custom_components.versatile_thermostat.vtherm_hvac_mode import (
@@ -1262,3 +1268,318 @@ class TestCommandReceipts:
         thermostat.is_inhibited = False
         await scheduler.start_cycle(VThermHvacMode_HEAT, 0.5, force=True, request_id=2)
         assert [receipt.request_id for receipt in receipts] == [2]
+
+
+# ─────────────────────────────────────────────
+# Tests for durations equal to the minimum delays
+# ─────────────────────────────────────────────
+
+
+def make_timed_relay(last_change_ago: float, active: bool = False):
+    """Build a relay whose commands update its state and its last change, like a real switch."""
+    relay = make_underlying("R1", active=active)
+    relay.last_change = dt_util.utcnow() - timedelta(seconds=last_change_ago)
+
+    async def _turn_on():
+        relay.is_on_part_running = True
+        relay.is_device_active = True
+        relay.last_change = dt_util.utcnow()
+        return True
+
+    async def _turn_off():
+        relay.is_on_part_running = False
+        relay.is_device_active = False
+        relay.last_change = dt_util.utcnow()
+
+    relay.turn_on.side_effect = _turn_on
+    relay.turn_off.side_effect = _turn_off
+    return relay
+
+
+def test_reachable_minimum_duration_grid():
+    """Published phases remain executable across two-decimal cycle requests."""
+    for cycle_min in range(5, 181):
+        cycle_sec = cycle_min * 60
+        for percent in range(1, 100):
+            on_percent = percent / 100
+            for turn_on in (True, False):
+                minimum = round((percent if turn_on else 100 - percent) * cycle_sec / 100)
+                on_sec, off_sec, forced = calculate_cycle_times(
+                    on_percent, cycle_min, minimum if turn_on else 0, 0 if turn_on else minimum,
+                )
+                assert forced is False, (cycle_min, percent, turn_on)
+                assert (on_sec if turn_on else off_sec) >= minimum
+                rebuilt_on = cycle_sec * (on_sec / cycle_sec)
+                target, _, duration = compute_target_state(
+                    0, rebuilt_on, 0 if turn_on else rebuilt_on, cycle_sec,
+                )
+                assert target is turn_on
+                if turn_on:
+                    action = evaluate_need_on(cycle_sec, duration, 0, minimum, 0, 0)[0]
+                    assert action == 'turn_on', (cycle_min, percent)
+                else:
+                    action = evaluate_need_off(cycle_sec, duration, 0, minimum, rebuilt_on, rebuilt_on)[0]
+                    assert action == 'turn_off', (cycle_min, percent)
+
+
+@patch("custom_components.versatile_thermostat.cycle_scheduler.async_call_later", return_value=MagicMock())
+class TestMinimumDurationEquality:
+    """A duration equal to the minimum ON or OFF delay is executed."""
+
+    @pytest.mark.parametrize("delay_sec", [0.005, 0.020, 0.100])
+    @pytest.mark.parametrize("turn_on", [True, False])
+    async def test_late_tick_at_minimum(self, _mock_call_later, freezer, delay_sec, turn_on):
+        """Late ticks execute ON at a nonzero offset and OFF at their phase minimum."""
+        freezer.move_to("2024-01-01T00:00:00Z")
+        relays = [make_timed_relay(100000) for _ in range(2 if turn_on else 1)]
+        scheduler = CycleScheduler(
+            make_hass(), make_thermostat(), relays, 7200,
+            min_activation_delay=1800, min_deactivation_delay=1800,
+        )
+        await scheduler.start_cycle(VThermHvacMode_HEAT, 0.25 if turn_on else 0.75, force=True)
+
+        relay = relays[-1]
+        if turn_on:
+            assert scheduler._states[-1].on_t == 3600
+            relay.turn_on.assert_not_awaited()
+        else:
+            relay.turn_on.assert_awaited_once()
+
+        freezer.tick(timedelta(seconds=(3600 if turn_on else 5400) + delay_sec))
+        await scheduler._tick()
+
+        if turn_on:
+            relay.turn_on.assert_awaited_once()
+        else:
+            relay.turn_off.assert_awaited_once()
+        assert relay.is_device_active is turn_on
+
+    async def test_published_on_time_not_below_min(self, _mock_call_later):
+        """An ON duration accepted at second precision is published at its minimum."""
+        # 145 min cycle at 69 % rebuilds 6002.999999999999 s for a 6003 s minimum.
+        on_sec, off_sec, forced = calculate_cycle_times(0.69, 145, 6003, 0)
+        assert on_sec == 6003
+        assert off_sec == 8700 - 6003
+        assert forced is False
+
+    async def test_published_off_time_not_below_min(self, _mock_call_later):
+        """An OFF duration accepted at second precision is published at its minimum."""
+        # 150 min cycle at 56 % rebuilds 3959.999999999999 s for a 3960 s minimum.
+        on_sec, off_sec, forced = calculate_cycle_times(0.56, 150, 0, 3960)
+        assert off_sec == 3960
+        assert on_sec == 9000 - 3960
+        assert forced is False
+
+    async def test_switch_on_at_equality(self, _mock_call_later, freezer):
+        """A 25 % cycle whose ON duration equals min_activation_delay turns the relay on."""
+        freezer.move_to("2024-01-01T00:00:00Z")
+        relay = make_timed_relay(100000)
+        thermostat = make_thermostat()
+        scheduler = CycleScheduler(
+            make_hass(), thermostat, [relay], 7200,
+            min_activation_delay=1800, min_deactivation_delay=1800,
+        )
+        started = AsyncMock()
+        scheduler.register_cycle_start_callback(started)
+
+        await scheduler.start_cycle(VThermHvacMode_HEAT, 0.25, force=True)
+
+        assert thermostat._on_time_sec == 1800
+        assert thermostat._off_time_sec == 5400
+        started.assert_awaited_once_with(
+            on_time_sec=1800, off_time_sec=5400, on_percent=0.25, hvac_mode=VThermHvacMode_HEAT,
+        )
+        relay.turn_on.assert_awaited_once()
+        assert relay.is_device_active is True
+        assert scheduler._states[0].on_t == pytest.approx(0)
+        assert scheduler._states[0].off_t == pytest.approx(1800)
+
+        freezer.tick(1799)
+        await scheduler._tick()
+        assert relay.is_device_active is True
+        relay.turn_off.assert_not_awaited()
+        freezer.tick(1)
+        await scheduler._tick()
+        relay.turn_off.assert_awaited_once()
+
+    async def test_switch_off_at_equality(self, _mock_call_later, freezer):
+        """A 75 % cycle whose OFF duration equals min_deactivation_delay turns the relay off."""
+        freezer.move_to("2024-01-01T00:00:00Z")
+        relay = make_timed_relay(100000)
+        scheduler = CycleScheduler(
+            make_hass(), make_thermostat(), [relay], 7200,
+            min_activation_delay=1800, min_deactivation_delay=1800,
+        )
+
+        await scheduler.start_cycle(VThermHvacMode_HEAT, 0.75, force=True)
+        relay.turn_on.assert_awaited_once()
+
+        freezer.tick(5400)
+        await scheduler._tick()
+
+        relay.turn_off.assert_awaited_once()
+        assert relay.is_device_active is False
+
+    @pytest.mark.parametrize("missing_sec", [0.005, 0.1])
+    @pytest.mark.parametrize("turn_on", [True, False])
+    async def test_elapsed_duration_guard_is_strict(self, _mock_call_later, freezer, missing_sec, turn_on):
+        """A sufficient phase cannot override a slightly insufficient elapsed time."""
+        freezer.move_to("2024-01-01T00:00:00Z")
+        relays = [make_timed_relay(1800 - missing_sec)] if turn_on else [
+            make_timed_relay(100000), make_timed_relay(100000),
+        ]
+        scheduler = CycleScheduler(
+            make_hass(), make_thermostat(), relays, 7200,
+            min_activation_delay=1800, min_deactivation_delay=1800,
+        )
+        await scheduler.start_cycle(VThermHvacMode_HEAT, 0.25, force=True)
+        relay = relays[-1]
+        if turn_on:
+            relay.turn_on.assert_not_awaited()
+            assert relay.is_device_active is False
+        else:
+            freezer.tick(timedelta(seconds=3600 + missing_sec))
+            await scheduler._tick()
+            relay.turn_on.assert_awaited_once()
+            freezer.tick(timedelta(seconds=1800 - missing_sec))
+            await scheduler._tick()
+            relay.turn_off.assert_not_awaited()
+            assert relay.is_device_active is True
+
+    @pytest.mark.parametrize("last_change_ago", [1200, 1799.995])
+    async def test_postponed_on_at_equality_keeps_duration(self, _mock_call_later, freezer, last_change_ago):
+        """Postponing an ON phase at its minimum moves both ends equally."""
+        freezer.move_to("2024-01-01T00:00:00Z")
+        relay = make_timed_relay(last_change_ago)
+        scheduler = CycleScheduler(
+            make_hass(), make_thermostat(), [relay], 7200,
+            min_activation_delay=1800, min_deactivation_delay=1800,
+        )
+        await scheduler.start_cycle(VThermHvacMode_HEAT, 0.25, force=True)
+
+        relay.turn_on.assert_not_awaited()
+        state = scheduler._states[0]
+        delay = 1800 - last_change_ago
+        assert state.on_t == pytest.approx(delay)
+        assert state.off_t == pytest.approx(delay + 1800)
+        assert state.off_t - state.on_t == pytest.approx(1800)
+        assert scheduler._penalty == 0
+
+        freezer.tick(timedelta(seconds=max(0.1, delay)))
+        await scheduler._tick()
+        relay.turn_on.assert_awaited_once()
+
+    @pytest.mark.parametrize("turn_on", [True, False])
+    async def test_insufficient_1728_seconds_is_rejected(self, _mock_call_later, freezer, turn_on):
+        """A 1728-second phase remains insufficient for an 1800-second minimum."""
+        freezer.move_to("2024-01-01T00:00:00Z")
+        relay = make_timed_relay(100000)
+        thermostat = make_thermostat()
+        scheduler = CycleScheduler(
+            make_hass(), thermostat, [relay], 7200,
+            min_activation_delay=1800, min_deactivation_delay=1800,
+        )
+        on_percent = 0.24 if turn_on else 0.76
+        assert calculate_cycle_times(on_percent, 120, 1800, 1800) == (
+            (0, 7200, True) if turn_on else (7200, 0, True)
+        )
+        await scheduler.start_cycle(VThermHvacMode_HEAT, on_percent, force=True)
+        freezer.tick(5472)
+        await scheduler._tick()
+
+        if turn_on:
+            assert thermostat._on_time_sec == 0
+            relay.turn_on.assert_not_awaited()
+        else:
+            assert thermostat._off_time_sec == 0
+            relay.turn_on.assert_awaited_once()
+            relay.turn_off.assert_not_awaited()
+        assert relay.is_device_active is not turn_on
+
+    async def test_float_residual_cycle_executes(self, _mock_call_later, freezer):
+        """The 90-minute, 69-percent request executes its rebuilt 3725-second ON phase."""
+        freezer.move_to("2024-01-01T00:00:00Z")
+        relay = make_timed_relay(100000)
+        thermostat = make_thermostat()
+        scheduler = CycleScheduler(
+            make_hass(), thermostat, [relay], 5400,
+            min_activation_delay=3725, min_deactivation_delay=0,
+        )
+        await scheduler.start_cycle(VThermHvacMode_HEAT, 0.69, force=True)
+        assert thermostat._on_time_sec == 3725
+        assert scheduler._states[0].on_time < 3725
+        relay.turn_on.assert_awaited_once()
+
+        freezer.tick(3725)
+        await scheduler._tick()
+        relay.turn_off.assert_awaited_once()
+
+    async def test_zero_minima_execute_on_and_off(self, _mock_call_later, freezer):
+        """Zero minima preserve both phases of an intermediate request."""
+        freezer.move_to("2024-01-01T00:00:00Z")
+        relay = make_timed_relay(0)
+        thermostat = make_thermostat()
+        scheduler = CycleScheduler(make_hass(), thermostat, [relay], 300)
+        await scheduler.start_cycle(VThermHvacMode_HEAT, 0.5, force=True)
+        assert (thermostat._on_time_sec, thermostat._off_time_sec) == (150, 150)
+        relay.turn_on.assert_awaited_once()
+        freezer.tick(150)
+        await scheduler._tick()
+        relay.turn_off.assert_awaited_once()
+
+    async def test_switch_off_every_cycle_at_equality(self, _mock_call_later, freezer):
+        """Twelve consecutive 75 % cycles each turn the relay off (no continuous ON)."""
+        freezer.move_to("2024-01-01T00:00:00Z")
+        relay = make_timed_relay(100000)
+        scheduler = CycleScheduler(
+            make_hass(), make_thermostat(), [relay], 7200,
+            min_activation_delay=1800, min_deactivation_delay=1800,
+        )
+
+        await scheduler.start_cycle(VThermHvacMode_HEAT, 0.75, force=True)
+        for cycle in range(12):
+            freezer.tick(5400)
+            await scheduler._tick()
+            assert relay.turn_off.await_count == 1, f"cycle {cycle} did not switch off"
+            assert relay.is_device_active is False
+
+            relay.turn_off.reset_mock()
+            relay.turn_on.reset_mock()
+            freezer.tick(1800)
+            await scheduler._on_master_cycle_end(None)
+            assert relay.turn_on.await_count == 1, f"cycle {cycle} did not restart ON"
+
+    async def test_default_minima_cycle_behaviour(self, _mock_call_later, freezer):
+        """Default minima (10 s / 0 s) keep the requested proportion without extra restriction."""
+        freezer.move_to("2024-01-01T00:00:00Z")
+
+        # 0 %: the relay is not turned on.
+        idle_relay = make_timed_relay(100000)
+        idle_scheduler = CycleScheduler(
+            make_hass(), make_thermostat(), [idle_relay], 300,
+            min_activation_delay=10, min_deactivation_delay=0,
+        )
+        await idle_scheduler.start_cycle(VThermHvacMode_HEAT, 0.0, force=True)
+        idle_relay.turn_on.assert_not_awaited()
+
+        # 50 %: ON for 150 s, then OFF for 150 s, as requested.
+        mid_relay = make_timed_relay(100000)
+        mid_scheduler = CycleScheduler(
+            make_hass(), make_thermostat(), [mid_relay], 300,
+            min_activation_delay=10, min_deactivation_delay=0,
+        )
+        await mid_scheduler.start_cycle(VThermHvacMode_HEAT, 0.5, force=True)
+        mid_relay.turn_on.assert_awaited_once()
+        freezer.tick(150)
+        await mid_scheduler._tick()
+        mid_relay.turn_off.assert_awaited_once()
+
+        # 100 %: turned on immediately, never ticked off.
+        full_relay = make_timed_relay(100000)
+        full_scheduler = CycleScheduler(
+            make_hass(), make_thermostat(), [full_relay], 300,
+            min_activation_delay=10, min_deactivation_delay=0,
+        )
+        await full_scheduler.start_cycle(VThermHvacMode_HEAT, 1.0, force=True)
+        full_relay.turn_on.assert_awaited_once()
+        full_relay.turn_off.assert_not_awaited()

@@ -140,9 +140,17 @@ def calculate_cycle_times(
 
 | Condition                              | Effect                                          |
 | -------------------------------------- | ----------------------------------------------- |
-| `0 < on_time < min_activation_delay`  | `on_time` forced to 0 (too short to be useful)  |
-| `off_time < min_deactivation_delay`   | `on_time` forced to `cycle_sec` (stays full ON) |
+| `on_time > 0` and not `is_duration_sufficient(on_time, min_activation)`            | `on_time` forced to 0 (too short to be useful)  |
+| `on_time < cycle_sec` and not `is_duration_sufficient(off_time, min_deactivation)` | `on_time` forced to `cycle_sec` (stays full ON) |
 | `forced_by_timing = True`             | Handlers use this to update `realized_power`    |
+
+`is_duration_sufficient` is the single duration predicate exported by `cycle_tick_logic.py`. It compares a phase at second precision: `round(duration_sec) >= minimum_sec`. A minimum of `0` adds no constraint. For a minimum of `1800` s, `1799.9` s is sufficient and `1728` s is not. Python rounds exact half seconds to the even integer: `9.5` s is sufficient for `10` s, while `10.5` s is insufficient for `11` s.
+
+The same predicate is used by `evaluate_need_on()`, `evaluate_need_off()` and the keep-ON guard of `_tick()`. Planning and execution therefore cannot diverge on the same duration.
+
+Elapsed-time guards remain strict: `under_dt >= minimal_deactivation_delay` for ON and `under_dt >= minimal_activation_delay` for OFF. `under_dt` is never rounded, even when it is only a few milliseconds short. The phase comparison accepts insignificant sub-second residuals and tick lateness; it does not compensate for missed phases or a suspended Home Assistant instance.
+
+When a duration slightly below its minimum is accepted at second precision, the function publishes the minimum rather than the truncated product. Integer truncation would otherwise publish a duration below the accepted bound. Other duration conversions remain unchanged.
 
 This function is also called directly by handlers (TPI, SmartPI) to compute `realized_percent` for algorithm feedback — independently of the scheduler's internal computation.
 
@@ -291,9 +299,11 @@ If the underlying is already commanded ON, no action is needed.
 
 If both conditions are met:
 - `under_dt >= minimal_deactivation_delay` (the underlying has been OFF long enough)
-- `state_duration > minimal_activation_delay` (the planned activation duration is sufficient)
+- `is_duration_sufficient(state_duration, minimal_activation_delay)` (the remaining activation duration reaches the minimum after rounding to the second)
 
 Then the action is `turn_on`.
+
+A duration exactly equal to `minimal_activation_delay` is sufficient. Second precision also accepts insignificant residuals in the rebuilt duration and small tick delays, without relaxing the elapsed-time guard.
 
 ### 8.2 Reattachment Case (skip + `on_t` shift)
 
@@ -308,7 +318,7 @@ If activation cannot occur (conditions not met), a **reattachment** is performed
 
 3. The unrealized heating time is added to `penalty` (positive value = lost heating time).
 
-When only the minimum deactivation delays the activation (`under_dt < minimal_deactivation_delay` and `state_duration > minimal_activation_delay`) and the window does not wrap, `off_t` is shifted by the same amount as `on_t`. The planned activation duration is kept, and only the part that no longer fits in the cycle is added to `penalty`. Whether the last state change is a re-stamp at Home Assistant startup or a real stop, the minimum deactivation is honoured without losing the ON phase.
+When only the minimum deactivation delays the activation (`under_dt < minimal_deactivation_delay` and `is_duration_sufficient(state_duration, minimal_activation_delay)`) and the window does not wrap, `off_t` is shifted by the same amount as `on_t`. The planned activation duration is kept, and only the part that no longer fits in the cycle is added to `penalty`. Whether the last state change is a re-stamp at Home Assistant startup or a real stop, the minimum deactivation is honoured without losing the ON phase.
 
 A new tick is scheduled at the time of the new `on_t`.
 
@@ -324,9 +334,11 @@ If the underlying is already commanded OFF, no action is needed.
 
 If both conditions are met:
 - `under_dt >= minimal_activation_delay` (the underlying has been ON long enough)
-- `state_duration > minimal_deactivation_delay` (the planned deactivation duration is sufficient)
+- `is_duration_sufficient(state_duration, minimal_deactivation_delay)` (the remaining deactivation duration reaches the minimum after rounding to the second)
 
 Then the action is `turn_off`.
+
+Symmetric to Need ON, a duration exactly equal to `minimal_deactivation_delay` is sufficient, so the relay is switched off every cycle instead of staying on continuously.
 
 ### 9.2 Reattachment Case (skip + `off_t` shift)
 

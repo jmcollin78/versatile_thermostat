@@ -1,5 +1,12 @@
 """Pure logic for the Versatile Thermostat True Tick Cycle Scheduler."""
 
+def is_duration_sufficient(duration_sec: float, minimum_sec: float) -> bool:
+    """Compare a phase duration at second precision; zero adds no constraint."""
+    if minimum_sec <= 0:
+        return True
+    return round(duration_sec) >= minimum_sec
+
+
 class UnderlyingCycleState:
     """Per-underlying state tracking for a single cycle."""
 
@@ -14,7 +21,7 @@ class UnderlyingCycleState:
 
 def compute_circular_offsets(cycle_duration_sec: float, n: int) -> list[float]:
     """Compute evenly-spaced circular offsets for n underlyings.
-    
+
     Returns:
         List of start offsets in seconds for each underlying.
     """
@@ -67,18 +74,18 @@ def evaluate_need_on(
     on_t: float, current_t: float,
 ) -> tuple[str, float | None, float]:
     """Evaluate whether to actually turn ON (need_on) according to constraints.
-    
+
     Returns:
         (action, new_on_t_or_none, penalty_delta)
         action is 'turn_on' or 'skip'
     """
-    if under_dt >= min_deactivation and state_duration > min_activation:
+    if under_dt >= min_deactivation and is_duration_sufficient(state_duration, min_activation):
         return 'turn_on', None, 0.0
 
     # CAS RACOLLAGE (Skip this turn ON)
     new_on_t = max(0.0, on_t - state_duration)
     penalty_delta = state_duration
-    
+
     if (new_on_t - current_t) < (min_deactivation - under_dt):
         new_on_t = current_t + (min_deactivation - under_dt)
         delay = new_on_t - current_t
@@ -114,12 +121,12 @@ def evaluate_need_off(
     off_t: float, current_t: float,
 ) -> tuple[str, float | None, float]:
     """Evaluate whether to actually turn OFF (need_off) according to constraints.
-    
+
     Returns:
         (action, new_off_t_or_none, penalty_delta)
         action is 'turn_off' or 'skip'
     """
-    if under_dt >= min_activation and state_duration > min_deactivation:
+    if under_dt >= min_activation and is_duration_sufficient(state_duration, min_deactivation):
         return 'turn_off', None, 0.0
 
     # CAS RACOLLAGE (Skip this turn OFF)
@@ -144,5 +151,5 @@ def compute_e_eff(
 
     full_on_t = cycle_duration * n_underlyings
     e_eff = (full_on_t * on_percent - penalty) / full_on_t
-    
+
     return max(0.0, min(1.0, e_eff))
