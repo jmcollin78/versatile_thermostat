@@ -792,6 +792,21 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         # issue 1654 - initial state check should be done after the underlyings has come to life
         # await self._check_initial_state()
         self.reset_last_change_time_from_vtherm()
+        await self._refresh_central_boiler_active_devices()
+
+    async def _refresh_central_boiler_active_devices(self) -> None:
+        """Count initial demand skipped by the underlying initialization branch."""
+        if not self.is_used_by_central_boiler:
+            return
+        api = VersatileThermostatAPI.get_vtherm_api(self.hass)
+        if api is None:
+            return
+        manager = api.central_boiler_manager
+        if manager is None:
+            return
+        sensor = manager.nb_device_active_for_boiler_entity
+        if sensor is not None:
+            await sensor.calculate_nb_active_devices(None)
 
     def restore_specific_previous_state(self, old_state: State):
         """Should be overridden in each specific thermostat
