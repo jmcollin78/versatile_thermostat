@@ -909,6 +909,43 @@ async def test_kint_window_opens_right_after_saturation(manager):
         assert manager._kint_window_start is None
 
 
+async def test_kint_window_delays_tolerate_cycle_end_drift(manager):
+    """A delay of whole cycles is reached at the cycle end even when that end comes a few ms early."""
+    manager._cycle_min = 15
+    manager._heater_heating_time = 5
+    assert manager.closed_loop_time_min == 30.0
+    manager.state.coeff_indoor_heat = 1.0
+    start = datetime(2026, 1, 5, 7, 30, tzinfo=timezone.utc)
+    early = timedelta(milliseconds=20)
+    with patch("custom_components.versatile_thermostat.auto_tpi_manager.dt_util") as mock_dt:
+        manager.state.autolearn_enabled = True
+        manager.state.last_state = "heat"
+        manager._current_target_temp = 18.0
+        # The heating starts on a setpoint change: the emitter delay is half a closed-loop time, one cycle
+        manager._reset_kint_window(start)
+
+        mock_dt.now.return_value = start + timedelta(minutes=15) - early
+        manager.state.last_power = 0.7
+        manager._current_temp_in = 17.6
+        manager._process_kint_window(True)
+        assert manager._kint_window_start is not None
+        assert manager._kint_window_start[2] == 30.0
+
+        mock_dt.now.return_value = start + timedelta(minutes=30) - early
+        manager.state.last_power = 0.3
+        manager._current_temp_in = 17.8
+        manager._process_kint_window(True)
+        assert manager.state.last_learning_status != "learned_indoor_heat"
+
+        mock_dt.now.return_value = start + timedelta(minutes=45) - 2 * early
+        manager.state.last_power = 0.2
+        manager._current_temp_in = 17.9
+        manager._process_kint_window(True)
+
+    assert manager.state.last_learning_status == "learned_indoor_heat"
+    assert manager.state.coeff_indoor_heat == pytest.approx(1.0 / KINT_MAX_STEP)
+
+
 @pytest.mark.parametrize("previous_rise, expected_min", [(0.0, 30.0), (0.05, 30.0), (0.4, 15.0), (2.0, 10.0)])
 async def test_kint_window_duration_follows_the_previous_rise(manager, previous_rise, expected_min):
     """The window is sized at its start from the rise measured over the previous 20 minutes."""
