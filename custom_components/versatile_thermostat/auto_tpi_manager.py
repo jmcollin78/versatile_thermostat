@@ -804,6 +804,11 @@ class AutoTpiManager:
         t_cl = 2.0 * (self._heater_heating_time + self._cycle_min / 2.0)
         return min(CLOSED_LOOP_TIME_MAX_MINUTES, max(CLOSED_LOOP_TIME_MIN_MINUTES, t_cl))
 
+    @property
+    def cycle_tolerance_min(self) -> float:
+        """Timing tolerance (min) of a cycle end: cycle ends drift by a few milliseconds to seconds."""
+        return max(self._cycle_min * 0.1, 1.0)
+
     def _track_saturated_rise(self, now: datetime, is_cool: bool) -> None:
         """Extend the rise at full power with the completed cycle when the room was far from the setpoint."""
         start_temp = self.state.last_temp_in
@@ -917,9 +922,12 @@ class AutoTpiManager:
 
         temp = self._current_temp_in
         t_cl = self.closed_loop_time_min
+        # Delays are checked at cycle ends: a delay that is a whole number of cycles must
+        # not depend on the drift of the cycle ends
+        tolerance = self.cycle_tolerance_min
 
         if self._kint_window_start is None:
-            if self._kint_window_hold_since is not None and (now - self._kint_window_hold_since).total_seconds() / 60.0 < t_cl / 2.0:
+            if self._kint_window_hold_since is not None and (now - self._kint_window_hold_since).total_seconds() / 60.0 < t_cl / 2.0 - tolerance:
                 return
             gap = (temp - self._current_target_temp) if is_cool else (self._current_target_temp - temp)
             if gap >= KINT_MIN_GAP:
@@ -932,7 +940,7 @@ class AutoTpiManager:
 
         start_time, start_temp, duration_min = self._kint_window_start
         elapsed_min = (now - start_time).total_seconds() / 60.0
-        if elapsed_min < duration_min:
+        if elapsed_min < duration_min - tolerance:
             return
 
         self._learn_kint_from_window(start_temp, temp, elapsed_min, is_cool)
@@ -1411,7 +1419,7 @@ class AutoTpiManager:
 
              elapsed_minutes = (now - cycle_start).total_seconds() / 60
              expected_duration = self._cycle_min
-             tolerance = max(expected_duration * 0.1, 1.0)
+             tolerance = self.cycle_tolerance_min
 
              duration_diff = elapsed_minutes - expected_duration
 
