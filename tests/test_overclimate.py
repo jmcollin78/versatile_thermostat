@@ -17,6 +17,7 @@ from custom_components.versatile_thermostat.thermostat_climate import (
 )
 from custom_components.versatile_thermostat.underlyings import UnderlyingClimate
 from custom_components.versatile_thermostat.feature_repair_incorrect_state_manager import FeatureRepairIncorrectStateManager
+from custom_components.versatile_thermostat.external_manager import ExternalManager
 
 from custom_components.versatile_thermostat.switch import (
     FollowUnderlyingTemperatureChange,
@@ -1856,6 +1857,7 @@ async def test_delayed_temperature_resend_uses_effective_setpoint(
     expected_temperature,
 ):
     thermostat = MagicMock(spec=ThermostatOverClimate)
+    thermostat.external_manager = ExternalManager(thermostat)
     thermostat.get_underlying_hvac_mode.side_effect = lambda hvac_mode: hvac_mode
     thermostat.now = datetime.now(tz=get_tz(hass))
     thermostat.target_temperature = target_temperature
@@ -1908,6 +1910,7 @@ async def test_delayed_temperature_resend_cancelled_on_hvac_off(hass: HomeAssist
     """A HEAT -> OFF sequence must cancel the pending temperature resend scheduled by HEAT,
     otherwise a set_temperature is sent to an underlying that is off (and wakes up e.g. a Sonoff TRVZB)"""
     thermostat = MagicMock(spec=ThermostatOverClimate)
+    thermostat.external_manager = ExternalManager(thermostat)
     thermostat.get_underlying_hvac_mode.side_effect = lambda hvac_mode: hvac_mode
     thermostat.now = datetime.now(tz=get_tz(hass))
     thermostat.target_temperature = 20.0
@@ -1951,6 +1954,7 @@ async def test_repair_resends_conforming_temperature_and_restarts_grace(hass: Ho
     """Repair retains #1900 even with a matching setpoint and moves the next repair deadline."""
     now = datetime.now(timezone.utc)
     thermostat = MagicMock(spec=ThermostatOverClimate)
+    thermostat.external_manager = ExternalManager(thermostat)
     thermostat.now = now
     thermostat.name = "thermostat"
     thermostat.is_ready = True
@@ -2052,6 +2056,7 @@ async def test_repair_then_off_cancels_temperature_resend(hass: HomeAssistant, m
     """OFF cancels the callback scheduled by a repair without sending temperature."""
     now = datetime.now(timezone.utc)
     thermostat = MagicMock(spec=ThermostatOverClimate)
+    thermostat.external_manager = ExternalManager(thermostat)
     thermostat.now = now
     thermostat.vtherm_hvac_mode = mode
     thermostat.get_underlying_hvac_mode.side_effect = lambda value: value
