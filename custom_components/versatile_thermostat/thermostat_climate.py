@@ -905,8 +905,10 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
 
             # A report already matching the effective mode can be an echo of
             # VTherm's own command, not a new requested mode (e.g. forced OFF).
+            # A mode this VTherm does not offer is not a requested mode either.
             if (
                 can_follow_hvac_mode
+                and reported_mode in self.vtherm_hvac_modes
                 and reported_mode != self.vtherm_hvac_mode
                 and reported_mode != self.requested_state.hvac_mode
                 and self._can_send_underlying_tracking_command()
