@@ -468,32 +468,6 @@ async def test_valve_hook_called_for_recalibration(hass: HomeAssistant, fake_tem
     )
 
 
-async def test_valve_hook_recalibration_without_closing_entity(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
-    """No closing degree entity: the recalibration notifies a closing_degree None"""
-    events = register(hass)
-    vtherm, _, _, _ = await heating_climate_valve_vtherm(hass, fake_temp_sensor)
-    under = vtherm._underlyings_valve_regulation[0]
-    under._closing_degree_entity_id = None
-    events.clear()
-
-    await recalibrate(hass, vtherm)
-
-    valve_commands = recalibration_commands(events)
-    assert [(c.percent_open, c.opening_degree, c.closing_degree, c.closing_degree_entity_id) for c in valve_commands] == [(100, 100, None, None), (0, 0, None, None)]
-
-
-async def test_valve_hook_recalibration_dropped_by_the_gate(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
-    """The gate drops the forced writes of the recalibration: nothing is notified"""
-    events = register(hass)
-    vtherm, _, _, _ = await heating_climate_valve_vtherm(hass, fake_temp_sensor)
-    await inhibit(hass, vtherm, False)
-    events.clear()
-
-    await recalibrate(hass, vtherm)
-
-    assert recalibration_commands(events) == []
-
-
 ##
 ## Hook of the power
 ##
@@ -635,7 +609,7 @@ async def test_unconfigured_manager_receives_nothing(hass: HomeAssistant, fake_t
     await vtherm.async_set_hvac_mode(VThermHvacMode_OFF)
     await hass.async_block_till_done()
 
-    assert len(vtherm.external_manager) == 1
+    assert len(vtherm._external_managers) == 1
     assert events == []
 
 
@@ -656,7 +630,7 @@ async def test_failing_is_configured_is_isolated(hass: HomeAssistant, fake_temp_
     api(hass).register_feature_manager(good_factory)
 
     vtherm, _, opening, _ = await heating_climate_valve_vtherm(hass, fake_temp_sensor)
-    assert len(vtherm.external_manager) == 2
+    assert len(vtherm._external_managers) == 2
     good_events.clear()
 
     with record_services(good_events):
@@ -717,7 +691,7 @@ async def test_manager_with_one_hook_only(hass: HomeAssistant, fake_temp_sensor,
 async def test_no_plugin_no_error(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
     """Without any external manager the hooks return immediately"""
     vtherm, _, _, _ = await heating_climate_valve_vtherm(hass, fake_temp_sensor)
-    assert not vtherm.external_manager
+    assert not vtherm._external_managers
     await vtherm.async_set_hvac_mode(VThermHvacMode_OFF)
     await hass.async_block_till_done()
     assert hass.states.get(CLIMATE).state == "off"

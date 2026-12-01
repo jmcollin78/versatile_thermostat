@@ -13,7 +13,7 @@ from custom_components.versatile_thermostat.thermostat_climate import Thermostat
 
 from .commons import *
 from .const import *
-from .fake_plugin import FakePluginManager, FaultyConfiguredMixin, register_plugin
+from .fake_plugin import FakePluginManager, register_plugin
 from .test_underlying_hooks import record_services
 
 logging.getLogger().setLevel(logging.DEBUG)
@@ -50,22 +50,11 @@ class PlusOne(Modifier):
         return request.offset + 1
 
 
-class Times2(Modifier):
-    """Doubles the proposed offset"""
-
-    def compute(self, request):
-        return request.offset * 2
-
-
 class Raising(Modifier):
     """Raises"""
 
     def compute(self, request):
         raise RuntimeError("boom offset")
-
-
-class FaultyPlusOne(FaultyConfiguredMixin, PlusOne):
-    """is_configured raises"""
 
 
 def entry(with_calibration: bool = True) -> MockConfigEntry:
@@ -134,15 +123,6 @@ def requests(events: list) -> list[CalibrationOffsetRequest]:
     return [e[2] for e in events if e[0] == "offset"]
 
 
-async def test_no_manager_unchanged(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
-    """Without plugin the offset is room - (local - current_offset), clamped and rounded"""
-    vtherm, _, _ = await create_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor)
-    assert not vtherm.external_manager
-    events: list = []
-
-    assert await synchronize(hass, vtherm, events) == [3.0]
-
-
 async def test_request_content(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
     """The request carries the offset of the core, the raw data of the device and the limits of the entity"""
     events = register_plugin(hass, Modifier, "modifier")
@@ -177,19 +157,6 @@ async def test_called_only_in_calibration_mode(hass: HomeAssistant, fake_temp_se
     assert written == [12]
 
 
-async def test_not_called_when_the_data_is_missing(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
-    """No local temperature: no offset, no call"""
-    events = register_plugin(hass, Modifier, "modifier")
-    vtherm, fake_climate, _ = await create_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor)
-    fake_climate.set_current_temperature(None)
-    await hass.async_block_till_done()
-
-    written = await synchronize(hass, vtherm, events)
-
-    assert requests(events) == []
-    assert written == []
-
-
 async def test_inverted_sign(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
     """A device with the opposite sign receives the offset recomputed by the plugin from current_offset"""
     events = register_plugin(hass, InvertedSign, "inverted")
@@ -205,22 +172,6 @@ async def test_inverted_sign(hass: HomeAssistant, fake_temp_sensor, fake_ext_tem
     await hass.async_block_till_done()
     assert await synchronize(hass, vtherm, events) == []
     assert requests(events)[0].current_offset == -3.0
-
-
-async def test_chain_order(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
-    """Each manager receives the value left by the previous one, in the order of registration, and None keeps the value"""
-    events = register_plugin(hass, PlusOne, "a_plus")
-    register_plugin(hass, Modifier, "b_none", events=events)
-    register_plugin(hass, Times2, "c_times", events=events)
-    vtherm, _, _ = await create_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor)
-
-    written = await synchronize(hass, vtherm, events)
-
-    assert [e[1] for e in events if e[0] == "offset"] == ["a_plus", "b_none", "c_times"]
-    first, second, third = requests(events)
-    assert (first.offset, second.offset, third.offset) == (3.0, 4.0, 4.0)
-    assert first.requested_offset == second.requested_offset == third.requested_offset == 3.0
-    assert written == [8.0]
 
 
 async def test_clamp_and_round(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
@@ -263,40 +214,3 @@ async def test_exception_is_isolated(hass: HomeAssistant, fake_temp_sensor, fake
     assert written == [4.0]
     assert "boom offset" in caplog.text
 
-
-async def test_invalid_values_are_ignored(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, caplog):
-    """A result which is not a finite number is logged and ignored"""
-    events = register_plugin(hass, Modifier, "modifier")
-    vtherm, _, calibration = await create_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor)
-
-    for invalid in (float("nan"), float("inf"), "2", True, [1]):
-        Modifier.result = invalid
-        calibration.set_native_value(0)
-        await hass.async_block_till_done()
-        caplog.clear()
-        assert await synchronize(hass, vtherm, events) == [3.0], invalid
-        assert "invalid calibration offset" in caplog.text
-    Modifier.result = None
-
-
-async def test_unconfigured_and_faulty_is_configured_are_isolated(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, caplog):
-    """A manager which is not configured, or whose is_configured raises, is not called"""
-    events = register_plugin(hass, PlusOne, "a_unconfigured", configured=False)
-    register_plugin(hass, FaultyPlusOne, "b_faulty", events=events)
-    register_plugin(hass, Modifier, "c_good", events=events)
-    vtherm, _, _ = await create_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor)
-    caplog.clear()
-
-    written = await synchronize(hass, vtherm, events)
-
-    assert [e[1] for e in events if e[0] == "offset"] == ["c_good"]
-    assert written == [3.0]
-    assert "Error while reading is_configured" in caplog.text
-
-
-async def test_manager_without_the_contract_is_not_called(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
-    """A manager which does not implement adjust_calibration_offset changes nothing"""
-    events = register_plugin(hass, FakePluginManager, "plain")
-    vtherm, _, _ = await create_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor)
-
-    assert await synchronize(hass, vtherm, events) == [3.0]

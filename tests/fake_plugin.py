@@ -37,14 +37,6 @@ class FakePluginManager(BaseFeatureManager):
         return False
 
 
-class FaultyConfiguredMixin:
-    """is_configured raises"""
-
-    @property
-    def is_configured(self) -> bool:
-        raise RuntimeError("faulty is_configured")
-
-
 class FakePluginFactory:
     """Factory of a fake plugin"""
 

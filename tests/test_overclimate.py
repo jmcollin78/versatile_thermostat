@@ -1832,7 +1832,6 @@ async def test_multi_climate(
 async def test_underlying_climate_target_temperature_bounds_are_not_exposed(hass: HomeAssistant, attributes):
     """The underlying climate wrapper does not expose target temperature bounds."""
     thermostat = MagicMock(spec=ThermostatOverClimate)
-    thermostat.external_manager = ExternalManager(thermostat)
     under = UnderlyingClimate(hass, thermostat, "climate.mock_climate")
     under._is_initialized = True
     under._state_manager.get_state = MagicMock(return_value=State("climate.mock_climate", HVACMode.OFF, attributes=attributes))
@@ -2007,7 +2006,6 @@ async def test_matching_climate_mode_setpoint_difference_does_not_repair(hass: H
     """A setpoint mismatch alone is not a climate repair."""
     now = datetime.now(timezone.utc)
     thermostat = MagicMock(spec=ThermostatOverClimate)
-    thermostat.external_manager = ExternalManager(thermostat)
     thermostat.now = now
     thermostat.name = "thermostat"
     thermostat.is_ready = True
@@ -2032,7 +2030,6 @@ async def test_climate_non_send_preserves_timestamp(hass: HomeAssistant, reason)
     """Blocked, failed, deduplicated and uninitialized commands do not update the timestamp."""
     now = datetime.now(timezone.utc)
     thermostat = MagicMock(spec=ThermostatOverClimate)
-    thermostat.external_manager = ExternalManager(thermostat)
     thermostat.now = now
     thermostat.get_underlying_hvac_mode.side_effect = lambda value: value
     under = UnderlyingClimate(hass, thermostat, "climate.test")
@@ -2087,7 +2084,6 @@ async def test_fan_delay_and_timestamp_unchanged(hass: HomeAssistant, age, immed
     """Fan sends remain strictly more than two seconds apart and timestamp only sends."""
     now = datetime.now(timezone.utc)
     thermostat = MagicMock(spec=ThermostatOverClimate)
-    thermostat.external_manager = ExternalManager(thermostat)
     thermostat.now = now
     under = UnderlyingClimate(hass, thermostat, "climate.test")
     under._is_initialized = True
