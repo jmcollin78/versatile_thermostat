@@ -1,5 +1,8 @@
 # Auto-Start / Auto-Stopp
 
+> [!IMPORTANT]
+> Diese Funktion ist veraltet und wurde durch das Plugin [`vtherm_auto_start_stop`](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_auto_start_stop) ersetzt. Die auf dieser Seite beschriebene Konfiguration funktioniert unverändert weiter, neue Installationen sollten jedoch das Plugin verwenden.
+
 - [Auto-Start / Auto-Stopp](#auto-start--auto-stopp)
   - [Auto-Start/Stop konfigurieren](#auto-startstop-konfigurieren)
   - [Anwendung](#anwendung)

@@ -1,10 +1,10 @@
 # La détection d'anomalie de chauffe
 
 > [!IMPORTANT]
-> Le plugin [`vtherm_heating_failure_detection`](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_heating_failure_detection) est disponible pour la migration.
-> La configuration du core reste prise en charge pendant cette release de
-> transition ; configurez le plugin ou la fonction du core pour un thermostat,
-> mais pas les deux.
+> Cette fonctionnalité est dépréciée et remplacée par le plugin [`vtherm_heating_failure_detection`](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_heating_failure_detection).
+> La configuration du cœur décrite dans cette page continue de fonctionner sans
+> changement : les installations existantes n'ont rien à faire. Configurez le plugin
+> ou la fonction du cœur pour un thermostat, mais pas les deux.
 
 - [La détection d'anomalie de chauffe](#la-détection-danomalie-de-chauffe)
   - [Pourquoi cette fonctionnalité ?](#pourquoi-cette-fonctionnalité-)

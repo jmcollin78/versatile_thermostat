@@ -124,7 +124,7 @@ The specific functions that require configuration for this type of VTherm are:
 ## Follow Underlying Temperature Changes
 
 Some users want to continue using their equipment as before (without _VTherm_). For example, you might want to use the remote control of your _PAC_ or turn the knob on your _TRV_.
-If you are in this case, an entity has been added to the _VTherm_ device called `Follow underlying temp changes`:
+If you are in this case, an entity has been added to the _VTherm_ device called `Follow underlying temp changes`. It appears as the configuration switch `switch.<name>_follow_underlying_temp_change`:
 
 ![Track temperature changes](images/entity-follow-under-temp-change.png)
 

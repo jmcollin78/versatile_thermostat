@@ -1,5 +1,8 @@
 # AutoSTART / AutoSTOP
 
+> [!IMPORTANT]
+> Ta funkcja jest przestarzała i została zastąpiona przez wtyczkę [`vtherm_auto_start_stop`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop). Konfiguracja opisana na tej stronie działa nadal bez zmian, ale nowe instalacje powinny używać wtyczki.
+
 - [AutoSTART / AutoSTOP](#autostart--autostop)
   - [Konfiguracja AutoSTART/AutoSTOP](#konfiguracja-autostartautostop)
   - [Zastosowanie](#zastosowanie)

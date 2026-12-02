@@ -2,8 +2,8 @@
 
 | Élément              | Valeur                                                                                                         |
 | -------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Statut               | Plan validé, prêt pour implémentation ; note de version 11.0.0 rédigée                                         |
-| Version              | 1.1                                                                                                            |
+| Statut               | Implémenté ; note de version 11.0.0 rédigée                                                                    |
+| Version              | 1.2                                                                                                            |
 | Date                 | 2026-12-02                                                                                                     |
 | Version cible        | 11.0.0 (`manifest.json`)                                                                                       |
 | Périmètre            | `config_flow.py`, `translations/*.json`, `documentation/<lang>/*.md`                                           |
@@ -118,7 +118,7 @@ Le paragraphe rappelle que l'entité est un `switch` de catégorie configuration
 
 | Fichier                                                       | Nature                                                                                                                                                                                          |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `custom_components/versatile_thermostat/config_flow.py`       | Constantes de lien, trois clés de placeholder dans les deux `_placeholders`, valorisation conditionnelle dans `async_step_type`                                                                 |
+| `custom_components/versatile_thermostat/config_flow.py`       | Constantes de lien, trois clés de placeholder dans les deux `_placeholders`, valorisation conditionnelle dans `async_step_type` (fait)                                                          |
 | `custom_components/versatile_thermostat/translations/en.json` | `features.data_description` (création), `auto_start_stop` (création complète), `heating_failure_detection.description`, `type.description`, `menu.menu_options`, dans `config` **et** `options` |
 | `custom_components/versatile_thermostat/translations/*.json`  | Mêmes clés dans les 12 autres langues                                                                                                                                                           |
 | `documentation/<lang>/feature-auto-start-stop.md`             | Bloc `[!IMPORTANT]` de dépréciation avec lien                                                                                                                                                   |

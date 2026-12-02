@@ -86,7 +86,7 @@
 | ``central_boiler_deactivation_service``   | Usługa deaktywacji kotła                                          | -                               | -                           | -                          | X                         |
 | ``central_boiler_activation_delay_sec``   | Opóźnienie załączenia (w sekundach)                               | -                               | -                           | -                          | X                         |
 | ``used_by_controls_central_boiler``       | Wskaźnik sterowania kotła termostatem                             | X                               | X                           | X                          | -                         |
-| ``use_auto_start_stop_feature``           | Wskażnik załączenia funkcji autoSTART/autoSTOP                    | -                               | X                           | -                          | -                         |
+| ``use_auto_start_stop_feature``           | Przestarzałe, użyj wtyczki `vtherm_auto_start_stop`. Wskazuje, czy w rdzeniu włączona jest funkcja autoSTART/autoSTOP | -                               | X                           | -                          | -                         |
 | ``auto_start_stop_level``                 | Poziom detekcji autoSTART/autoSTOP                                | -                               | X                           | -                          | -                         |
 # Konfiguracja w trybie eksperckim
 

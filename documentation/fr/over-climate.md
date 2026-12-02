@@ -128,7 +128,7 @@ Les fonctions spécifiques qui nécessite un paramétrage à ce type de VTherm s
 ## Suivre les changements de température du sous-jacent
 
 Certains utilisateurs veulent continuer à utiliser leur équipement comme avant (sans _VTherm_). Par exemple vous pouvez vouloir utiliser la télécommande de votre _PAC_ ou tourner le bouton de votre _TRV_.
-Si vous êtes dans ce cas, une entité a été ajoutée dans l'appareil _VTherm_ nommée `Follow underlying temp changes` :
+Si vous êtes dans ce cas, une entité a été ajoutée dans l'appareil _VTherm_ nommée `Follow underlying temp changes`. Elle apparaît sous la forme du commutateur de configuration `switch.<nom>_follow_underlying_temp_change` :
 
 ![Suivre les changements de température](images/entity-follow-under-temp-change.png)
 

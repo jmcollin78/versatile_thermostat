@@ -1,5 +1,8 @@
 # Automatické spuštění / Automatické zastavení
 
+> [!IMPORTANT]
+> Tato funkce je zastaralá a byla nahrazena pluginem [`vtherm_auto_start_stop`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop). Konfigurace popsaná na této stránce funguje dál beze změny, ale nové instalace by měly používat plugin.
+
 - [Automatické spuštění / Automatické zastavení](#automatické-spuštění--automatické-zastavení)
   - [Konfigurace automatického spuštění/zastavení](#konfigurace-automatického-spuštěnízastavení)
   - [Použití](#použití)

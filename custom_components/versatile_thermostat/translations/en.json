@@ -28,12 +28,12 @@
                     "power": "Power management",
                     "presence": "Presence detection",
                     "advanced": "Advanced parameters",
-                    "auto_start_stop": "Auto start and stop",
+                    "auto_start_stop": "Auto start and stop (deprecated)",
                     "valve_regulation": "Valve regulation configuration",
                     "sync_device_internal_temp": "Synchronize device temperature",
                     "humidity": "Humidity",
                     "lock": "Lock",
-                    "heating_failure_detection": "Heating failure detection",
+                    "heating_failure_detection": "Heating failure detection (deprecated)",
                     "auto_tpi_configuration": "Auto TPI - Configuration",
                     "finalize": "All done",
                     "configuration_not_complete": "Configuration not complete"
@@ -95,11 +95,15 @@
                     "use_central_boiler_feature": "Use a central boiler. Check to add a control to your central boiler. You will have to configure the VTherm which will have a control of the central boiler after selecting this checkbox to take effect. If one VTherm requires heating, the boiler will be turned on. If no VTherm requires heating, the boiler will be turned off. Commands for turning on/off the central boiler are given in the related configuration page",
                     "use_auto_start_stop_feature": "Use the auto start and stop feature",
                     "use_heating_failure_detection_feature": "Use heating failure detection"
+                },
+                "data_description": {
+                    "use_auto_start_stop_feature": "Deprecated: replaced by the {auto_start_stop_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin.",
+                    "use_heating_failure_detection_feature": "Deprecated: replaced by the {heating_failure_detection_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin."
                 }
             },
             "type": {
                 "title": "Linked entities",
-                "description": "Linked entities attributes",
+                "description": "Linked entities attributes{follow_underlying_note}",
                 "data": {
                     "underlying_entity_ids": "The device(s) to be controlled",
                     "heater_keep_alive": "Switch keep-alive interval in seconds",
@@ -342,7 +346,7 @@
             },
             "heating_failure_detection": {
                 "title": "Heating failure detection",
-                "description": "Configure the heating failure detection feature. This detects anomalies when heating is expected but temperature doesn't increase, or when heating is off but temperature keeps rising.",
+                "description": "Configure the heating failure detection feature. This detects anomalies when heating is expected but temperature doesn't increase, or when heating is off but temperature keeps rising. Deprecated feature, replaced by the {heating_failure_detection_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin.",
                 "data": {
                     "use_heating_failure_detection_feature": "Enable heating failure detection",
                     "use_heating_failure_detection_central_config": "Use central heating failure detection configuration",
@@ -360,6 +364,13 @@
                     "heating_failure_detection_delay": "Time in minutes to wait before checking if temperature has changed as expected",
                     "temperature_change_tolerance": "Minimum temperature change in degrees to consider significant. Smaller changes are ignored to filter sensor noise (default: 0.5°C)",
                     "failure_detection_enable_template": "An optional Jinja2 template that must return True to enable detection. Useful to temporarily disable detection when an external heat source is active (e.g., `is_state('binary_sensor.wood_stove', 'off')` in double curly braces). If empty, detection is always enabled."
+                }
+            },
+            "auto_start_stop": {
+                "title": "Auto start and stop",
+                "description": "Deprecated feature, replaced by the {auto_start_stop_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin. The detection level below is still applied by the core while the feature stays enabled.",
+                "data": {
+                    "auto_start_stop_level": "Detection level"
                 }
             }
         },
@@ -409,12 +420,12 @@
                     "power": "Power management",
                     "presence": "Presence detection",
                     "advanced": "Advanced parameters",
-                    "auto_start_stop": "Auto start and stop",
+                    "auto_start_stop": "Auto start and stop (deprecated)",
                     "valve_regulation": "Valve regulation configuration",
                     "sync_device_internal_temp": "Synchronize device temperature",
                     "humidity": "Humidity",
                     "lock": "Lock",
-                    "heating_failure_detection": "Heating failure detection",
+                    "heating_failure_detection": "Heating failure detection (deprecated)",
                     "finalize": "All done",
                     "configuration_not_complete": "Configuration not complete"
                 }
@@ -473,11 +484,15 @@
                     "use_central_boiler_feature": "Use a central boiler. Check to add a control to your central boiler. You will have to configure the VTherm which will have a control of the central boiler after selecting this checkbox to take effect. If one VTherm requires heating, the boiler will be turned on. If no VTherm requires heating, the boiler will be turned off. Commands for turning on/off the central boiler are given in the related configuration page",
                     "use_auto_start_stop_feature": "Use the auto start and stop feature",
                     "use_heating_failure_detection_feature": "Use heating failure detection"
+                },
+                "data_description": {
+                    "use_auto_start_stop_feature": "Deprecated: replaced by the {auto_start_stop_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin.",
+                    "use_heating_failure_detection_feature": "Deprecated: replaced by the {heating_failure_detection_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin."
                 }
             },
             "type": {
                 "title": "Entities - {name}",
-                "description": "Linked entities attributes",
+                "description": "Linked entities attributes{follow_underlying_note}",
                 "data": {
                     "underlying_entity_ids": "The device(s) to be controlled",
                     "heater_keep_alive": "Switch keep-alive interval in seconds",
@@ -722,7 +737,7 @@
             },
             "heating_failure_detection": {
                 "title": "Heating failure detection - {name}",
-                "description": "Configure the heating failure detection feature. This detects anomalies when heating is expected but temperature doesn't increase, or when heating is off but temperature keeps rising.",
+                "description": "Configure the heating failure detection feature. This detects anomalies when heating is expected but temperature doesn't increase, or when heating is off but temperature keeps rising. Deprecated feature, replaced by the {heating_failure_detection_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin.",
                 "data": {
                     "use_heating_failure_detection_feature": "Enable heating failure detection",
                     "use_heating_failure_detection_central_config": "Use central heating failure detection configuration",
@@ -740,6 +755,13 @@
                     "heating_failure_detection_delay": "Time in minutes to wait before checking if temperature has changed as expected",
                     "temperature_change_tolerance": "Minimum temperature change in degrees to consider significant. Smaller changes are ignored to filter sensor noise (default: 0.5°C)",
                     "failure_detection_enable_template": "An optional Jinja2 template that must return True to enable detection. Useful to temporarily disable detection when an external heat source is active (e.g., `is_state('binary_sensor.wood_stove', 'off')` in double curly braces). If empty, detection is always enabled."
+                }
+            },
+            "auto_start_stop": {
+                "title": "Auto start and stop - {name}",
+                "description": "Deprecated feature, replaced by the {auto_start_stop_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin. The detection level below is still applied by the core while the feature stays enabled.",
+                "data": {
+                    "auto_start_stop_level": "Detection level"
                 }
             }
         },

@@ -2,14 +2,14 @@
 
 ## Files
 
-| File | Role |
-|------|------|
-| `custom_components/versatile_thermostat/config_flow.py` | Flow classes, menu, one `async_step_*` per form, validation |
-| `custom_components/versatile_thermostat/config_schema.py` | One `vol.Schema` per form (`STEP_*`), plus `build_step_*_schema()` for schemas that depend on runtime data |
-| `custom_components/versatile_thermostat/const.py` | `CONF_*` keys, defaults, `CONFIG_VERSION` / `CONFIG_MINOR_VERSION`, flow exceptions |
-| `custom_components/versatile_thermostat/__init__.py` | `async_migrate_entry`, `update_listener` (reload on change) |
-| `custom_components/versatile_thermostat/translations/*.json` | Form labels, menu labels, error texts |
-| `custom_components/versatile_thermostat/base_thermostat.py` | `BaseThermostat.clean_central_config_doublon`: merge of central and own configuration |
+| File                                                         | Role                                                                                                       |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `custom_components/versatile_thermostat/config_flow.py`      | Flow classes, menu, one `async_step_*` per form, validation                                                |
+| `custom_components/versatile_thermostat/config_schema.py`    | One `vol.Schema` per form (`STEP_*`), plus `build_step_*_schema()` for schemas that depend on runtime data |
+| `custom_components/versatile_thermostat/const.py`            | `CONF_*` keys, defaults, `CONFIG_VERSION` / `CONFIG_MINOR_VERSION`, flow exceptions                        |
+| `custom_components/versatile_thermostat/__init__.py`         | `async_migrate_entry`, `update_listener` (reload on change)                                                |
+| `custom_components/versatile_thermostat/translations/*.json` | Form labels, menu labels, error texts                                                                      |
+| `custom_components/versatile_thermostat/base_thermostat.py`  | `BaseThermostat.clean_central_config_doublon`: merge of central and own configuration                      |
 
 There is no `strings.json`: `translations/en.json` is the source file and the other 12 language files are copies translated from it.
 
@@ -92,6 +92,10 @@ There is no `strings.json`: `translations/en.json` is the source file and the ot
 
 ## Durable traps
 
+- Placeholders in the descriptions come from `self._placeholders`, built in `VersatileThermostatBaseConfigFlow.__init__` and again in `VersatileThermostatOptionsFlowHandler.async_step_init`. A key missing from **one** of the two dicts leaves `{placeholder}` printed literally in that flow.
+- Plugin links are constants in `config_flow.py` (`PLUGINS_LINK`, `AUTO_START_STOP_PLUGIN_LINK`, `HEATING_FAILURE_DETECTION_PLUGIN_LINK`) exposed as placeholders (`plugins_link`, `auto_start_stop_plugin_link`, `heating_failure_detection_plugin_link`). The 13 translation files hold only the placeholder, never the URL: change the URL once, in the code.
+- `follow_underlying_note` is the exception: it is filled in `async_step_type` and only for `CONF_THERMOSTAT_CLIMATE`, since switch, valve and climate share the `type` step. Any other type gets an empty string, so `type.description` can end with `{follow_underlying_note}` in every language without indenting a non-climate form.
+- `translations/*.json` indentation is not uniform (2 spaces for `de`, `el`, `es`, `fr`, `pl`, `ru`, `sk`; 4 for the others) and most files have no trailing newline. Rewriting a file through `json.dump` with a guessed indent reformats the whole file: detect the indentation and keep the trailing newline.
 - Updating only `config.step` in a translation file leaves the options flow without labels; both trees are required.
 - Some tests depend on texts of `translations/en.json` (comments in `tests/test_temp_number.py`); renaming an English label can break them.
 - `merge_user_input` deletes absent keys of the submitted schema: a key that belongs to two schemas of the same step id (`X` and `spec_X`) is removed when the active schema does not contain it.

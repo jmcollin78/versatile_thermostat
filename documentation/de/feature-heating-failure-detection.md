@@ -1,10 +1,10 @@
 # Erkennung von Heizungsstörungen
 
 > [!IMPORTANT]
-> Das Plugin [`vtherm_heating_failure_detection`](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_heating_failure_detection) steht für die Migration bereit.
-> Die Core-Konfiguration wird in dieser Übergangsversion weiterhin unterstützt.
-> Konfigurieren Sie für einen Thermostat entweder das Plugin oder die
-> Core-Funktion, aber nicht beides.
+> Diese Funktion ist veraltet und wurde durch das Plugin [`vtherm_heating_failure_detection`](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_heating_failure_detection) ersetzt.
+> Die auf dieser Seite beschriebene Core-Konfiguration funktioniert unverändert
+> weiter, bestehende Installationen müssen nichts ändern. Konfigurieren Sie für einen
+> Thermostat entweder das Plugin oder die Core-Funktion, aber nicht beides.
 
 - [Erkennung von Heizungsstörungen](#erkennung-von-heizungsstörungen)
   - [Warum diese Funktion?](#warum-diese-funktion)

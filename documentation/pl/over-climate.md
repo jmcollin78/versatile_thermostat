@@ -117,7 +117,7 @@ Funkcje wymagające konfiguracji dla tego typu termostatu to:
 ## Śledzenie zmian temperatury bazowej
 
 Niektórzy użytkownicy chcą nadal korzystać ze swojego urządzenia, jak dotychczas (bez _VTherm_). Na przykład, mogą chcieć użyć przewodu sterującego z diodą do _PAC_ lub obrócić pokrętło w _TRV_.
-W takim przypadku do urządzenia _VTherm_ dodano sensor "Śledzenie zmiany temperatury bazowej”:
+W takim przypadku do urządzenia _VTherm_ dodano encję `Follow underlying temp changes`. Jest ona widoczna jako przełącznik konfiguracyjny `switch.<name>_follow_underlying_temp_change`:
 
 ![Track temperature changes](images/entity-follow-under-temp-change.png)
 

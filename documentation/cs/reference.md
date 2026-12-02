@@ -87,7 +87,7 @@
 | ``central_boiler_deactivation_service``   | Služba pro deaktivaci kotle                                 | -             | -                   | -            | X                       |
 | ``central_boiler_activation_delay_sec``   | Zpoždění aktivace (sekundy)                                 | -             | -                   | -            | X                       |
 | ``used_by_controls_central_boiler``       | Indikuje, zda VTherm řídí centrální kotel                   | X             | X                   | X            | -                       |
-| ``use_auto_start_stop_feature``           | Indikuje, zda je zapnutá funkce auto start/stop             | -             | X                   | -            | -                       |
+| ``use_auto_start_stop_feature``           | Zastaralé, použijte plugin `vtherm_auto_start_stop`. Indikuje, zda je v jádru zapnutá funkce auto start/stop | -             | X                   | -            | -                       |
 | ``auto_start_stop_level``                 | Úroveň detekce pro auto start/stop                          | -             | X                   | -            | -                       |
 
 # Konfigurace Expert módu
