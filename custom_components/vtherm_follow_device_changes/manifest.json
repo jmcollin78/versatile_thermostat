@@ -1,0 +1,23 @@
+{
+  "domain": "vtherm_follow_device_changes",
+  "name": "VTherm Follow Device Changes",
+  "after_dependencies": [
+    "http",
+    "vtherm_dashboard"
+  ],
+  "codeowners": [
+    "@jmcollin78"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "versatile_thermostat"
+  ],
+  "documentation": "https://github.com/jmcollin78/vtherm_follow_device_changes",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/jmcollin78/vtherm_follow_device_changes/issues",
+  "requirements": [
+    "vtherm_api>=0.14.1"
+  ],
+  "version": "0.1.3"
+}

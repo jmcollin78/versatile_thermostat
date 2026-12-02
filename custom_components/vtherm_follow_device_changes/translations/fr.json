@@ -1,0 +1,85 @@
+{
+  "title": "VTherm Suivi des changements de l'appareil",
+  "config": {
+    "step": {
+      "thermostat": {
+        "title": "Thermostat",
+        "description": "Sélectionnez un thermostat pour lui donner ses propres réglages de suivi. Une configuration dédiée remplace entièrement les valeurs par défaut pour ce thermostat.",
+        "data": {
+          "target_entity": "Thermostat"
+        }
+      },
+      "reconfigure": {
+        "title": "Réglages du suivi",
+        "description": "Ces valeurs remplacent celles en vigueur pour ce thermostat. Le thermostat visé ne change jamais ici.",
+        "data": {
+          "candidate_delay_sec": "Délai avant d'adopter une consigne",
+          "off_settle_delay_sec": "Fenêtre après extinction",
+          "max_induced_commands": "Commandes autorisées par intention",
+          "budget_reset_delay_sec": "Délai de remise à zéro du budget",
+          "ambiguity_step_ratio": "Seuil d'ambiguïté (en pas)",
+          "restart_candidate_on_duplicate": "Relancer le délai sur un rapport répété"
+        },
+        "data_description": {
+          "candidate_delay_sec": "Durée pendant laquelle l'appareil doit rapporter la même consigne avant qu'elle soit adoptée. Bornée par la limite de maintien du préréglage temporisé du thermostat, afin que le suivi ne survive jamais à un préréglage.",
+          "off_settle_delay_sec": "Les rapports arrivant dans cette fenêtre après une commande d'extinction sont ignorés : c'est un résidu, pas une nouvelle intention. Zéro désactive la fenêtre.",
+          "max_induced_commands": "Le nombre de changements suivis supplémentaires que le plugin peut appliquer pour un geste utilisateur. Un changement suivi coûte une unité, quel que soit le nombre d'équipements qu'il pilote. Les exigences propres du thermostat peuvent le dépasser.",
+          "budget_reset_delay_sec": "Durée pendant laquelle le budget reste en l'état après la dernière commande induite par le plugin. Une fois cette période écoulée sans aucune commande induite, le budget est restauré. Zéro désactive la remise à zéro automatique : seul un geste sur le thermostat restaure alors le budget.",
+          "ambiguity_step_ratio": "Quand l'équipement rapporte une consigne, elle est comparée à la dernière consigne envoyée : si l'écart entre les deux ne dépasse pas ce nombre de pas de l'équipement (par exemple un pas de 0,5 °C), le rapport est tenu pour un artefact d'arrondi et ignoré au lieu d'être suivi. 0 désactive le contrôle, 1 (la valeur par défaut) ignore un rapport à un pas près, 5 tolère jusqu'à cinq pas.",
+          "restart_candidate_on_duplicate": "Quand un rapport répète celui en attente, attendre à nouveau le délai à partir de maintenant. Désactivé conserve la première échéance."
+        }
+      }
+    },
+    "error": {
+      "not_a_thermostat": "L'entité sélectionnée n'est pas un thermostat de l'intégration Versatile Thermostat.",
+      "unsupported_thermostat_type": "Ce thermostat est de type {thermostat_type}. Seul un thermostat sur climat est accepté, régulation par vanne comprise.",
+      "invalid_entity": "Le thermostat sélectionné n'existe plus.",
+      "entity_id_conflict": "L'identifiant {entity_id} est déjà utilisé par une autre entité que cette intégration ne gère pas. Libérez-le ou renommez-le, puis rechargez.",
+      "unknown_field": "Ce réglage ne fait pas partie des réglages de suivi déclarés et a été refusé.",
+      "invalid_type": "Cette valeur n'a pas le type attendu pour le réglage.",
+      "out_of_range": "Cette valeur est en dehors des bornes déclarées pour le réglage.",
+      "invalid_values": "Les réglages soumis ont été refusés dans leur ensemble ; rien n'a été écrit."
+    },
+    "abort": {
+      "already_configured": "Ce thermostat possède déjà une configuration de suivi dédiée.",
+      "unknown_entry": "Cette configuration n'existe plus.",
+      "reconfigure_successful": "La configuration a été mise à jour."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages du suivi",
+        "description": "Chaque valeur ci-dessous est déclarée une seule fois avec son type, ses bornes, son pas et son unité, et cette même déclaration pilote ce formulaire comme l'écriture depuis le tableau de bord.",
+        "data": {
+          "candidate_delay_sec": "Délai avant d'adopter une consigne",
+          "off_settle_delay_sec": "Fenêtre après extinction",
+          "max_induced_commands": "Commandes autorisées par intention",
+          "budget_reset_delay_sec": "Délai de remise à zéro du budget",
+          "ambiguity_step_ratio": "Seuil d'ambiguïté (en pas)",
+          "restart_candidate_on_duplicate": "Relancer le délai sur un rapport répété"
+        },
+        "data_description": {
+          "candidate_delay_sec": "Durée pendant laquelle l'appareil doit rapporter la même consigne avant qu'elle soit adoptée. Bornée par la limite de maintien du préréglage temporisé du thermostat.",
+          "off_settle_delay_sec": "Les rapports arrivant dans cette fenêtre après une commande d'extinction sont ignorés. Zéro désactive la fenêtre.",
+          "max_induced_commands": "Le nombre de changements suivis supplémentaires que le plugin peut appliquer pour un geste utilisateur. Un changement suivi coûte une unité, quel que soit le nombre d'équipements qu'il pilote.",
+          "budget_reset_delay_sec": "Durée pendant laquelle le budget reste en l'état après la dernière commande induite par le plugin. Une fois cette période écoulée sans aucune commande induite, le budget est restauré. Zéro désactive la remise à zéro automatique : seul un geste sur le thermostat restaure alors le budget.",
+          "ambiguity_step_ratio": "Quand l'équipement rapporte une consigne, elle est comparée à la dernière consigne envoyée : si l'écart entre les deux ne dépasse pas ce nombre de pas de l'équipement (par exemple un pas de 0,5 °C), le rapport est tenu pour un artefact d'arrondi et ignoré au lieu d'être suivi. 0 désactive le contrôle, 1 (la valeur par défaut) ignore un rapport à un pas près, 5 tolère jusqu'à cinq pas.",
+          "restart_candidate_on_duplicate": "Quand un rapport répète celui en attente, attendre à nouveau le délai à partir de maintenant. Désactivé conserve la première échéance."
+        }
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "follow_device_changes": {
+        "name": "Suivi des changements de l'appareil"
+      }
+    }
+  },
+  "exceptions": {
+    "entity_id_conflict": {
+      "message": "L'identifiant {entity_id} est déjà utilisé par une autre entité que cette intégration ne gère pas. Libérez-le ou renommez-le, puis rechargez."
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "title": "VTherm Follow Device Changes",
+  "config": {
+    "step": {
+      "thermostat": {
+        "title": "Thermostat",
+        "description": "Select a thermostat to give it its own follow settings. A dedicated configuration fully replaces the default values for that thermostat.",
+        "data": {
+          "target_entity": "Thermostat"
+        }
+      },
+      "reconfigure": {
+        "title": "Follow settings",
+        "description": "These values replace the ones in force for this thermostat. The target thermostat never changes here.",
+        "data": {
+          "candidate_delay_sec": "Debounce before adopting a setpoint",
+          "off_settle_delay_sec": "Post-off window",
+          "max_induced_commands": "Commands allowed per intention",
+          "budget_reset_delay_sec": "Budget reset period",
+          "ambiguity_step_ratio": "Ambiguity threshold (in steps)",
+          "restart_candidate_on_duplicate": "Restart the debounce on a repeated report"
+        },
+        "data_description": {
+          "candidate_delay_sec": "How long the equipment must report the same setpoint before it is adopted. Bounded by the thermostat's preset-expiration hold limit, so the follow can never outlive a timed preset.",
+          "off_settle_delay_sec": "Reports arriving within this window after an off command are ignored: they are a residual, not a new intention. Zero disables the window.",
+          "max_induced_commands": "The number of extra followed changes the plugin may apply for one user gesture. One followed change costs one unit, however many equipments it drives. The thermostat's own requirements may still exceed it.",
+          "budget_reset_delay_sec": "How long the budget stays as it is after the last command the plugin induced. Once this period elapses without any induced command, the budget is restored. Zero disables the automatic reset: only a gesture on the thermostat restores the budget then.",
+          "ambiguity_step_ratio": "When the equipment reports a setpoint it is compared with the last setpoint sent: if the gap between the two does not exceed this many equipment steps (for example one 0.5 °C step), the report is treated as a rounding artefact and ignored instead of being followed. 0 disables the check, 1 (the default) ignores a one-step report, 5 tolerates up to five steps.",
+          "restart_candidate_on_duplicate": "When a report repeats the pending one, wait the debounce again from now. Off keeps the first deadline."
+        }
+      }
+    },
+    "error": {
+      "not_a_thermostat": "The selected entity is not a thermostat of the Versatile Thermostat integration.",
+      "unsupported_thermostat_type": "This thermostat is of type {thermostat_type}. Only a thermostat over a climate is supported, valve regulation included.",
+      "invalid_entity": "The selected thermostat no longer exists.",
+      "entity_id_conflict": "The identifier {entity_id} is already used by another entity, which this integration does not own. Free it or rename it, then reload.",
+      "unknown_field": "This setting is not part of the declared follow settings and was refused.",
+      "invalid_type": "This value has the wrong type for the setting.",
+      "out_of_range": "This value is outside the bounds declared for the setting.",
+      "invalid_values": "The submitted settings were refused as a whole; nothing was written."
+    },
+    "abort": {
+      "already_configured": "This thermostat already has a dedicated follow configuration.",
+      "unknown_entry": "This configuration no longer exists.",
+      "reconfigure_successful": "The configuration was updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Follow settings",
+        "description": "Every value below is declared once with its type, bounds, step and unit, and the same declaration drives this form and the dashboard write path.",
+        "data": {
+          "candidate_delay_sec": "Debounce before adopting a setpoint",
+          "off_settle_delay_sec": "Post-off window",
+          "max_induced_commands": "Commands allowed per intention",
+          "budget_reset_delay_sec": "Budget reset period",
+          "ambiguity_step_ratio": "Ambiguity threshold (in steps)",
+          "restart_candidate_on_duplicate": "Restart the debounce on a repeated report"
+        },
+        "data_description": {
+          "candidate_delay_sec": "How long the equipment must report the same setpoint before it is adopted. Bounded by the thermostat's preset-expiration hold limit.",
+          "off_settle_delay_sec": "Reports arriving within this window after an off command are ignored. Zero disables the window.",
+          "max_induced_commands": "The number of extra followed changes the plugin may apply for one user gesture. One followed change costs one unit, however many equipments it drives.",
+          "budget_reset_delay_sec": "How long the budget stays as it is after the last command the plugin induced. Once this period elapses without any induced command, the budget is restored. Zero disables the automatic reset: only a gesture on the thermostat restores the budget then.",
+          "ambiguity_step_ratio": "When the equipment reports a setpoint it is compared with the last setpoint sent: if the gap between the two does not exceed this many equipment steps (for example one 0.5 °C step), the report is treated as a rounding artefact and ignored instead of being followed. 0 disables the check, 1 (the default) ignores a one-step report, 5 tolerates up to five steps.",
+          "restart_candidate_on_duplicate": "When a report repeats the pending one, wait the debounce again from now. Off keeps the first deadline."
+        }
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "follow_device_changes": {
+        "name": "Follow device changes"
+      }
+    }
+  },
+  "exceptions": {
+    "entity_id_conflict": {
+      "message": "The identifier {entity_id} is already used by another entity, which this integration does not own. Free it or rename it, then reload."
+    }
+  }
+}
