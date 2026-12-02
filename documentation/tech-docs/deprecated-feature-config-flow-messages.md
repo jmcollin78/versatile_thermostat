@@ -162,7 +162,7 @@ Les tests existants vérifient les `menu_options` par égalité de liste : le su
 | Placeholder absent du dictionnaire             | Texte brut `{follow_underlying_note}` affiché    | Valeur par défaut dans les deux `_placeholders`                                                                                                         |
 | Étape `type` partagée                          | Note affichée sur un thermostat `over_switch`    | Valorisation conditionnelle sur `CONF_THERMOSTAT_TYPE`                                                                                                  |
 | Bloc `auto_start_stop` créé d'un seul côté     | Formulaire de création ou d'édition sans libellé | Ajout dans les deux arbres, contrôle par diff de clés                                                                                                   |
-| Ancre du plugin auto start/stop non vérifiée   | Lien mort                                        | Vérifier l'ancre avant fusion ; à défaut, utiliser `https://github.com/jmcollin78/vtherm_auto_start_stop` (champ `documentation` du manifest du plugin) |
+| Ancre du plugin auto start/stop                 | Lien mort                                        | Levé : ancre `#jmcollin78/vtherm_auto_start_stop` vérifiée sur le site public                                                                            |
 | Traduction du suffixe « (deprecated) » oubliée | Incohérence visuelle entre langues               | Checklist par langue                                                                                                                                    |
 
 ## 9. Ordre d'implémentation
