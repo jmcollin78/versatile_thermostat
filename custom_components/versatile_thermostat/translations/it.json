@@ -28,11 +28,11 @@
                     "power": "Gestione energetica",
                     "presence": "Rilevata Presenza",
                     "advanced": "Parametri avanzati",
-                    "auto_start_stop": "Auto start and stop",
+                    "auto_start_stop": "Auto start and stop (deprecato)",
                     "valve_regulation": "Configurazione della regolazione della valvola",
                     "sync_device_internal_temp": "Sincronizza la temperatura del dispositivo",
                     "lock": "Blocco",
-                    "heating_failure_detection": "Rilevamento guasto riscaldamento",
+                    "heating_failure_detection": "Rilevamento guasto riscaldamento (deprecato)",
                     "auto_tpi_configuration": "Auto TPI - Configurazione",
                     "finalize": "Fatto",
                     "configuration_not_complete": "Configurazione non completata"
@@ -95,11 +95,15 @@
                     "use_central_boiler_feature": "Utilizza una caldaia centralizzata. Selezionare per aggiungere un controllo alla caldaia centralizzata. Dopo aver selezionato questa casella di controllo, occorre configurare il VTherm che avrà il controllo della caldaia centralizzata. Se un VTherm richiede il riscaldamento, la caldaia verrà accesa. Se nessun VTherm richiede il riscaldamento, la caldaia verrà spenta. I comandi per accendere/spegnere la caldaia centralizzata sono riportati nella relativa pagina di configurazione.",
                     "use_auto_start_stop_feature": "Usa la funzione auto start and stop",
                     "use_heating_failure_detection_feature": "Usa rilevamento guasti riscaldamento"
+                },
+                "data_description": {
+                    "use_auto_start_stop_feature": "Deprecato: sostituito dal plugin {auto_start_stop_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin.",
+                    "use_heating_failure_detection_feature": "Deprecato: sostituito dal plugin {heating_failure_detection_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin."
                 }
             },
             "type": {
                 "title": "Entità collegate",
-                "description": "Attributi delle entità collegate",
+                "description": "Attributi delle entità collegate{follow_underlying_note}",
                 "data": {
                     "underlying_entity_ids": "Dispositivo(i) da controllare",
                     "heater_keep_alive": "intervallo di mantenimento della connessione in secondi",
@@ -330,7 +334,7 @@
             },
             "heating_failure_detection": {
                 "title": "Rilevamento guasti riscaldamento",
-                "description": "Configura la funzione di rilevamento guasti riscaldamento. Rileva anomalie quando il riscaldamento è previsto ma la temperatura non aumenta, o quando il riscaldamento è spento ma la temperatura continua a salire.",
+                "description": "Configura la funzione di rilevamento guasti riscaldamento. Rileva anomalie quando il riscaldamento è previsto ma la temperatura non aumenta, o quando il riscaldamento è spento ma la temperatura continua a salire. Funzione deprecata, sostituita dal plugin {heating_failure_detection_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin.",
                 "data": {
                     "use_heating_failure_detection_feature": "Abilita rilevamento guasti riscaldamento",
                     "use_heating_failure_detection_central_config": "Usa configurazione centrale per rilevamento guasti",
@@ -348,6 +352,13 @@
                     "heating_failure_detection_delay": "Tempo in minuti da attendere prima di verificare se la temperatura è cambiata come previsto",
                     "temperature_change_tolerance": "Variazione minima di temperatura in gradi da considerare significativa. Variazioni minori vengono ignorate per filtrare il rumore del sensore (predefinito: 0.5°C)",
                     "failure_detection_enable_template": "Un template Jinja2 opzionale che deve restituire True per abilitare il rilevamento. Utile per disabilitare temporaneamente il rilevamento quando una fonte di calore esterna è attiva (es., `is_state('binary_sensor.stufa_legna', 'off')` tra doppie parentesi graffe). Se vuoto, il rilevamento è sempre abilitato."
+                }
+            },
+            "auto_start_stop": {
+                "title": "Auto start and stop",
+                "description": "Funzione deprecata, sostituita dal plugin {auto_start_stop_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin. Il livello di rilevamento sottostante è ancora applicato dal core finché la funzione resta attiva.",
+                "data": {
+                    "auto_start_stop_level": "Livello di rilevamento"
                 }
             }
         },
@@ -397,11 +408,11 @@
                     "power": "Gestione energetica",
                     "presence": "Rilevamento della presenza",
                     "advanced": "Parametri avanzati",
-                    "auto_start_stop": "Auto start and stop",
+                    "auto_start_stop": "Auto start and stop (deprecato)",
                     "valve_regulation": "Configurazione della regolazione della valvola",
                     "sync_device_internal_temp": "Sincronizza la temperatura del dispositivo",
                     "lock": "Gestione del blocco",
-                    "heating_failure_detection": "Rilevamento guasti al riscaldamento",
+                    "heating_failure_detection": "Rilevamento guasti al riscaldamento (deprecato)",
                     "finalize": "Finalizza le modifiche",
                     "configuration_not_complete": "Configurazione non completata"
                 }
@@ -461,11 +472,15 @@
                     "use_central_boiler_feature": "Utilizza una caldaia centralizzata. Selezionare questa opzione per aggiungere un controllo alla caldaia centralizzata. Dopo aver selezionato questa casella di controllo, sarà necessario configurare il VTherm che avrà il controllo della caldaia centralizzata. Se un VTherm richiede il riscaldamento, la caldaia verrà accesa. Se nessun VTherm richiede il riscaldamento, la caldaia verrà spenta. I comandi per accendere/spegnere la caldaia centrale sono riportati nella pagina di configurazione corrispondente.",
                     "use_auto_start_stop_feature": "Usa la funzione auto start and stop",
                     "use_heating_failure_detection_feature": "Usa rilevamento guasti riscaldamento"
+                },
+                "data_description": {
+                    "use_auto_start_stop_feature": "Deprecato: sostituito dal plugin {auto_start_stop_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin.",
+                    "use_heating_failure_detection_feature": "Deprecato: sostituito dal plugin {heating_failure_detection_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin."
                 }
             },
             "type": {
                 "title": "Caratteristiche - {name}",
-                "description": "Attributi delle entità collegate",
+                "description": "Attributi delle entità collegate{follow_underlying_note}",
                 "data": {
                     "underlying_entity_ids": "Dispositivo(i) da controllare",
                     "heater_keep_alive": "intervallo di mantenimento della connessione in secondi",
@@ -698,7 +713,7 @@
             },
             "heating_failure_detection": {
                 "title": "Rilevamento guasti riscaldamento - {name}",
-                "description": "Configura la funzione di rilevamento guasti riscaldamento. Rileva anomalie quando il riscaldamento è previsto ma la temperatura non aumenta, o quando il riscaldamento è spento ma la temperatura continua a salire.",
+                "description": "Configura la funzione di rilevamento guasti riscaldamento. Rileva anomalie quando il riscaldamento è previsto ma la temperatura non aumenta, o quando il riscaldamento è spento ma la temperatura continua a salire. Funzione deprecata, sostituita dal plugin {heating_failure_detection_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin.",
                 "data": {
                     "use_heating_failure_detection_feature": "Abilita rilevamento guasti riscaldamento",
                     "use_heating_failure_detection_central_config": "Usa configurazione centrale per rilevamento guasti",
@@ -716,6 +731,13 @@
                     "heating_failure_detection_delay": "Tempo in minuti da attendere prima di verificare se la temperatura è cambiata come previsto",
                     "temperature_change_tolerance": "Variazione minima di temperatura in gradi da considerare significativa. Variazioni minori vengono ignorate per filtrare il rumore del sensore (predefinito: 0.5°C)",
                     "failure_detection_enable_template": "Un template Jinja2 opzionale che deve restituire True per abilitare il rilevamento. Utile per disabilitare temporaneamente il rilevamento quando una fonte di calore esterna è attiva (es., `is_state('binary_sensor.stufa_legna', 'off')` tra doppie parentesi graffe). Se vuoto, il rilevamento è sempre abilitato."
+                }
+            },
+            "auto_start_stop": {
+                "title": "Auto start and stop - {name}",
+                "description": "Funzione deprecata, sostituita dal plugin {auto_start_stop_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin. Il livello di rilevamento sottostante è ancora applicato dal core finché la funzione resta attiva.",
+                "data": {
+                    "auto_start_stop_level": "Livello di rilevamento"
                 }
             }
         },

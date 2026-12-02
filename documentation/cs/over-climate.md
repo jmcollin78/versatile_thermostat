@@ -106,7 +106,7 @@ Specifické funkce, které vyžadují konfiguraci pro tento typ VTherm, jsou:
 ## Sledování změn podkladové teploty
 
 Někteří uživatelé chtějí pokračovat v používání svého zařízení jako dříve (bez _VTherm_). Například můžete chtít použít dálkové ovládání vaší _PAC_ nebo otočit knoflíkem na vaší _TRV_.
-Pokud jste v tomto případě, byla do zařízení _VTherm_ přidána entita nazvaná `Follow underlying temp changes`:
+Pokud jste v tomto případě, byla do zařízení _VTherm_ přidána entita nazvaná `Follow underlying temp changes`. Zobrazuje se jako konfigurační přepínač `switch.<name>_follow_underlying_temp_change`:
 
 ![Sledování změn teploty](images/entity-follow-under-temp-change.png)
 

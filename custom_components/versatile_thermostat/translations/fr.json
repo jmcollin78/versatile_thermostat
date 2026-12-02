@@ -28,12 +28,12 @@
           "power": "Gestion de la puissance",
           "presence": "Détection de présence",
           "advanced": "Paramètres avancés",
-          "auto_start_stop": "Allumage/extinction automatique",
+          "auto_start_stop": "Allumage/extinction automatique (obsolète)",
           "valve_regulation": "Configuration de la regulation par vanne",
           "sync_device_internal_temp": "Synchronisation de la température de l'appareil",
           "humidity": "Humidité",
           "lock": "Gestion du verrouilage",
-          "heating_failure_detection": "Détection de panne de chauffage",
+          "heating_failure_detection": "Détection de panne de chauffage (obsolète)",
           "auto_tpi_configuration": "Auto TPI - Configuration",
           "finalize": "Finaliser la création",
           "configuration_not_complete": "Configuration incomplète"
@@ -96,11 +96,15 @@
           "use_central_boiler_feature": "Ajouter une chaudière centrale. Cochez pour ajouter un contrôle sur une chaudière centrale. Vous devrez ensuite configurer les VTherms qui commandent la chaudière centrale pour que cette option prenne effet. Si au moins un des VTherm a besoin de chauffer, la chaudière centrale sera activée. Si aucun VTherm n'a besoin de chauffer, elle sera éteinte. Les commandes pour allumer/éteindre la chaudière centrale sont données dans la page de configuration suivante.",
           "use_auto_start_stop_feature": "Avec démarrage et extinction automatique",
           "use_heating_failure_detection_feature": "Avec détection de panne de chauffage"
+        },
+        "data_description": {
+          "use_auto_start_stop_feature": "Déprécié : remplacé par le plugin {auto_start_stop_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin.",
+          "use_heating_failure_detection_feature": "Déprécié : remplacé par le plugin {heating_failure_detection_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin."
         }
       },
       "type": {
         "title": "Entité(s) liée(s)",
-        "description": "Attributs de(s) l'entité(s) liée(s)",
+        "description": "Attributs de(s) l'entité(s) liée(s){follow_underlying_note}",
         "data": {
           "underlying_entity_ids": "Les équipements à controller",
           "heater_keep_alive": "keep-alive (sec)",
@@ -343,7 +347,7 @@
       },
       "heating_failure_detection": {
         "title": "Détection de panne de chauffage",
-        "description": "Configuration de la détection de panne de chauffage. Cette fonctionnalité détecte les anomalies lorsque le chauffage est demandé mais que la température n'augmente pas, ou lorsque le chauffage est éteint mais que la température continue de monter.",
+        "description": "Configuration de la détection de panne de chauffage. Cette fonctionnalité détecte les anomalies lorsque le chauffage est demandé mais que la température n'augmente pas, ou lorsque le chauffage est éteint mais que la température continue de monter. Fonctionnalité dépréciée, remplacée par le plugin {heating_failure_detection_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin.",
         "data": {
           "use_heating_failure_detection_feature": "Activer la détection de panne de chauffage",
           "use_heating_failure_detection_central_config": "Utiliser la configuration centrale de détection de panne",
@@ -361,6 +365,13 @@
           "heating_failure_detection_delay": "Temps en minutes à attendre avant de vérifier si la température a évolué comme attendu",
           "temperature_change_tolerance": "Variation minimale de température en degrés pour être considérée comme significative. Les variations plus petites sont ignorées pour filtrer le bruit des capteurs (défaut: 0.5°C)",
           "failure_detection_enable_template": "Un template Jinja2 optionnel qui doit retourner True pour activer la détection. Utile pour désactiver temporairement la détection lorsqu'une source de chaleur externe est active (ex: `is_state('binary_sensor.poele_a_bois', 'off')` entre double accolades). Si vide, la détection est toujours active."
+        }
+      },
+      "auto_start_stop": {
+        "title": "Allumage/extinction automatique",
+        "description": "Fonctionnalité dépréciée, remplacée par le plugin {auto_start_stop_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin. Le niveau de détection ci-dessous reste appliqué par le cœur tant que la fonctionnalité est activée.",
+        "data": {
+          "auto_start_stop_level": "Niveau de détection"
         }
       }
     },
@@ -410,12 +421,12 @@
           "power": "Gestion de la puissance",
           "presence": "Détection de présence",
           "advanced": "Paramètres avancés",
-          "auto_start_stop": "Allumage/extinction automatique",
+          "auto_start_stop": "Allumage/extinction automatique (obsolète)",
           "valve_regulation": "Configuration de la regulation par vanne",
           "sync_device_internal_temp": "Synchronisation de la température de l'appareil",
           "humidity": "Humidité",
           "lock": "Verrouillage",
-          "heating_failure_detection": "Détection de panne de chauffage",
+          "heating_failure_detection": "Détection de panne de chauffage (obsolète)",
           "finalize": "Finaliser les modifications",
           "configuration_not_complete": "Configuration incomplète"
         }
@@ -475,11 +486,15 @@
           "use_central_boiler_feature": "Ajouter une chaudière centrale. Cochez pour ajouter un contrôle sur une chaudière centrale. Vous devrez ensuite configurer les VTherms qui commandent la chaudière centrale pour que cette option prenne effet. Si au moins un des VTherm a besoin de chauffer, la chaudière centrale sera activée. Si aucun VTherm n'a besoin de chauffer, elle sera éteinte. Les commandes pour allumer/éteindre la chaudière centrale sont données dans la page de configuration suivante.",
           "use_auto_start_stop_feature": "Avec démarrage et extinction automatique",
           "use_heating_failure_detection_feature": "Avec détection de panne de chauffage"
+        },
+        "data_description": {
+          "use_auto_start_stop_feature": "Déprécié : remplacé par le plugin {auto_start_stop_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin.",
+          "use_heating_failure_detection_feature": "Déprécié : remplacé par le plugin {heating_failure_detection_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin."
         }
       },
       "type": {
         "title": "Entité(s) liée(s) - {name}",
-        "description": "Attributs de(s) l'entité(s) liée(s)",
+        "description": "Attributs de(s) l'entité(s) liée(s){follow_underlying_note}",
         "data": {
           "underlying_entity_ids": "Les équipements à controller",
           "heater_keep_alive": "keep-alive (sec)",
@@ -724,7 +739,7 @@
       },
       "heating_failure_detection": {
         "title": "Détection de panne de chauffage - {name}",
-        "description": "Configuration de la détection de panne de chauffage. Cette fonctionnalité détecte les anomalies lorsque le chauffage est demandé mais que la température n'augmente pas, ou lorsque le chauffage est éteint mais que la température continue de monter.",
+        "description": "Configuration de la détection de panne de chauffage. Cette fonctionnalité détecte les anomalies lorsque le chauffage est demandé mais que la température n'augmente pas, ou lorsque le chauffage est éteint mais que la température continue de monter. Fonctionnalité dépréciée, remplacée par le plugin {heating_failure_detection_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin.",
         "data": {
           "use_heating_failure_detection_feature": "Activer la détection de panne de chauffage",
           "use_heating_failure_detection_central_config": "Utiliser la configuration centrale de détection de panne",
@@ -742,6 +757,13 @@
           "heating_failure_detection_delay": "Temps en minutes à attendre avant de vérifier si la température a évolué comme attendu",
           "temperature_change_tolerance": "Variation minimale de température en degrés pour être considérée comme significative. Les variations plus petites sont ignorées pour filtrer le bruit des capteurs (défaut: 0.5°C)",
           "failure_detection_enable_template": "Un template Jinja2 optionnel qui doit retourner True pour activer la détection. Utile pour désactiver temporairement la détection lorsqu'une source de chaleur externe est active (ex: `is_state('binary_sensor.poele_a_bois', 'off')` entre double accolades). Si vide, la détection est toujours active."
+        }
+      },
+      "auto_start_stop": {
+        "title": "Allumage/extinction automatique - {name}",
+        "description": "Fonctionnalité dépréciée, remplacée par le plugin {auto_start_stop_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin. Le niveau de détection ci-dessous reste appliqué par le cœur tant que la fonctionnalité est activée.",
+        "data": {
+          "auto_start_stop_level": "Niveau de détection"
         }
       }
     },

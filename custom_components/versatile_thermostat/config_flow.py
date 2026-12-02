@@ -32,6 +32,30 @@ COMES_FROM = "comes_from"
 PLUGINS_LINK_PLACEHOLDER = "plugins_link"
 PLUGINS_LINK = "[plugins](https://www.versatile-thermostat.org/en/plugins/)"
 
+# Deep links to the plugins that replace deprecated core features. The links live
+# here so that the 13 translation files share a single, fixable source.
+AUTO_START_STOP_PLUGIN_LINK_PLACEHOLDER = "auto_start_stop_plugin_link"
+AUTO_START_STOP_PLUGIN_LINK = (
+    "[vtherm_auto_start_stop]"
+    "(https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop)"
+)
+HEATING_FAILURE_DETECTION_PLUGIN_LINK_PLACEHOLDER = "heating_failure_detection_plugin_link"
+HEATING_FAILURE_DETECTION_PLUGIN_LINK = (
+    "[vtherm_heating_failure_detection]"
+    "(https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection)"
+)
+
+# The "Follow underlying temp change" switch is a configuration entity created
+# for `over_climate` thermostats only, so the note is filled in `async_step_type`
+# for that type alone. Empty for the other types, which share the same step.
+FOLLOW_UNDERLYING_NOTE_PLACEHOLDER = "follow_underlying_note"
+FOLLOW_UNDERLYING_NOTE = (
+    "The `Follow underlying temp change` switch of this VTherm "
+    "(configuration category, `over_climate` only) copies the setpoint and mode "
+    "changes made directly on the underlying device. Both sides then command the "
+    "device, which may cause conflicts. See the documentation before enabling it."
+)
+
 _LOGGER = get_vtherm_logger(__name__)
 
 def add_suggested_values_to_schema(
@@ -68,6 +92,9 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         self._placeholders = {
             CONF_NAME: "",
             PLUGINS_LINK_PLACEHOLDER: PLUGINS_LINK,
+            AUTO_START_STOP_PLUGIN_LINK_PLACEHOLDER: AUTO_START_STOP_PLUGIN_LINK,
+            HEATING_FAILURE_DETECTION_PLUGIN_LINK_PLACEHOLDER: HEATING_FAILURE_DETECTION_PLUGIN_LINK,
+            FOLLOW_UNDERLYING_NOTE_PLACEHOLDER: "",
         }
 
         # VTherm API should have been initialized before arriving here
@@ -757,6 +784,14 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         """Handle the Type flow steps"""
         _LOGGER.debug("Into ConfigFlow.async_step_type user_input=%s", user_input)
 
+        # Recompute on every pass: this step is also traversed when the flow is
+        # resumed, and only `over_climate` thermostats get the note.
+        self._placeholders[FOLLOW_UNDERLYING_NOTE_PLACEHOLDER] = (
+            f"\n\n{FOLLOW_UNDERLYING_NOTE}"
+            if self._infos[CONF_THERMOSTAT_TYPE] == CONF_THERMOSTAT_CLIMATE
+            else ""
+        )
+
         if self._infos[CONF_THERMOSTAT_TYPE] == CONF_THERMOSTAT_VALVE:
             values = user_input if user_input is not None else self._infos
             if CONF_OPENING_THRESHOLD_DEGREE in values:
@@ -1312,6 +1347,9 @@ class VersatileThermostatOptionsFlowHandler(
         self._placeholders = {
             CONF_NAME: self._infos[CONF_NAME],
             PLUGINS_LINK_PLACEHOLDER: PLUGINS_LINK,
+            AUTO_START_STOP_PLUGIN_LINK_PLACEHOLDER: AUTO_START_STOP_PLUGIN_LINK,
+            HEATING_FAILURE_DETECTION_PLUGIN_LINK_PLACEHOLDER: HEATING_FAILURE_DETECTION_PLUGIN_LINK,
+            FOLLOW_UNDERLYING_NOTE_PLACEHOLDER: "",
         }
 
         return await self.async_step_menu(user_input)

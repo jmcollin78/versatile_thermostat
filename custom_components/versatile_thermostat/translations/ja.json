@@ -28,12 +28,12 @@
                     "power": "電力管理",
                     "presence": "在室検知",
                     "advanced": "詳細パラメーター",
-                    "auto_start_stop": "自動起動/停止",
+                    "auto_start_stop": "自動起動/停止 (非推奨)",
                     "valve_regulation": "バルブ調整の設定",
                     "sync_device_internal_temp": "デバイス温度の同期",
                     "humidity": "湿度",
                     "lock": "ロック",
-                    "heating_failure_detection": "暖房の異常検知",
+                    "heating_failure_detection": "暖房の異常検知 (非推奨)",
                     "auto_tpi_configuration": "Auto TPI - 設定",
                     "finalize": "すべて完了",
                     "configuration_not_complete": "設定が完了していません"
@@ -95,11 +95,15 @@
                     "use_central_boiler_feature": "セントラルボイラーを使用します。セントラルボイラーを制御する場合はチェックを入れてください。この設定を有効にするには、チェックを入れたあとで、セントラルボイラーを制御する VTherm を設定する必要があります。いずれかの VTherm が暖房を必要とするとボイラーをオンにし、どの VTherm も暖房を必要としない場合はオフにします。ボイラーをオン/オフにするコマンドは、関連する設定ページで指定します",
                     "use_auto_start_stop_feature": "自動起動/停止機能を使用",
                     "use_heating_failure_detection_feature": "暖房の異常検知を使用"
+                },
+                "data_description": {
+                    "use_auto_start_stop_feature": "非推奨: {auto_start_stop_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。",
+                    "use_heating_failure_detection_feature": "非推奨: {heating_failure_detection_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。"
                 }
             },
             "type": {
                 "title": "リンクされたエンティティ",
-                "description": "リンクされたエンティティの属性",
+                "description": "リンクされたエンティティの属性{follow_underlying_note}",
                 "data": {
                     "underlying_entity_ids": "制御するデバイス",
                     "heater_keep_alive": "スイッチのキープアライブ間隔（秒）",
@@ -342,7 +346,7 @@
             },
             "heating_failure_detection": {
                 "title": "暖房の異常検知",
-                "description": "暖房の異常検知機能の設定です。暖房が見込まれるのに温度が上昇しない場合や、暖房がオフなのに温度が上昇し続ける場合の異常を検知します。",
+                "description": "暖房の異常検知機能の設定です。暖房が見込まれるのに温度が上昇しない場合や、暖房がオフなのに温度が上昇し続ける場合の異常を検知します。 非推奨の機能で、{heating_failure_detection_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。",
                 "data": {
                     "use_heating_failure_detection_feature": "暖房の異常検知を有効にする",
                     "use_heating_failure_detection_central_config": "暖房の異常検知の一括設定を使用",
@@ -360,6 +364,13 @@
                     "heating_failure_detection_delay": "温度が想定どおりに変化したかを確認するまでの待機時間（分）です",
                     "temperature_change_tolerance": "有意な変化と見なす温度変化の最小値（度）です。これより小さい変化は、センサーのノイズを除くため無視されます（デフォルト：0.5°C）",
                     "failure_detection_enable_template": "検知を有効にするために True を返す必要がある、任意の Jinja2 テンプレートです。外部の熱源が動作中のときなど、検知を一時的に無効にしたい場合に便利です（例：二重波括弧で囲んだ `is_state('binary_sensor.wood_stove', 'off')`）。空欄の場合、検知は常に有効です。"
+                }
+            },
+            "auto_start_stop": {
+                "title": "自動起動/停止",
+                "description": "非推奨の機能で、{auto_start_stop_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。以下で設定する検知レベルは、機能が有効な間はコアによって引き続き適用されます。",
+                "data": {
+                    "auto_start_stop_level": "検知レベル"
                 }
             }
         },
@@ -409,12 +420,12 @@
                     "power": "電力管理",
                     "presence": "在室検知",
                     "advanced": "詳細パラメーター",
-                    "auto_start_stop": "自動起動/停止",
+                    "auto_start_stop": "自動起動/停止 (非推奨)",
                     "valve_regulation": "バルブ調整の設定",
                     "sync_device_internal_temp": "デバイス温度の同期",
                     "humidity": "湿度",
                     "lock": "ロック",
-                    "heating_failure_detection": "暖房の異常検知",
+                    "heating_failure_detection": "暖房の異常検知 (非推奨)",
                     "finalize": "すべて完了",
                     "configuration_not_complete": "設定が完了していません"
                 }
@@ -473,11 +484,15 @@
                     "use_central_boiler_feature": "セントラルボイラーを使用します。セントラルボイラーを制御する場合はチェックを入れてください。この設定を有効にするには、チェックを入れたあとで、セントラルボイラーを制御する VTherm を設定する必要があります。いずれかの VTherm が暖房を必要とするとボイラーをオンにし、どの VTherm も暖房を必要としない場合はオフにします。ボイラーをオン/オフにするコマンドは、関連する設定ページで指定します",
                     "use_auto_start_stop_feature": "自動起動/停止機能を使用",
                     "use_heating_failure_detection_feature": "暖房の異常検知を使用"
+                },
+                "data_description": {
+                    "use_auto_start_stop_feature": "非推奨: {auto_start_stop_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。",
+                    "use_heating_failure_detection_feature": "非推奨: {heating_failure_detection_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。"
                 }
             },
             "type": {
                 "title": "エンティティ - {name}",
-                "description": "リンクされたエンティティの属性",
+                "description": "リンクされたエンティティの属性{follow_underlying_note}",
                 "data": {
                     "underlying_entity_ids": "制御するデバイス",
                     "heater_keep_alive": "スイッチのキープアライブ間隔（秒）",
@@ -722,7 +737,7 @@
             },
             "heating_failure_detection": {
                 "title": "暖房の異常検知 - {name}",
-                "description": "暖房の異常検知機能の設定です。暖房が見込まれるのに温度が上昇しない場合や、暖房がオフなのに温度が上昇し続ける場合の異常を検知します。",
+                "description": "暖房の異常検知機能の設定です。暖房が見込まれるのに温度が上昇しない場合や、暖房がオフなのに温度が上昇し続ける場合の異常を検知します。 非推奨の機能で、{heating_failure_detection_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。",
                 "data": {
                     "use_heating_failure_detection_feature": "暖房の異常検知を有効にする",
                     "use_heating_failure_detection_central_config": "暖房の異常検知の一括設定を使用",
@@ -740,6 +755,13 @@
                     "heating_failure_detection_delay": "温度が想定どおりに変化したかを確認するまでの待機時間（分）です",
                     "temperature_change_tolerance": "有意な変化と見なす温度変化の最小値（度）です。これより小さい変化は、センサーのノイズを除くため無視されます（デフォルト：0.5°C）",
                     "failure_detection_enable_template": "検知を有効にするために True を返す必要がある、任意の Jinja2 テンプレートです。外部の熱源が動作中のときなど、検知を一時的に無効にしたい場合に便利です（例：二重波括弧で囲んだ `is_state('binary_sensor.wood_stove', 'off')`）。空欄の場合、検知は常に有効です。"
+                }
+            },
+            "auto_start_stop": {
+                "title": "自動起動/停止 - {name}",
+                "description": "非推奨の機能で、{auto_start_stop_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。以下で設定する検知レベルは、機能が有効な間はコアによって引き続き適用されます。",
+                "data": {
+                    "auto_start_stop_level": "検知レベル"
                 }
             }
         },

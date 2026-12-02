@@ -27,13 +27,13 @@
           "power": "Správa napájania",
           "presence": "Detekcia prítomnosti",
           "advanced": "Pokročilé parametre",
-          "auto_start_stop": "Automatické spustenie a zastavenie",
+          "auto_start_stop": "Automatické spustenie a zastavenie (zastarané)",
           "valve_regulation": "Konfigurácia regulácie ventilu",
           "sync_device_internal_temp": "Synchronizácia teploty zariadenia",
           "lock": "Správa zámku",
           "finalize": "Všetko hotové",
           "configuration_not_complete": "Konfigurácia nie je dokončená",
-          "heating_failure_detection": "Detekcia porúch vykurovania"
+          "heating_failure_detection": "Detekcia porúch vykurovania (zastarané)"
         }
       },
       "lock": {
@@ -89,12 +89,17 @@
           "use_power_feature": "Použite správu napájania",
           "use_presence_feature": "Použite detekciu prítomnosti",
           "use_central_boiler_feature": "Použite centrálny kotol. Začiarknutím tohto políčka pridáte ovládanie do centrálneho kotla. Po zaškrtnutí tohto políčka budete musieť nakonfigurovať VTherm, ktorý bude mať ovládanie centrálneho kotla, aby sa prejavilo. Ak jeden VTherm vyžaduje ohrev, kotol sa zapne. Ak žiadny VTherm nevyžaduje ohrev, kotol sa vypne. Príkazy na zapnutie/vypnutie centrálneho kotla sú uvedené na príslušnej konfiguračnej stránke",
-          "use_heating_failure_detection_feature": "Použiť detekciu porúch vykurovania"
+          "use_heating_failure_detection_feature": "Použiť detekciu porúch vykurovania",
+          "use_auto_start_stop_feature": "Použite funkciu automatického spustenia a zastavenia"
+        },
+        "data_description": {
+          "use_heating_failure_detection_feature": "Zastarané: nahradené pluginom {heating_failure_detection_plugin_link}. Konfigurácia v jadre funguje ďalej, ale nové inštalácie by mali používať plugin.",
+          "use_auto_start_stop_feature": "Zastarané: nahradené pluginom {auto_start_stop_plugin_link}. Konfigurácia v jadre funguje ďalej, ale nové inštalácie by mali používať plugin."
         }
       },
       "type": {
         "title": "Prepojené entity",
-        "description": "Atribúty prepojených entít",
+        "description": "Atribúty prepojených entít{follow_underlying_note}",
         "data": {
           "heater_entity_id": "1. spínač ohrievača",
           "heater_entity2_id": "2. spínač ohrievača",
@@ -308,7 +313,7 @@
       },
       "heating_failure_detection": {
         "title": "Detekcia porúch vykurovania",
-        "description": "Konfigurácia funkcie detekcie porúch vykurovania. Detekuje anomálie, keď sa očakáva vykurovanie, ale teplota nestúpa, alebo keď je vykurovanie vypnuté, ale teplota stále stúpa.",
+        "description": "Konfigurácia funkcie detekcie porúch vykurovania. Detekuje anomálie, keď sa očakáva vykurovanie, ale teplota nestúpa, alebo keď je vykurovanie vypnuté, ale teplota stále stúpa. Zastaraná funkcia, nahradená pluginom {heating_failure_detection_plugin_link}. Konfigurácia v jadre funguje ďalej, ale nové inštalácie by mali používať plugin.",
         "data": {
           "use_heating_failure_detection_feature": "Povoliť detekciu porúch vykurovania",
           "use_heating_failure_detection_central_config": "Použiť centrálnu konfiguráciu detekcie porúch",
@@ -326,6 +331,13 @@
           "heating_failure_detection_delay": "Čas v minútach na čakanie pred kontrolou, či sa teplota zmenila podľa očakávania",
           "temperature_change_tolerance": "Minimálna zmena teploty v stupňoch považovaná za významnú. Menšie zmeny sú ignorované na filtrovanie šumu snímača (predvolené: 0.5°C)",
           "failure_detection_enable_template": "Voliteľná šablóna Jinja2, ktorá musí vrátiť True na povolenie detekcie. Užitočné na dočasné vypnutie detekcie, keď je aktívny externý zdroj tepla (napr. `is_state('binary_sensor.pec_na_drevo', 'off')` v dvojitých zložených zátvorkách). Ak je prázdne, detekcia je vždy povolená."
+        }
+      },
+      "auto_start_stop": {
+        "title": "Automatické spustenie a zastavenie",
+        "description": "Zastaraná funkcia, nahradená pluginom {auto_start_stop_plugin_link}. Konfigurácia v jadre funguje ďalej, ale nové inštalácie by mali používať plugin. Nižšie uvedená úroveň detekcie sa jadrom stále uplatňuje, kým je funkcia zapnutá.",
+        "data": {
+          "auto_start_stop_level": "Úroveň detekcie"
         }
       }
     },
@@ -374,13 +386,13 @@
           "power": "Správa napájania",
           "presence": "Detekcia prítomnosti",
           "advanced": "Pokročilé parametre",
-          "auto_start_stop": "Automatické spustenie a zastavenie",
+          "auto_start_stop": "Automatické spustenie a zastavenie (zastarané)",
           "valve_regulation": "Konfigurácia regulácie ventilu",
           "sync_device_internal_temp": "Synchronizácia teploty zariadenia",
           "lock": "Správa zámku",
           "finalize": "Všetko hotové",
           "configuration_not_complete": "Konfigurácia nie je dokončená",
-          "heating_failure_detection": "Detekcia porúch vykurovania"
+          "heating_failure_detection": "Detekcia porúch vykurovania (zastarané)"
         }
       },
       "lock": {
@@ -434,12 +446,17 @@
           "use_power_feature": "Použite správu napájania",
           "use_presence_feature": "Použite detekciu prítomnosti",
           "use_central_boiler_feature": "Použite centrálny kotol. Začiarknutím tohto políčka pridáte ovládanie do centrálneho kotla. Po zaškrtnutí tohto políčka budete musieť nakonfigurovať VTherm, ktorý bude mať ovládanie centrálneho kotla, aby sa prejavilo. Ak jeden VTherm vyžaduje ohrev, kotol sa zapne. Ak žiadny VTherm nevyžaduje ohrev, kotol sa vypne. Príkazy na zapnutie/vypnutie centrálneho kotla sú uvedené na príslušnej konfiguračnej stránke",
-          "use_heating_failure_detection_feature": "Použiť detekciu porúch vykurovania"
+          "use_heating_failure_detection_feature": "Použiť detekciu porúch vykurovania",
+          "use_auto_start_stop_feature": "Použite funkciu automatického spustenia a zastavenia"
+        },
+        "data_description": {
+          "use_heating_failure_detection_feature": "Zastarané: nahradené pluginom {heating_failure_detection_plugin_link}. Konfigurácia v jadre funguje ďalej, ale nové inštalácie by mali používať plugin.",
+          "use_auto_start_stop_feature": "Zastarané: nahradené pluginom {auto_start_stop_plugin_link}. Konfigurácia v jadre funguje ďalej, ale nové inštalácie by mali používať plugin."
         }
       },
       "type": {
         "title": "Prepojené entity - {name}",
-        "description": "Atribúty prepojených entít",
+        "description": "Atribúty prepojených entít{follow_underlying_note}",
         "data": {
           "heater_entity_id": "Spínač ohrievača",
           "heater_entity2_id": "2. spínač ohrievača",
@@ -651,7 +668,7 @@
       },
       "heating_failure_detection": {
         "title": "Detekcia porúch vykurovania",
-        "description": "Konfigurácia funkcie detekcie porúch vykurovania. Detekuje anomálie, keď sa očakáva vykurovanie, ale teplota nestúpa, alebo keď je vykurovanie vypnuté, ale teplota stále stúpa.",
+        "description": "Konfigurácia funkcie detekcie porúch vykurovania. Detekuje anomálie, keď sa očakáva vykurovanie, ale teplota nestúpa, alebo keď je vykurovanie vypnuté, ale teplota stále stúpa. Zastaraná funkcia, nahradená pluginom {heating_failure_detection_plugin_link}. Konfigurácia v jadre funguje ďalej, ale nové inštalácie by mali používať plugin.",
         "data": {
           "use_heating_failure_detection_feature": "Povoliť detekciu porúch vykurovania",
           "use_heating_failure_detection_central_config": "Použiť centrálnu konfiguráciu detekcie porúch",
@@ -669,6 +686,13 @@
           "heating_failure_detection_delay": "Čas v minútach na čakanie pred kontrolou, či sa teplota zmenila podľa očakávania",
           "temperature_change_tolerance": "Minimálna zmena teploty v stupňoch považovaná za významnú. Menšie zmeny sú ignorované na filtrovanie šumu snímača (predvolené: 0.5°C)",
           "failure_detection_enable_template": "Voliteľná šablóna Jinja2, ktorá musí vrátiť True na povolenie detekcie. Užitočné na dočasné vypnutie detekcie, keď je aktívny externý zdroj tepla (napr. `is_state('binary_sensor.pec_na_drevo', 'off')` v dvojitých zložených zátvorkách). Ak je prázdne, detekcia je vždy povolená."
+        }
+      },
+      "auto_start_stop": {
+        "title": "Automatické spustenie a zastavenie - {name}",
+        "description": "Zastaraná funkcia, nahradená pluginom {auto_start_stop_plugin_link}. Konfigurácia v jadre funguje ďalej, ale nové inštalácie by mali používať plugin. Nižšie uvedená úroveň detekcie sa jadrom stále uplatňuje, kým je funkcia zapnutá.",
+        "data": {
+          "auto_start_stop_level": "Úroveň detekcie"
         }
       }
     },

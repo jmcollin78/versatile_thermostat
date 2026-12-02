@@ -88,7 +88,7 @@
 | ``central_boiler_deactivation_service``   | Dienst zum Abschalten der Zentralheizung                                          | -             | -                  | -            | X                        |
 | ``central_boiler_activation_delay_sec``   | Zpoždění aktivace (v sekundách)                                                   | -             | -                  | -            | X                        |
 | ``used_by_controls_central_boiler``       | Zeigt an, ob VTherm den Zentralheizungskessel steuert                             | X             | X                  | X            | -                        |
-| ``use_auto_start_stop_feature``           | Zeigt an, ob die automatische Start-/Stopp-Funktion aktiviert ist.                | -             | X                  | -            | -                        |
+| ``use_auto_start_stop_feature``           | Veraltet, verwenden Sie das Plugin `vtherm_auto_start_stop`. Zeigt an, ob die Start-/Stopp-Funktion im Core aktiviert ist. | -             | X                  | -            | -                        |
 | ``auto_start_stop_level``                 | Die Erkennungsstufe der Start-Stopp-Automatik                                     | -             | X                  | -            | -                        |
 
 ## Expertenmodus-Konfiguration

@@ -1,9 +1,10 @@
 # Heating Failure Detection
 
 > [!IMPORTANT]
-> The [`vtherm_heating_failure_detection`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection) plugin is available for migration. The
-> core configuration remains supported during this transition release; configure
-> the plugin or the core feature for a thermostat, but not both.
+> This feature is deprecated and replaced by the [`vtherm_heating_failure_detection`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection) plugin.
+> The core configuration described on this page keeps working unchanged, so existing
+> installations need no action. Configure the plugin or the core feature for a
+> thermostat, but not both.
 
 - [Heating Failure Detection](#heating-failure-detection)
   - [Why this feature?](#why-this-feature)

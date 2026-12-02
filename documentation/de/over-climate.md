@@ -113,7 +113,7 @@ Die besonderen Funktionen, die für diesen Typ von VTherm konfiguriert werden m�
 ## Verfolgung verknüpfter Temperaturänderungen
 
 Einige Benutzer möchten ihre Geräte weiterhin wie bisher (ohne _VTherm_) benutzen. Sie möchten zum Beispiel die Fernbedienung Ihrer _WP_ benutzen oder den Drehknopf an Ihrem _TRV_ drehen.
-In diesem Fall wurde dem Gerät _VTherm_ eine Entität mit der Bezeichnung `follow underlying temp change` (Folge Temperatureinstellung am Gerät) hinzugefügt:
+In diesem Fall wurde dem Gerät _VTherm_ eine Entität mit der Bezeichnung `follow underlying temp change` (Folge Temperatureinstellung am Gerät) hinzugefügt. Sie erscheint als Konfigurationsschalter `switch.<name>_follow_underlying_temp_change`:
 
 ![Temperaturänderungen folgen](images/entity-follow-under-temp-change.png)
 

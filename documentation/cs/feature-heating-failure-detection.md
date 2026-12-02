@@ -1,9 +1,10 @@
 # Detekce poruchy vytápění
 
 > [!IMPORTANT]
-> Plugin `vtherm_heating_failure_detection` je připraven k migraci.
-> Konfigurace v jádře zůstává během této přechodové verze podporována.
-> Pro jeden termostat nastavte plugin nebo funkci jádra, ale ne obojí.
+> Tato funkce je zastaralá a byla nahrazena pluginem [`vtherm_heating_failure_detection`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection).
+> Konfigurace v jádru popsaná na této stránce funguje dál beze změny, stávající
+> instalace tedy nemusí nic měnit. Pro jeden termostat nastavte plugin nebo funkci
+> jádra, ale ne obojí.
 
 - [Detekce poruchy vytápění](#detekce-poruchy-vytápění)
   - [Proč tato funkce?](#proč-tato-funkce)

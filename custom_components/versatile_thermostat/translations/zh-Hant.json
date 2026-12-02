@@ -28,12 +28,12 @@
                     "power": "用電管理",
                     "presence": "在場偵測",
                     "advanced": "進階參數",
-                    "auto_start_stop": "自動啟停",
+                    "auto_start_stop": "自動啟停 (已棄用)",
                     "valve_regulation": "閥門調節設定",
                     "sync_device_internal_temp": "同步裝置溫度",
                     "humidity": "濕度",
                     "lock": "鎖定",
-                    "heating_failure_detection": "暖氣故障偵測",
+                    "heating_failure_detection": "暖氣故障偵測 (已棄用)",
                     "auto_tpi_configuration": "自動 TPI - 設定",
                     "finalize": "全部完成",
                     "configuration_not_complete": "設定尚未完成"
@@ -95,11 +95,15 @@
                     "use_central_boiler_feature": "使用中央鍋爐。勾選後可新增對中央鍋爐的控制。勾選此選項後，您還必須設定哪個 VTherm 要控制中央鍋爐，設定才會生效。只要有一個 VTherm 需要加熱，鍋爐就會開啟；若沒有任何 VTherm 需要加熱，鍋爐就會關閉。開啟／關閉中央鍋爐的指令請在相關設定頁面中設定",
                     "use_auto_start_stop_feature": "使用自動啟停功能",
                     "use_heating_failure_detection_feature": "使用暖氣故障偵測"
+                },
+                "data_description": {
+                    "use_auto_start_stop_feature": "已棄用：已由外掛 {auto_start_stop_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。",
+                    "use_heating_failure_detection_feature": "已棄用：已由外掛 {heating_failure_detection_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。"
                 }
             },
             "type": {
                 "title": "連結實體",
-                "description": "連結實體屬性",
+                "description": "連結實體屬性{follow_underlying_note}",
                 "data": {
                     "underlying_entity_ids": "要控制的裝置",
                     "heater_keep_alive": "開關保持連線間隔（秒）",
@@ -342,7 +346,7 @@
             },
             "heating_failure_detection": {
                 "title": "暖氣故障偵測",
-                "description": "設定暖氣故障偵測功能。此功能可偵測異常：預期應加熱但溫度未上升，或加熱已關閉但溫度持續上升。",
+                "description": "設定暖氣故障偵測功能。此功能可偵測異常：預期應加熱但溫度未上升，或加熱已關閉但溫度持續上升。 已棄用的功能，已由外掛 {heating_failure_detection_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。",
                 "data": {
                     "use_heating_failure_detection_feature": "啟用暖氣故障偵測",
                     "use_heating_failure_detection_central_config": "使用中央暖氣故障偵測設定",
@@ -360,6 +364,13 @@
                     "heating_failure_detection_delay": "檢查溫度是否如預期變化前要等待的時間（分鐘）",
                     "temperature_change_tolerance": "視為顯著的最小溫度變化（度）。較小的變化會被忽略，以濾除感測器雜訊（預設：0.5°C）",
                     "failure_detection_enable_template": "選填的 Jinja2 範本，必須回傳 True 才會啟用偵測。適合在外部熱源運作時暫時停用偵測（例如以雙大括號包住 `is_state('binary_sensor.wood_stove', 'off')`）。若留空，則一律啟用偵測。"
+                }
+            },
+            "auto_start_stop": {
+                "title": "自動啟停",
+                "description": "已棄用的功能，已由外掛 {auto_start_stop_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。只要此功能保持啟用，下方的偵測等級仍由核心套用。",
+                "data": {
+                    "auto_start_stop_level": "偵測等級"
                 }
             }
         },
@@ -409,12 +420,12 @@
                     "power": "用電管理",
                     "presence": "在場偵測",
                     "advanced": "進階參數",
-                    "auto_start_stop": "自動啟停",
+                    "auto_start_stop": "自動啟停 (已棄用)",
                     "valve_regulation": "閥門調節設定",
                     "sync_device_internal_temp": "同步裝置溫度",
                     "humidity": "濕度",
                     "lock": "鎖定",
-                    "heating_failure_detection": "暖氣故障偵測",
+                    "heating_failure_detection": "暖氣故障偵測 (已棄用)",
                     "finalize": "全部完成",
                     "configuration_not_complete": "設定尚未完成"
                 }
@@ -473,11 +484,15 @@
                     "use_central_boiler_feature": "使用中央鍋爐。勾選後可新增對中央鍋爐的控制。勾選此選項後，您還必須設定哪個 VTherm 要控制中央鍋爐，設定才會生效。只要有一個 VTherm 需要加熱，鍋爐就會開啟；若沒有任何 VTherm 需要加熱，鍋爐就會關閉。開啟／關閉中央鍋爐的指令請在相關設定頁面中設定",
                     "use_auto_start_stop_feature": "使用自動啟停功能",
                     "use_heating_failure_detection_feature": "使用暖氣故障偵測"
+                },
+                "data_description": {
+                    "use_auto_start_stop_feature": "已棄用：已由外掛 {auto_start_stop_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。",
+                    "use_heating_failure_detection_feature": "已棄用：已由外掛 {heating_failure_detection_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。"
                 }
             },
             "type": {
                 "title": "實體 - {name}",
-                "description": "連結實體屬性",
+                "description": "連結實體屬性{follow_underlying_note}",
                 "data": {
                     "underlying_entity_ids": "要控制的裝置",
                     "heater_keep_alive": "開關保持連線間隔（秒）",
@@ -722,7 +737,7 @@
             },
             "heating_failure_detection": {
                 "title": "暖氣故障偵測 - {name}",
-                "description": "設定暖氣故障偵測功能。此功能可偵測異常：預期應加熱但溫度未上升，或加熱已關閉但溫度持續上升。",
+                "description": "設定暖氣故障偵測功能。此功能可偵測異常：預期應加熱但溫度未上升，或加熱已關閉但溫度持續上升。 已棄用的功能，已由外掛 {heating_failure_detection_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。",
                 "data": {
                     "use_heating_failure_detection_feature": "啟用暖氣故障偵測",
                     "use_heating_failure_detection_central_config": "使用中央暖氣故障偵測設定",
@@ -740,6 +755,13 @@
                     "heating_failure_detection_delay": "檢查溫度是否如預期變化前要等待的時間（分鐘）",
                     "temperature_change_tolerance": "視為顯著的最小溫度變化（度）。較小的變化會被忽略，以濾除感測器雜訊（預設：0.5°C）",
                     "failure_detection_enable_template": "選填的 Jinja2 範本，必須回傳 True 才會啟用偵測。適合在外部熱源運作時暫時停用偵測（例如以雙大括號包住 `is_state('binary_sensor.wood_stove', 'off')`）。若留空，則一律啟用偵測。"
+                }
+            },
+            "auto_start_stop": {
+                "title": "自動啟停 - {name}",
+                "description": "已棄用的功能，已由外掛 {auto_start_stop_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。只要此功能保持啟用，下方的偵測等級仍由核心套用。",
+                "data": {
+                    "auto_start_stop_level": "偵測等級"
                 }
             }
         },
