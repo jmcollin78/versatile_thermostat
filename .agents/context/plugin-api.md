@@ -22,15 +22,15 @@ Contracts between VT and its plugins. The `vtherm_api` package (separate reposit
 
 ## Registry facade: `VThermAPI` (`vtherm_api.py`)
 
-| Call | Who | Meaning |
-|------|-----|---------|
-| `VThermAPI.get_vtherm_api(hass=None)` | plugin, core | singleton accessor (None until a hass is known) |
-| `register_prop_algorithm(factory)` / `unregister_prop_algorithm(name)` / `get_prop_algorithm(name)` / `list_prop_algorithms()` | plugin registers, core reads | proportional algorithm factories by name |
-| `register_feature_manager(factory)` / `unregister_feature_manager(name)` / `get_feature_manager(name)` / `list_feature_managers()` / `get_feature_manager_factories()` | plugin registers, core iterates | feature manager factories, sorted by name |
-| `set_inhibition(entity_id, stop_underlyings)` / `unset_inhibition(entity_id)` / `is_inhibition_started(entity_id)` | plugin | inhibition facade |
-| `register_ui_plugin(...)` / `unregister_ui_plugin(id)` / `get_ui_plugins()` | plugin registers | dashboard UI plugin declarations |
-| `link_to_vtherm(vtherm, plugin_entity_id)` / `register_manager(manager)` | plugin | older path for plugin climate entities (see PluginClimate) |
-| `now`, `hass` | both | clock (overridable in tests) and hass |
+| Call                                                                                                                                                                   | Who                             | Meaning                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------- |
+| `VThermAPI.get_vtherm_api(hass=None)`                                                                                                                                  | plugin, core                    | singleton accessor (None until a hass is known)            |
+| `register_prop_algorithm(factory)` / `unregister_prop_algorithm(name)` / `get_prop_algorithm(name)` / `list_prop_algorithms()`                                         | plugin registers, core reads    | proportional algorithm factories by name                   |
+| `register_feature_manager(factory)` / `unregister_feature_manager(name)` / `get_feature_manager(name)` / `list_feature_managers()` / `get_feature_manager_factories()` | plugin registers, core iterates | feature manager factories, sorted by name                  |
+| `set_inhibition(entity_id, stop_underlyings)` / `unset_inhibition(entity_id)` / `is_inhibition_started(entity_id)`                                                     | plugin                          | inhibition facade                                          |
+| `register_ui_plugin(...)` / `unregister_ui_plugin(id)` / `get_ui_plugins()`                                                                                            | plugin registers                | dashboard UI plugin declarations                           |
+| `link_to_vtherm(vtherm, plugin_entity_id)` / `register_manager(manager)`                                                                                               | plugin                          | older path for plugin climate entities (see PluginClimate) |
+| `now`, `hass`                                                                                                                                                          | both                            | clock (overridable in tests) and hass                      |
 
 - Registration happens in the plugin's `async_setup`/`async_setup_entry`, idempotently (check `get_*(name)` first), and unregistration in `async_unload_entry`.
 - Consumers in VT: `base_thermostat.py::BaseThermostat._load_external_feature_managers` (feature managers), `thermostat_prop.py::ThermostatProp._init_algorithm_handler` (algorithms), `inhibition_manager.py` and `base_thermostat.py::async_set_inhibition` (facade targets).
@@ -53,16 +53,29 @@ Contracts between VT and its plugins. The `vtherm_api` package (separate reposit
 - Time-based state must use the runtime `now` clock, never a wall clock.
 - Optional capability protocols (a manager implements only the ones it needs):
 
-| Protocol (module) | Method | Called by the core | Contract |
-|------------------|--------|--------------------|----------|
-| `InterfaceSetpointModifier` (`setpoint_modifier.py`) | `adjust_regulated_temperature(desired, regulation_step, command_cause) -> float \| None` | `thermostat_climate.py::ThermostatOverClimate._adjust_regulated_temperature` (also `_before_underlying_hvac_mode_change`) | sync, chained in registration order, after self-regulation and before offset, rounding and delta filter; `None` or invalid keeps the value |
-| `InterfaceUnderlyingHvacModeHook` (`underlying_hooks.py`) | `async_before_underlying_hvac_mode(climate_entity_id, hvac_mode, current_hvac_mode, command_cause)` | `underlyings.py::UnderlyingClimate` via `BaseThermostat.async_before_underlying_hvac_mode` | notification before `climate.set_hvac_mode`, only if the command is really sent |
-| `InterfaceValveCommandHook` | `async_after_valve_command(command: ValveCommand)` | `underlyings.py::UnderlyingValveRegulation` via `BaseThermostat.async_after_valve_command` | notification after opening/closing degrees were sent |
-| `InterfaceUnderlyingPowerHook` | `async_on_underlying_power(command: UnderlyingPowerCommand)` | `cycle_scheduler.py::CycleScheduler._fire_underlying_power` via `BaseThermostat.async_on_underlying_power` | per underlying at cycle start, valve update, stop; use the command timestamps, not the reception time |
-| `InterfaceCalibrationOffsetModifier` (`calibration_modifier.py`) | `adjust_calibration_offset(request) -> float \| None` | no consumer in the core | chained, sync, before the offset is compared and written |
-| `InterfaceValveWriteHook` (`valve_write.py`) | `async_before_valve_write(request) -> ValveWriteDecision \| None` | no consumer in the core | can change or take over the valve write; `ValveCommandCause.RECALIBRATION` and `ValveCommand.written_by_plugin` also have no producer yet |
+| Protocol (module)                                                | Method                                                                                              | Called by the core                                                                                                        | Contract                                                                                                                                   |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `InterfaceSetpointModifier` (`setpoint_modifier.py`)             | `adjust_regulated_temperature(desired, regulation_step, command_cause) -> float \| None`            | `thermostat_climate.py::ThermostatOverClimate._adjust_regulated_temperature` (also `_before_underlying_hvac_mode_change`) | sync, chained in registration order, after self-regulation and before offset, rounding and delta filter; `None` or invalid keeps the value |
+| `InterfaceUnderlyingHvacModeHook` (`underlying_hooks.py`)        | `async_before_underlying_hvac_mode(climate_entity_id, hvac_mode, current_hvac_mode, command_cause)` | `underlyings.py::UnderlyingClimate` via `BaseThermostat.async_before_underlying_hvac_mode`                                | notification before `climate.set_hvac_mode`, only if the command is really sent                                                            |
+| `InterfaceValveCommandHook`                                      | `async_after_valve_command(command: ValveCommand)`                                                  | `underlyings.py::UnderlyingValveRegulation` via `BaseThermostat.async_after_valve_command`                                | notification after opening/closing degrees were sent                                                                                       |
+| `InterfaceUnderlyingPowerHook`                                   | `async_on_underlying_power(command: UnderlyingPowerCommand)`                                        | `cycle_scheduler.py::CycleScheduler._fire_underlying_power` via `BaseThermostat.async_on_underlying_power`                | per underlying at cycle start, valve update, stop; use the command timestamps, not the reception time                                      |
+| `InterfaceCalibrationOffsetModifier` (`calibration_modifier.py`) | `adjust_calibration_offset(request) -> float \| None`                                               | no consumer in the core                                                                                                   | chained, sync, before the offset is compared and written                                                                                   |
+| `InterfaceValveWriteHook` (`valve_write.py`)                     | `async_before_valve_write(request) -> ValveWriteDecision \| None`                                   | no consumer in the core                                                                                                   | can change or take over the valve write; `ValveCommandCause.RECALIBRATION` and `ValveCommand.written_by_plugin` also have no producer yet  |
 
-- Async hooks are awaited one manager after the other by `BaseThermostat._async_call_external_hook` under `asyncio.timeout(UNDERLYING_HOOK_TIMEOUT_SEC)` (10 s, in `vtherm_api/const.py`); a timeout or exception is logged and the core command still goes out. Hooks must return quickly and start long work in a task. They are skipped while the inhibition gate blocks the command.
+- Async hooks are awaited one manager after the other by `external_manager.py::ExternalManager._call_hook` under `asyncio.timeout(UNDERLYING_HOOK_TIMEOUT_SEC)` (10 s, in `vtherm_api/const.py`); a timeout or exception is logged and the core command still goes out. Hooks must return quickly and start long work in a task. Before-command hooks are skipped while inhibition blocks the command; induced-command reports can describe that block.
+
+### Observations, demands and expiration holds
+
+- Optional `InterfaceVariationRuntime`: requested target/preset and intention revision. `vtherm_state.py::VThermState` advances the revision on actual field changes, not `force_changed`; `BaseThermostat.post_init` binds the requested state's revision listener after rebuilding the state manager.
+- Optional `InterfaceUnderlyingDiagnosticsRuntime`: `underlying_diagnostics` returns copied climate facts, empty for other underlying types. `underlying_facts.py` constructs diagnostics and observations without exposing underlying objects.
+- `InterfaceUnderlyingObservationHook.async_on_underlying_observed`: delivered attribute changes, filtered context, send references and revision, after normal climate handling. Initial cached states are excluded; removal/unavailability remain observable during recalibration and handler errors.
+- `external_demand.py::async_apply_external_demand` implements `InterfaceExternalDemandRuntime`. It validates readiness, bounds, offered modes, revision and exclusive-operation admission, then uses the existing state and manual-override engines. Application failure restores requested/effective and timed state only if no newer intention has superseded it. Device service failure is a command report, not a rejected intention.
+- Plugin demands explicitly use the **automation lock**, not the user context retained on the HA entity. A target-only demand preserves OFF. An equal target can still have manual preset effects.
+- `InterfaceExternalCommandHook`: accepted-command notifications distinguish user/internal source and plugin origin; automatic fan adjustments are internal, not user gestures.
+- `operation_context.py` binds origin/demand ID to one thermostat and owning task. TRV resend and delayed regulation explicitly restore the captured context; unrelated tasks cannot inherit it.
+- `underlying_command.py` reports induced climate attempts after the normal service gate: SENT, ALREADY_IN_PLACE, BLOCKED, SHED, FAILED. Ordinary commands are unreported. Reports cannot enforce a strict pre-send budget; overshoot is accepted. A value already held by the device updates the send reference.
+- `InterfacePresetExpirationHold`: opaque independent tokens, finite positive duration capped by the core, original expiration date unchanged. The last release reconciles expiry; intention changes and unload cancel holds. Expiration notification cannot perpetually re-hold the same expiry. Generic holds coexist with the legacy pause.
+- Current-state developer reference: `documentation/tech-docs/external-demand-runtime.md`. Contract tests: `tests/test_external_runtime_contracts.py`, `tests/test_timed_preset.py`.
 
 ### Cycle scheduler and command receipt (`interfaces.py`, `command_receipt.py`)
 
@@ -102,13 +115,13 @@ Implemented by `BaseThermostat` and its subclasses; the object handed to factori
 
 ## Plugin kinds that exist
 
-| Kind | Contract used | Registration | Examples (generic) |
-|------|---------------|--------------|--------------------|
-| Proportional algorithm | `InterfacePropAlgorithmFactory/Handler`, runtime, `InterfaceCycleScheduler`, optional receipts | `register_prop_algorithm` | an advanced PI controller with a learned room model; an adaptive TPI; an on/off hysteresis |
-| Feature manager | `InterfaceFeatureManagerFactory/Manager` plus optional hooks and modifiers | `register_feature_manager` | features extracted from the core (auto-start/stop), device-quirk workarounds, diagnostics |
-| Inhibition provider | `set_inhibition` facade | calls on `VThermAPI` | a plugin that suspends control of the underlyings |
-| Plugin climate | `PluginClimate`, `link_to_vtherm` | climate entity of the plugin | a climate that replicates or mirrors a VTherm |
-| Dashboard UI plugin | `register_ui_plugin` | `VThermAPI` | dashboard cards and schedulers |
+| Kind                   | Contract used                                                                                  | Registration                 | Examples (generic)                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------ |
+| Proportional algorithm | `InterfacePropAlgorithmFactory/Handler`, runtime, `InterfaceCycleScheduler`, optional receipts | `register_prop_algorithm`    | an advanced PI controller with a learned room model; an adaptive TPI; an on/off hysteresis |
+| Feature manager        | `InterfaceFeatureManagerFactory/Manager` plus optional hooks and modifiers                     | `register_feature_manager`   | features extracted from the core (auto-start/stop), device-quirk workarounds, diagnostics  |
+| Inhibition provider    | `set_inhibition` facade                                                                        | calls on `VThermAPI`         | a plugin that suspends control of the underlyings                                          |
+| Plugin climate         | `PluginClimate`, `link_to_vtherm`                                                              | climate entity of the plugin | a climate that replicates or mirrors a VTherm                                              |
+| Dashboard UI plugin    | `register_ui_plugin`                                                                           | `VThermAPI`                  | dashboard cards and schedulers                                                             |
 
 All example plugins are separate integrations with a config flow, a `dependencies: ["versatile_thermostat"]` manifest, a `factory.py` (factory class), a `handler.py` (algorithm) and a per-VTherm configuration entry keyed by the VTherm `unique_id` beside an optional global entry.
 

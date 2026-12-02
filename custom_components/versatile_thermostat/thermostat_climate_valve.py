@@ -12,7 +12,7 @@ from homeassistant.components.climate import HVACAction, HVACMode
 from homeassistant.helpers.event import EventStateChangedData, async_call_later
 from homeassistant.exceptions import ServiceValidationError
 
-from vtherm_api import ValveCommandCause
+from vtherm_api import ExternalCommandKind, ExternalCommandSource, ValveCommandCause
 
 from .underlyings import UnderlyingValveRegulation, UnderlyingClimate
 
@@ -24,6 +24,7 @@ from .valve_command import ValveCommandMixin
 
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
 from .commons import write_event_log
+from .external_demand import async_notify_external_command
 from .vtherm_hvac_mode import VThermHvacMode, VThermHvacMode_COOL, VThermHvacMode_HEAT, VThermHvacMode_OFF, VThermHvacMode_SLEEP
 
 # from .vtherm_central_api import VersatileThermostatAPI
@@ -487,6 +488,11 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
             return await super().async_set_preset_mode(preset_mode)
         _LOGGER.info("%s - ignore preset mode change because recalibration is in progress", self)
 
+    @property
+    def accepts_external_demands(self) -> bool:
+        """Keep external demands out of the exclusive recalibration operation."""
+        return not self._recalibrate_lock.locked()
+
     async def service_recalibrate_valves(self, delay_seconds: int):
         """Start recalibration of valve opening/closing degrees for each underlying valve in background.
 
@@ -564,6 +570,7 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
             return {"message": "recalibrage en cours"}
 
         self._on_external_command_received()
+        await async_notify_external_command(self, ExternalCommandKind.RECALIBRATION, ExternalCommandSource.INTERNAL)
 
         # Define the background coroutine
         async def _recalibrate_task():

@@ -1,15 +1,18 @@
 # pylint: disable=unused-argument, line-too-long, protected-access, too-many-lines
 """ Test the Timed Preset feature manager and services """
 import logging
+import math
 from datetime import datetime, timedelta
 from unittest.mock import patch, MagicMock, AsyncMock
 
 import pytest
 
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.versatile_thermostat.base_thermostat import BaseThermostat
-from custom_components.versatile_thermostat.feature_timed_preset_manager import FeatureTimedPresetManager
+from custom_components.versatile_thermostat.feature_timed_preset_manager import FeatureTimedPresetManager, MAX_PRESET_EXPIRATION_HOLD_SEC
 from custom_components.versatile_thermostat.vtherm_hvac_mode import VThermHvacMode_OFF, VThermHvacMode_HEAT
 from custom_components.versatile_thermostat.vtherm_preset import VThermPreset
 
@@ -621,3 +624,198 @@ async def test_restore_state_with_none_attributes(hass: HomeAssistant):
     assert manager.is_timed_preset_active is False
     assert manager.timed_preset is None
     assert manager.timed_preset_end_time is None
+
+
+def _hold_vtherm():
+    """Return a mocked VTherm with an aware clock, as the runtime provides it"""
+    vtherm = MagicMock()
+    vtherm.name = "test_vtherm"
+    vtherm.vtherm_preset_modes = [VThermPreset.ECO, VThermPreset.COMFORT, VThermPreset.BOOST]
+    vtherm.requested_state = MagicMock()
+    vtherm.requested_state.preset = VThermPreset.ECO
+    vtherm.update_states = AsyncMock()
+    vtherm.now = dt_util.now().replace(microsecond=0)
+    return vtherm
+
+
+@pytest.mark.parametrize(
+    "origin, max_hold_sec",
+    [("", 5), ("  ", 5), (None, 5), (3, 5), ("plugin", 0), ("plugin", -1), ("plugin", math.inf), ("plugin", math.nan), ("plugin", True), ("plugin", "5")],
+)
+async def test_hold_rejects_invalid_arguments(hass: HomeAssistant, origin, max_hold_sec):
+    """An invalid hold request raises and leaves the manager unchanged"""
+    vtherm = _hold_vtherm()
+    manager = FeatureTimedPresetManager(vtherm, hass)
+    await manager.set_timed_preset(VThermPreset.BOOST, 1)
+
+    with pytest.raises(ValueError):
+        await manager.async_hold_preset_expiration(origin, max_hold_sec)
+
+    assert manager._expiration_holds == {}
+    assert manager._is_expiration_held is False
+    manager.stop_listening()
+
+
+async def test_hold_blocks_expiration_until_last_release(hass: HomeAssistant):
+    """Holds suspend the expiration without moving it; the last release applies an elapsed expiration"""
+    vtherm = _hold_vtherm()
+    start = vtherm.now
+    manager = FeatureTimedPresetManager(vtherm, hass)
+    await manager.set_timed_preset(VThermPreset.BOOST, 0.25)
+    end_time = manager.timed_preset_end_time
+
+    token1 = await manager.async_hold_preset_expiration("plugin", 20)
+    token2 = await manager.async_hold_preset_expiration("plugin", 20)
+    assert token1 != token2
+
+    vtherm.now = start + timedelta(seconds=16)
+    async_fire_time_changed(hass, vtherm.now)
+    await hass.async_block_till_done()
+    assert await manager.refresh_state() is True
+    assert manager.is_timed_preset_active is True
+    assert manager.timed_preset_end_time == end_time
+
+    await manager.async_release_preset_expiration(token1)
+    await manager.async_release_preset_expiration(token1)
+    await manager.async_release_preset_expiration("unknown")
+    assert manager.is_timed_preset_active is True
+
+    await manager.async_release_preset_expiration(token2)
+    assert manager.is_timed_preset_active is False
+    vtherm.requested_state.set_preset.assert_called_with(VThermPreset.ECO)
+
+
+async def test_hold_release_reschedules_future_expiration(hass: HomeAssistant):
+    """Releasing before the end time keeps the original expiry"""
+    vtherm = _hold_vtherm()
+    start = vtherm.now
+    manager = FeatureTimedPresetManager(vtherm, hass)
+    await manager.set_timed_preset(VThermPreset.BOOST, 1)
+
+    token = await manager.async_hold_preset_expiration("plugin", 10)
+    vtherm.now = start + timedelta(seconds=5)
+    await manager.async_release_preset_expiration(token)
+    assert manager.is_timed_preset_active is True
+
+    vtherm.now = start + timedelta(seconds=61)
+    async_fire_time_changed(hass, vtherm.now)
+    await hass.async_block_till_done()
+    assert manager.is_timed_preset_active is False
+
+
+async def test_hold_is_bounded_by_core_limit(hass: HomeAssistant):
+    """A hold longer than the core limit is released at the limit"""
+    vtherm = _hold_vtherm()
+    start = vtherm.now
+    manager = FeatureTimedPresetManager(vtherm, hass)
+    await manager.set_timed_preset(VThermPreset.BOOST, 0.25)
+
+    await manager.async_hold_preset_expiration("plugin", 3600)
+
+    vtherm.now = start + timedelta(seconds=MAX_PRESET_EXPIRATION_HOLD_SEC - 1)
+    async_fire_time_changed(hass, vtherm.now)
+    await hass.async_block_till_done()
+    assert manager.is_timed_preset_active is True
+
+    vtherm.now = start + timedelta(seconds=MAX_PRESET_EXPIRATION_HOLD_SEC + 1)
+    async_fire_time_changed(hass, vtherm.now)
+    await hass.async_block_till_done()
+    assert manager._expiration_holds == {}
+    assert manager.is_timed_preset_active is False
+
+
+async def test_hold_does_not_override_legacy_pause(hass: HomeAssistant):
+    """The last generic release leaves a legacy pause in force; the legacy resume still waits for generic holds"""
+    vtherm = _hold_vtherm()
+    start = vtherm.now
+    manager = FeatureTimedPresetManager(vtherm, hass)
+    await manager.set_timed_preset(VThermPreset.BOOST, 0.25)
+
+    manager.pause_expiration()
+    token = await manager.async_hold_preset_expiration("plugin", 20)
+    vtherm.now = start + timedelta(seconds=16)
+    await manager.async_release_preset_expiration(token)
+    assert manager.is_timed_preset_active is True
+    assert await manager.refresh_state() is True
+
+    token = await manager.async_hold_preset_expiration("plugin", 20)
+    manager.resume_expiration()
+    await hass.async_block_till_done()
+    assert manager.is_timed_preset_active is True
+
+    await manager.async_release_preset_expiration(token)
+    assert manager.is_timed_preset_active is False
+
+
+async def test_hold_does_not_block_explicit_cancel(hass: HomeAssistant):
+    """An explicit cancel ends the timed preset even while held"""
+    vtherm = _hold_vtherm()
+    manager = FeatureTimedPresetManager(vtherm, hass)
+    await manager.set_timed_preset(VThermPreset.BOOST, 1)
+    token = await manager.async_hold_preset_expiration("plugin", 20)
+
+    assert await manager.cancel_timed_preset() is True
+    assert manager.is_timed_preset_active is False
+
+    await manager.async_release_preset_expiration(token)
+    assert manager.is_timed_preset_active is False
+
+
+async def test_hold_intention_change_releases_without_synchronous_revert(hass: HomeAssistant):
+    """An intention change drops generic holds and defers an elapsed expiration to the event loop"""
+    vtherm = _hold_vtherm()
+    start = vtherm.now
+    manager = FeatureTimedPresetManager(vtherm, hass)
+    await manager.set_timed_preset(VThermPreset.BOOST, 0.25)
+    await manager.async_hold_preset_expiration("plugin", 20)
+    vtherm.now = start + timedelta(seconds=16)
+    vtherm.requested_state.set_preset.reset_mock()
+    vtherm.update_states.reset_mock()
+
+    manager.release_expiration_holds_on_intention_change()
+
+    assert manager._expiration_holds == {}
+    assert manager.is_timed_preset_active is True
+    vtherm.requested_state.set_preset.assert_not_called()
+    vtherm.update_states.assert_not_called()
+
+    async_fire_time_changed(hass, vtherm.now)
+    await hass.async_block_till_done()
+    assert manager.is_timed_preset_active is False
+
+
+async def test_hold_deferred_expiration_ignores_newer_preset(hass: HomeAssistant):
+    """The deferred expiration of an old preset never ends a newer one"""
+    vtherm = _hold_vtherm()
+    start = vtherm.now
+    manager = FeatureTimedPresetManager(vtherm, hass)
+    await manager.set_timed_preset(VThermPreset.BOOST, 0.25)
+    old_end_time = manager.timed_preset_end_time
+    await manager.async_hold_preset_expiration("plugin", 20)
+    vtherm.now = start + timedelta(seconds=16)
+    manager.release_expiration_holds_on_intention_change()
+
+    await manager.set_timed_preset(VThermPreset.COMFORT, 10)
+    await manager._async_timed_preset_expired(old_end_time)
+    async_fire_time_changed(hass, vtherm.now)
+    await hass.async_block_till_done()
+
+    assert manager.is_timed_preset_active is True
+    assert manager.timed_preset == VThermPreset.COMFORT
+    manager.stop_listening()
+
+
+async def test_hold_stop_listening_cancels_hold_timers(hass: HomeAssistant):
+    """Unloading drops every hold and its limit timer"""
+    vtherm = _hold_vtherm()
+    manager = FeatureTimedPresetManager(vtherm, hass)
+    await manager.set_timed_preset(VThermPreset.BOOST, 1)
+    token = await manager.async_hold_preset_expiration("plugin", 20)
+    cancel_limit = MagicMock(side_effect=manager._expiration_holds[token][1])
+    manager._expiration_holds[token] = ("plugin", cancel_limit)
+
+    manager.stop_listening()
+
+    cancel_limit.assert_called_once()
+    assert manager._expiration_holds == {}
+    assert manager._cancel_timer is None
