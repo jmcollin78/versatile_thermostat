@@ -2,7 +2,7 @@
 
 | Élément              | Valeur                                                                                                         |
 | -------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Statut               | Implémenté ; note de version 11.0.0 rédigée                                                                    |
+| Statut               | Implémenté et validé sur une instance Home Assistant de test ; note de version 11.0.0 rédigée                   |
 | Version              | 1.2                                                                                                            |
 | Date                 | 2026-12-02                                                                                                     |
 | Version cible        | 11.0.0 (`manifest.json`)                                                                                       |
@@ -153,17 +153,34 @@ Langues : `en`, `fr`, `de`, `cs`, `pl` pour la documentation ; les 13 fichiers d
 | 7     | Contrôle manuel, options flow d'un `over_switch` ou `over_valve` | Étape `type` sans la note ; pas d'entrée `auto_start_stop` au menu                                                            |
 | 8     | Contrôle manuel, flow de création d'une configuration centrale   | Étape `heating_failure_detection` centrale avec la note                                                                       |
 
-Les tests existants vérifient les `menu_options` par égalité de liste : le suffixe « (deprecated) » porte sur le **libellé**, pas sur la clé, donc aucune assertion n'est touchée. À confirmer lors de l'implémentation par la lecture des assertions concernées.
+Les tests existants vérifient les `menu_options` par égalité de liste : le suffixe « (deprecated) » porte sur le **libellé**, pas sur la clé, donc aucune assertion n'est touchée. Confirmé à l'implémentation : aucune assertion n'a été modifiée.
+
+### Résultats
+
+| Étape | Résultat                                                                                                                                                                                                   |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | 13 fichiers JSON valides                                                                                                                                                                                   |
+| 2     | Aucune clé nouvelle manquante : 13 langues × 2 arbres couverts                                                                                                                                             |
+| 3     | `tests/test_config_flow.py` : aucune régression                                                                                                                                                            |
+| 4     | `tests/test_migration.py` : aucune régression                                                                                                                                                              |
+| 5     | Non exécutable dans l'environnement de développement (`hassfest` absent, hors périmètre du changement) ; équivalent structurel contrôlé : sections de premier niveau identiques à `en.json` sur 13 fichiers |
+| 6     | Validé sur une instance Home Assistant de test                                                                                                                                                             |
+| 7     | Validé sur une instance Home Assistant de test                                                                                                                                                             |
+| 8     | Validé sur une instance Home Assistant de test                                                                                                                                                             |
+
+Jeu de tests ciblé exécuté après implémentation : `test_config_flow`, `test_migration`, `test_auto_start_stop`, `test_heating_failure_detection` — 93 passés, 1 ignoré, aucune erreur.
+
+Les étapes 6 à 8, non couvertes par les tests unitaires, ont été validées manuellement sur une instance Home Assistant de test.
 
 ## 8. Risques identifiés
 
-| Risque                                         | Effet                                            | Parade                                                                                                                                                  |
-| ---------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Placeholder absent du dictionnaire             | Texte brut `{follow_underlying_note}` affiché    | Valeur par défaut dans les deux `_placeholders`                                                                                                         |
-| Étape `type` partagée                          | Note affichée sur un thermostat `over_switch`    | Valorisation conditionnelle sur `CONF_THERMOSTAT_TYPE`                                                                                                  |
-| Bloc `auto_start_stop` créé d'un seul côté     | Formulaire de création ou d'édition sans libellé | Ajout dans les deux arbres, contrôle par diff de clés                                                                                                   |
-| Ancre du plugin auto start/stop                 | Lien mort                                        | Levé : ancre `#jmcollin78/vtherm_auto_start_stop` vérifiée sur le site public                                                                            |
-| Traduction du suffixe « (deprecated) » oubliée | Incohérence visuelle entre langues               | Checklist par langue                                                                                                                                    |
+| Risque                                         | Effet                                            | Parade                                                                        |
+| ---------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Placeholder absent du dictionnaire             | Texte brut `{follow_underlying_note}` affiché    | Valeur par défaut dans les deux `_placeholders`                               |
+| Étape `type` partagée                          | Note affichée sur un thermostat `over_switch`    | Valorisation conditionnelle sur `CONF_THERMOSTAT_TYPE`                        |
+| Bloc `auto_start_stop` créé d'un seul côté     | Formulaire de création ou d'édition sans libellé | Ajout dans les deux arbres, contrôle par diff de clés                         |
+| Ancre du plugin auto start/stop                | Lien mort                                        | Levé : ancre `#jmcollin78/vtherm_auto_start_stop` vérifiée sur le site public |
+| Traduction du suffixe « (deprecated) » oubliée | Incohérence visuelle entre langues               | Checklist par langue                                                          |
 
 ## 9. Ordre d'implémentation
 
@@ -178,7 +195,7 @@ Le code Python ne dépend pas des traductions : l'étape 1 peut être relue et t
 
 ## 10. Questions ouvertes
 
-- Ancre exacte du plugin auto start/stop sur le site : `#jmcollin78/vtherm_auto_start_stop` reste l'hypothèse de travail, cohérente avec les autres ancres vérifiées, mais non confirmée.
+Aucune. L'ancre `#jmcollin78/vtherm_auto_start_stop` a été confirmée sur le site public.
 
 ## 11. Version cible et notes de version
 
