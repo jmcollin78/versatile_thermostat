@@ -58,6 +58,8 @@ Construction (platform `async_setup_entry`, `climate.py`):
 
 Both boiler demand sensors subscribe to participant VTherm IDs, never underlying IDs. `init_vtherm_links` rearms them through the boiler manager reload methods; `listen_vtherms_entities` cancels the old listener and rebuilds the population. Removal uses explicit `async_will_remove_from_hass` cancellation, not an additional `async_on_remove` registration. Sensor writes cannot retrigger their own VTherm subscriptions; unchanged counts are filtered before aggregation, while nominal underlying refreshes remain in place.
 
+Configured external managers can receive immutable underlying observations after normal climate handling, excluding initial cached state. Disappearance/unavailability is still reported if normal handling fails or recalibration is active. External demands pass readiness, revision, automation-lock and exclusive-operation admission before mutation; manual targets reuse the timed/manual preset engine and normal effective-state calculation. Origin/demand ID stay task-scoped, with explicit restoration for deferred climate writes; induced-command reports describe the outcome after the service gate. Bounded preset-expiration tokens are invalidated by real requested-state changes and cancelled on unload. See `plugin-api.md`.
+
 ## 4. Control cycle (change to command)
 
 Entry points: sensor events, `update_states` (any state change), the periodic timer, services (`async_control_heating(force=True)`), delayed recalculation timers.

@@ -4,7 +4,7 @@
 import inspect
 import math
 
-from vtherm_api import CalibrationOffsetRequest
+from vtherm_api import CalibrationOffsetRequest, ExternalCommandKind
 from vtherm_api.log_collector import get_vtherm_logger
 from typing import Any, Optional
 
@@ -20,6 +20,9 @@ from homeassistant.components.climate import (
 )
 
 from .commons import round_to_nearest, write_event_log
+from vtherm_api import ExternalCommandSource
+from .external_demand import async_notify_external_command
+from .operation_context import current_operation_context, restore_operation_context
 from .base_thermostat import BaseThermostat, ConfigData
 from .pi_algorithm import PITemperatureRegulator
 
@@ -373,10 +376,12 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         """A utility function to set the temperature later on an underlying"""
         # For over climate we do nothing because the temperature is set in the main loop
         _LOGGER.debug("%s - do_set_temperature_later call", self)
+        operation = current_operation_context(self)
 
         async def callback_send_regulated_temp(_):
             """Callback to send the regulated temperature"""
-            await self._send_regulated_temperature(_command_cause=_command_cause)
+            with restore_operation_context(self, operation):
+                await self._send_regulated_temperature(_command_cause=_command_cause)
             self.update_custom_attributes()
             self.async_write_ha_state()
 
@@ -436,7 +441,7 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
                 self._auto_fan_mode,
                 dtemp,
             )
-            await self.async_set_fan_mode(self._auto_activated_fan_mode)
+            await self.async_set_fan_mode(self._auto_activated_fan_mode, _external_command=False)
         if (
             not should_activate_auto_fan
             and self.fan_mode not in AUTO_FAN_DEACTIVATED_MODES
@@ -447,7 +452,7 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
                 self._auto_deactivated_fan_mode,
                 dtemp,
             )
-            await self.async_set_fan_mode(self._auto_deactivated_fan_mode)
+            await self.async_set_fan_mode(self._auto_deactivated_fan_mode, _external_command=False)
 
     def choose_auto_regulation_mode(self, auto_regulation_mode: str):
         """Choose or change the regulation mode"""
@@ -1451,7 +1456,7 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
 
     async def async_set_underlying_fan_mode(self, fan_mode: str) -> None:
         """Send a fan mode to the underlying climate(s)."""
-        await self.async_set_fan_mode(fan_mode)
+        await self.async_set_fan_mode(fan_mode, _external_command=False)
 
     @property
     def is_regulated(self) -> bool:
@@ -1645,12 +1650,13 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             await under.async_turn_aux_heat_off()
 
     @overrides
-    async def async_set_fan_mode(self, fan_mode: str):
+    async def async_set_fan_mode(self, fan_mode: str, *, _external_command: bool = True):
         """Set new target fan mode."""
         _LOGGER.info("%s - Set fan mode: %s", self, fan_mode)
         if fan_mode is None:
             return
 
+        await async_notify_external_command(self, ExternalCommandKind.FAN_MODE, ExternalCommandSource.USER if _external_command else ExternalCommandSource.INTERNAL)
         for under in self._underlyings:
             await under.set_fan_mode(fan_mode)
         self._fan_mode = fan_mode
@@ -1662,6 +1668,7 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         _LOGGER.info("%s - Set humidity: %s", self, humidity)
         if humidity is None:
             return
+        await async_notify_external_command(self, ExternalCommandKind.HUMIDITY)
         for under in self._underlyings:
             await under.set_humidity(humidity)
         self._humidity = humidity

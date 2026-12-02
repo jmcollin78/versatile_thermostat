@@ -50,10 +50,10 @@ from homeassistant.components.number import SERVICE_SET_VALUE
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
-from vtherm_api import ValveCommand, ValveCommandCause, ValveWriteRequest
+from vtherm_api import UnderlyingCommandKind, UnderlyingCommandOutcome, ValveCommand, ValveCommandCause, ValveWriteRequest
 from vtherm_api.log_collector import get_vtherm_logger
 from .opening_degree_algorithm import OpeningClosingDegreeCalculation
-from .commons import round_to_nearest
+from .commons import is_finite_number, round_to_nearest
 
 
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
@@ -61,6 +61,8 @@ from .vtherm_hvac_mode import VThermHvacMode, from_ha_hvac_mode, to_legacy_ha_hv
 from .keep_alive import IntervalCaller
 from .vtherm_central_api import VersatileThermostatAPI
 from .underlying_state_manager import UnderlyingStateManager
+from .underlying_command import async_call_underlying_service, async_report_climate_command, async_report_service_outcome, async_send_climate_command, command_context
+from .operation_context import restore_operation_context
 from .inhibition_manager import CommandGate, InhibitionManager
 
 resend_delay_sec = 2
@@ -260,15 +262,9 @@ class UnderlyingEntity:
         return_response: bool = False,
     ) -> ServiceResponse:
         """Wrapper for HASS service calls"""
-        if self.is_command_blocked(domain, service):
-            return None
-        try:
-            response: ServiceResponse = await self._hass.services.async_call(domain, service, service_data, blocking, context, target, return_response)
-
-            self._last_command_sent_datetime = self._thermostat.now
-            return response
-        except Exception as err:
-            _LOGGER.error("%s - Error calling service %s.%s: %s. The underlying will not change its state.", self, domain, service, err)
+        response, outcome = await async_call_underlying_service(self, domain, service, service_data, blocking, context, target, return_response)
+        await async_report_service_outcome(self, domain, service, service_data, outcome)
+        return response
 
     def clamp_sent_value(self, value) -> float:
         """capping of the value send to the underlying eqt"""
@@ -718,9 +714,11 @@ class UnderlyingClimate(UnderlyingEntity):
 
     async def set_hvac_mode(self, hvac_mode: VThermHvacMode, command_cause: str | None = None) -> bool:
         """Set the HVACmode of the underlying climate. Returns true if something have change"""
+        operation = command_context(self, command_cause)
         hvac_mode = self._thermostat.get_underlying_hvac_mode(hvac_mode)
         state = self._state_manager.get_state(self._entity_id)
         if state is None:
+            await async_report_climate_command(self, UnderlyingCommandKind.HVAC_MODE, str(hvac_mode), UnderlyingCommandOutcome.BLOCKED, operation)
             return False
 
         if state.state == to_ha_hvac_mode(hvac_mode) and self._hvac_mode == hvac_mode:
@@ -729,10 +727,16 @@ class UnderlyingClimate(UnderlyingEntity):
                 self,
                 hvac_mode,
             )
+            await async_report_climate_command(self, UnderlyingCommandKind.HVAC_MODE, str(hvac_mode), UnderlyingCommandOutcome.ALREADY_IN_PLACE, operation)
             return False
 
         # When turning on a climate, check that power is available
         if hvac_mode in (VThermHvacMode_HEAT, VThermHvacMode_COOL) and not await self.check_overpowering():
+            await async_report_climate_command(self, UnderlyingCommandKind.HVAC_MODE, str(hvac_mode), UnderlyingCommandOutcome.SHED, operation)
+            return False
+
+        if operation is not None and self.is_command_blocked(CLIMATE_DOMAIN, SERVICE_SET_HVAC_MODE):
+            await async_report_climate_command(self, UnderlyingCommandKind.HVAC_MODE, str(hvac_mode), UnderlyingCommandOutcome.BLOCKED, operation)
             return False
 
         # Always cancel a pending delayed temperature resend, whatever the new mode is.
@@ -763,11 +767,7 @@ class UnderlyingClimate(UnderlyingEntity):
         else:
             _LOGGER.debug("%s - before-hvac-mode hook not called: %s.%s is blocked", self, CLIMATE_DOMAIN, SERVICE_SET_HVAC_MODE)
 
-        await self.hass_services_async_call(
-            CLIMATE_DOMAIN,
-            SERVICE_SET_HVAC_MODE,
-            data,
-        )
+        await async_send_climate_command(self, SERVICE_SET_HVAC_MODE, data, operation)
 
         # if restart the climate, then resend the target temperature 2 sec later for lazy SonoffTRVZB
         if hvac_mode in (VThermHvacMode_HEAT, VThermHvacMode_COOL):
@@ -779,7 +779,8 @@ class UnderlyingClimate(UnderlyingEntity):
                 if temperature is None:
                     temperature = self._thermostat.target_temperature
                 if temperature is not None:
-                    await self.set_temperature(temperature, None, None, command_cause=command_cause)
+                    with restore_operation_context(self._thermostat, operation):
+                        await self.set_temperature(temperature, None, None, command_cause=command_cause)
 
             self._cancel_set_temperature_later = async_call_later(self._hass, resend_delay_sec, callback_resend_temp)
 
@@ -876,9 +877,19 @@ class UnderlyingClimate(UnderlyingEntity):
             await self.set_hvac_mode(hvac_mode)
 
     async def _underlying_changed(self, entity_id: str, new_state: Optional[State], old_state: Optional[State] = None):
-        """Handle underlying state change notified by UnderlyingStateManager.
+        """Handle underlying state change notified by UnderlyingStateManager, then notify the plugins.
 
-        `new_state` may be None when the entity is removed/unavailable.
+        The state that completes the initialization is not an observation.
+        """
+        was_initialized = self.is_initialized
+        try:
+            await self._handle_climate_change(entity_id, new_state, old_state)
+        finally:
+            if was_initialized and (self._thermostat.accepts_external_demands or self._is_unavailable(new_state)):
+                await self._thermostat.external_manager.async_on_underlying_changed(self, old_state, new_state)
+
+    async def _handle_climate_change(self, entity_id: str, new_state: Optional[State], old_state: Optional[State]):
+        """`new_state` may be None when the entity is removed/unavailable.
         Runs the initial state checks when all underlying entities are initialized.
         """
         await super()._underlying_changed(entity_id, new_state, old_state)
@@ -898,6 +909,9 @@ class UnderlyingClimate(UnderlyingEntity):
         new_fan_mode = new_state.attributes.get(ATTR_FAN_MODE) if new_state.attributes else None
         new_target_temp = new_state.attributes.get(ATTR_TEMPERATURE) if new_state.attributes else None
         old_target_temp = old_state.attributes.get(ATTR_TEMPERATURE) if old_state and old_state.attributes else None
+
+        if new_target_temp is not None and not is_finite_number(new_target_temp):
+            new_target_temp = None
 
         # Ignore new target temperature when out of range
         if (
@@ -1025,11 +1039,17 @@ class UnderlyingClimate(UnderlyingEntity):
 
     async def set_temperature(self, temperature, max_temp, min_temp, command_cause: str | None = None):
         """Set the target temperature"""
+        operation = command_context(self, command_cause)
         if not self.is_initialized:
+            await async_report_climate_command(self, UnderlyingCommandKind.TARGET_TEMPERATURE, temperature, UnderlyingCommandOutcome.BLOCKED, operation)
             return
 
         # Issue 508 we have to take care of service set_temperature or set_range
         target_temp = self.clamp_sent_value(temperature)
+        if operation is not None and operation.demand_id is not None and not operation.is_deferred and self.underlying_target_temperature == target_temp:
+            self._last_sent_temperature = target_temp
+            await async_report_climate_command(self, UnderlyingCommandKind.TARGET_TEMPERATURE, target_temp, UnderlyingCommandOutcome.ALREADY_IN_PLACE, operation)
+            return False
         data = {
             ATTR_ENTITY_ID: self._entity_id,
         }
@@ -1056,6 +1076,7 @@ class UnderlyingClimate(UnderlyingEntity):
             data[ATTR_TEMPERATURE] = target_temp
 
         if self.is_command_blocked(CLIMATE_DOMAIN, SERVICE_SET_TEMPERATURE):
+            await async_report_climate_command(self, UnderlyingCommandKind.TARGET_TEMPERATURE, target_temp, UnderlyingCommandOutcome.BLOCKED, operation)
             return False
 
         if command_cause == COMMAND_CAUSE_UNDERLYING_TRACKING:
@@ -1063,16 +1084,8 @@ class UnderlyingClimate(UnderlyingEntity):
                 return False
             self._thermostat._record_underlying_tracking_command(self.entity_id, target_temp)
 
-        try:
-            self._last_sent_temperature = target_temp
-            await self.hass_services_async_call(
-                CLIMATE_DOMAIN,
-                SERVICE_SET_TEMPERATURE,
-                data,
-            )
-        except Exception as ex:
-            _LOGGER.error("%s - Error while sending set_temperature: %s", self, ex)
-            raise ex
+        self._last_sent_temperature = target_temp
+        await async_send_climate_command(self, SERVICE_SET_TEMPERATURE, data, operation)
 
         _LOGGER.debug("%s - Last_sent_temperature is now: %s", self, self._last_sent_temperature)
 
@@ -1091,6 +1104,16 @@ class UnderlyingClimate(UnderlyingEntity):
 
     def mark_temperature_as_sent(self, temperature: float):
         self._last_sent_temperature = temperature
+
+    @property
+    def last_off_sent_at(self) -> datetime | None:
+        """Last time OFF was sent to this underlying, None if never"""
+        return self._last_off_sent_datetime
+
+    @property
+    def commanded_hvac_mode(self) -> VThermHvacMode | None:
+        """The HVAC mode last applied by the core to this underlying"""
+        return self._hvac_mode
 
     @property
     def hvac_action(self) -> HVACAction | None:

@@ -12,6 +12,7 @@ Attributes:
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Optional, Any
 
 from .vtherm_hvac_mode import VThermHvacMode
@@ -35,6 +36,9 @@ class VThermState:
         self._is_hvac_mode_changed: bool = True
         self._is_target_temperature_changed: bool = True
         self._is_preset_changed: bool = True
+        # Counts the real value changes; force_changed and reset_changed leave it untouched
+        self._revision: int = 0
+        self._revision_listener: Callable[[], None] | None = None
 
     def set_state(
         self,
@@ -65,8 +69,11 @@ class VThermState:
         if not isinstance(hvac_mode, VThermHvacMode):
             hvac_mode = VThermHvacMode(str(hvac_mode))
 
-        self._is_hvac_mode_changed = self._is_hvac_mode_changed or self._hvac_mode != hvac_mode
+        changed = self._hvac_mode != hvac_mode
+        self._is_hvac_mode_changed = self._is_hvac_mode_changed or changed
         self._hvac_mode = hvac_mode
+        if changed:
+            self._increment_revision()
 
     def set_target_temperature(self, target_temperature: Optional[float]) -> None:
         """Set the target temperature only.
@@ -74,8 +81,11 @@ class VThermState:
         Args:
             target_temperature: New target temperature to set, or None.
         """
-        self._is_target_temperature_changed = self._is_target_temperature_changed or self._target_temperature != target_temperature
+        changed = self._target_temperature != target_temperature
+        self._is_target_temperature_changed = self._is_target_temperature_changed or changed
         self._target_temperature = target_temperature
+        if changed:
+            self._increment_revision()
 
     def set_preset(self, preset: Optional[VThermPreset]) -> None:
         """Set the preset only.
@@ -86,8 +96,25 @@ class VThermState:
         if preset is not None and not isinstance(preset, str):
             raise ValueError(f"Invalid preset: {preset}. Should be an instance of VThermPreset.")
 
-        self._is_preset_changed = self._is_preset_changed or self._preset != preset
+        changed = self._preset != preset
+        self._is_preset_changed = self._is_preset_changed or changed
         self._preset = preset
+        if changed:
+            self._increment_revision()
+
+    def _increment_revision(self) -> None:
+        self._revision += 1
+        if self._revision_listener is not None:
+            self._revision_listener()
+
+    def set_revision_listener(self, listener: Callable[[], None] | None) -> None:
+        """Set the synchronous callback run after each revision change."""
+        self._revision_listener = listener
+
+    @property
+    def revision(self) -> int:
+        """Number of real value changes of this state since its creation."""
+        return self._revision
 
     def force_changed(self) -> None:
         """Forcefully mark the state as changed."""
