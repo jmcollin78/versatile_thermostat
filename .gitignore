@@ -128,7 +128,7 @@ custom_components/vtherm_dashboard
 htmlcov
 
 #venv
-.venv
+.venv*
 .agent
 .pip_tmp
 
