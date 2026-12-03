@@ -103,7 +103,7 @@
             },
             "type": {
                 "title": "Entità collegate",
-                "description": "Attributi delle entità collegate{follow_underlying_note}",
+                "description": "Attributi delle entità collegate",
                 "data": {
                     "underlying_entity_ids": "Dispositivo(i) da controllare",
                     "heater_keep_alive": "intervallo di mantenimento della connessione in secondi",
@@ -480,7 +480,7 @@
             },
             "type": {
                 "title": "Caratteristiche - {name}",
-                "description": "Attributi delle entità collegate{follow_underlying_note}",
+                "description": "Attributi delle entità collegate",
                 "data": {
                     "underlying_entity_ids": "Dispositivo(i) da controllare",
                     "heater_keep_alive": "intervallo di mantenimento della connessione in secondi",

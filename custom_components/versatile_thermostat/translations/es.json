@@ -103,7 +103,7 @@
       },
       "type": {
         "title": "Entidades vinculadas",
-        "description": "Atributos de las entidades vinculadas{follow_underlying_note}",
+        "description": "Atributos de las entidades vinculadas",
         "data": {
           "underlying_entity_ids": "Dispositivos que se van a controlar",
           "heater_keep_alive": "Intervalo de mantenimiento de la orden del interruptor (segundos)",
@@ -492,7 +492,7 @@
       },
       "type": {
         "title": "Entidades - {name}",
-        "description": "Atributos de las entidades vinculadas{follow_underlying_note}",
+        "description": "Atributos de las entidades vinculadas",
         "data": {
           "underlying_entity_ids": "Dispositivos que se van a controlar",
           "heater_keep_alive": "Intervalo de mantenimiento de la orden del interruptor (segundos)",

@@ -271,7 +271,7 @@ Musisz przeładować konfigurację YAML (Developer Tools / YAML / All Configurat
 
 ## _VTherm_ nie śledzi zmian wartości zadanych wprowadzanych bezpośrednio na urządzeniu bazowym (`termostat na klimacie`)
 
-Zobacz szczegółowy opis tej funkcji [tutaj](over-climate.md#track-underlying-temperature-changes).
+To zachowanie nie jest częścią rdzenia _VTherm_. Zapewnia je wtyczka [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes), która przenosi na termostat zmiany wartości zadanej wprowadzone na urządzeniu bazowym.
 
 ## _VTherm_ automatycznie przełącza się na tryb `Chłodzenie` lub `Grzanie`
 

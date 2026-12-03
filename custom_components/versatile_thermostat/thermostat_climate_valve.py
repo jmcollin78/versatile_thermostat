@@ -307,8 +307,6 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
         # Don't send temperature if hvac_mode is off
         if self.vtherm_hvac_mode != VThermHvacMode_OFF:
             for under in self._underlyings:
-                if _command_cause == COMMAND_CAUSE_UNDERLYING_TRACKING and under.underlying_target_temperature == self.target_temperature:
-                    continue
                 if self.target_temperature != under.last_sent_temperature:
                     await under.set_temperature(
                         self.target_temperature,

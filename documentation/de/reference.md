@@ -244,20 +244,19 @@ Mit dem Thermostat sind Sensoren verfügbar, die die Anzeige von Warnmeldungen u
 In der Reihenfolge sind dies:
 1. die Hauptsteuerungs-Entity des Thermostats,
 2. die Entity, die die Auto-Start/Stopp-Funktion aktiviert,
-3. die Entity, mit der _VTherm_ angewiesen werden kann, den Veränderungen des zugeordneten Geräts zu folgen,
-4. die vom Thermostat verbrauchte Energie (Wert, der ständig erhöht wird),
-5. Zeitpunkt des Empfangs der letzten Außentemperatur,
-6. Zeitpunkt des Empfangs der letzten Innentemperatur,
-7. die durchschnittliche Leistung des Geräts während des Zyklus (nur für TPI),
-8. die Zeit, die im ausgeschalteten Zustand im Zyklus verbracht wurde (nur TPI),
-9. die Zeit, die im eingeschalteten Zustand im Zyklus verbracht wurde (nur TPI),
-10. der Lastabwurf,
-11. die Prozentuale Leistung im Zyklus (nur TPI)
-12. der Anwesenheitsstatus (wenn die Anwesenheitsverwaltung konfiguriert ist),
-13. der Sicherheitsstatus,
-14. der Fensteröffnungsstatus (wenn die Öffnungsverwaltung konfiguriert ist),
-15. der Bewegungsstatus (wenn die Bewegungsverwaltung konfiguriert ist),
-16. der Öffnungsprozentsatz des Ventils (für den Typ `over_valve`).
+3. die vom Thermostat verbrauchte Energie (Wert, der ständig erhöht wird),
+4. Zeitpunkt des Empfangs der letzten Außentemperatur,
+5. Zeitpunkt des Empfangs der letzten Innentemperatur,
+6. die durchschnittliche Leistung des Geräts während des Zyklus (nur für TPI),
+7. die Zeit, die im ausgeschalteten Zustand im Zyklus verbracht wurde (nur TPI),
+8. die Zeit, die im eingeschalteten Zustand im Zyklus verbracht wurde (nur TPI),
+9. der Lastabwurf,
+10. die Prozentuale Leistung im Zyklus (nur TPI)
+11. der Anwesenheitsstatus (wenn die Anwesenheitsverwaltung konfiguriert ist),
+12. der Sicherheitsstatus,
+13. der Fensteröffnungsstatus (wenn die Öffnungsverwaltung konfiguriert ist),
+14. der Bewegungsstatus (wenn die Bewegungsverwaltung konfiguriert ist),
+15. der Öffnungsprozentsatz des Ventils (für den Typ `over_valve`).
 
 Die Verfügbarkeit dieser Entities hängt davon ab, ob die zugehörige Funktion vorhanden ist.
 
@@ -545,7 +544,6 @@ Die benutzerdefinierten Attribute sind folgende:
 | ``current_auto_fan_mode``                       | Der aktuelle Auto-Lüfter-Modus. Kann `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo` sein.                                                                                                  |
 | ``auto_activated_fan_mode``                     | Der aktivierte Auto-Lüfter-Modus Kann `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo` sein.                                                                                                 |
 | ``auto_deactivated_fan_mode``                   | Der deaktivierte Auto-Lüfter-Modus. Kann `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo` sein.                                                                                              |
-| ``follow_underlying_temp_change``               | `true`, wenn VTherm Änderungen berücksichtigen soll, die direkt am zugeordneten Gerät vorgenommen werden.                                                                                                                         |
 | ``auto_regulation_use_device_temp``             | `true`, wenn VTherm die zugeordnete Temperatur verwenden soll (sollte normalerweise nicht verwendet werden)                                                                                                                       |
 | **UNTERABSCHNITT `regulation`**                 | ------ nur mit  `is_regulated`                                                                                                                                                                                                    |
 | ``regulated_target_temperature``                | Durch Selbstregelung berechnete Zieltemperatur                                                                                                                                                                                    |

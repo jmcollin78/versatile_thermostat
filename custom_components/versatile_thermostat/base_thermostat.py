@@ -1889,7 +1889,6 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         self,
         force=False,
         _command_cause: str | None = None,
-        _preserve_underlying_temperature_candidates: bool = False,
         *,
         _control_heating: bool = True,
     ):
@@ -1897,11 +1896,6 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         if not self.is_ready:
             _LOGGER.debug("%s - update_states is called but the entity is not initialized yet. Skip the update", self)
             return False
-
-        if _command_cause != COMMAND_CAUSE_UNDERLYING_TRACKING and not _preserve_underlying_temperature_candidates and self._state_manager.requested_state.is_changed:
-            cancel_candidates = getattr(self, "_cancel_all_underlying_temperature_candidates", None)
-            if callable(cancel_candidates):
-                cancel_candidates()
 
         changed = False
         if self._state_manager.requested_state.is_changed:
