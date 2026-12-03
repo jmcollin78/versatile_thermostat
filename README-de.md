@@ -18,9 +18,45 @@ Sprachen: [English](README.md) | [Français](README-fr.md) | [Deutsch](README-de
 
 Diese benutzerdefinierte Komponente für Home Assistant ist ein Upgrade und eine komplette Neufassung der Komponente "Awesome thermostat" (siehe [Github](https://github.com/dadge/awesome_thermostat)) mit zusätzlichen Funktionen.
 
+# Screenshots
+
+Versatile Thermostat UI Card (Verfügbar auf [Github](https://github.com/jmcollin78/versatile-thermostat-ui-card)) :
+
+![Card1](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/1.png) ![Card2](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/7.png)
+
+# Was ist neu?
+![Neu](images/new-icon.png)
+
+## Release 11.0
+
+- **Auto TPI neu geschrieben** (siehe [Auto TPI](documentation/de/feature-autotpi.md)):
+  - Kint wird über Aufheizfenster gelernt, die nach der Anstiegsgeschwindigkeit bemessen sind, hin zu einer Zielgeschwindigkeit, die durch die **Aufheizzeit** des Heizkörpers festgelegt wird. Verrauschte Sensoren oder Schritte von 0,1 °C treiben Kint nicht mehr nach unten.
+  - Kext wird gelernt, sobald der Raum nahe am Sollwert stabil ist, als gewichteter Mittelwert. Das kontinuierliche Kext behält eine feste Glättung und wird sofort von der Regelung verwendet.
+  - Die Konfiguration behält nur die Aufheizzeit und das kontinuierliche Kext. Heizleistung, Bootstrap, Lernart, erweiterte Parameter, Aggressivität und Abkühlzeit entfallen.
+  - Früher gelernte Koeffizienten können falsch sein: eine Reparatur fordert eine neue Lernphase an. Die Aktion `auto_tpi_calibrate_capacity` entfällt.
+- **TPI-Schwellen**: Die obere und untere Schwelle wirken als Hysterese allein auf die Temperatur und hängen nicht mehr von der Temperatursteigung ab.
+- **Funktionen durch Plugins ersetzt**: vier Kernfunktionen werden durch Plugins ersetzt. Die Konfigurationsformulare weisen darauf hin und verweisen auf den Plugin-Katalog; die bestehende Konfiguration funktioniert weiter:
+  - Automatisches Starten/Stoppen, durch [vtherm_auto_start_stop](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_auto_start_stop),
+  - die Erkennung von Heizungsanomalien, durch [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_heating_failure_detection),
+  - Auto-Fan, durch [vtherm_auto_fan_extended](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_auto_fan_extended),
+  - das Folgen der Temperaturänderungen des zugrunde liegenden Geräts (`Follow underlying temp change`), durch [vtherm_follow_device_changes](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_follow_device_changes).
+- **Entfernung der ersetzten Funktionen Anfang 2027**: Diese Core-Funktionen verschwinden Anfang 2027. Es ist wichtig, sich darauf vorzubereiten und jetzt auf die Plugins umzusteigen.
+- **VTherm Dashboard erscheint**: [VTherm Dashboard](https://www.versatile-thermostat.org/de/plugins/#bontiv/vtherm_dashboard) fügt dem Seitenmenü von Home Assistant eine Seite für Versatile Thermostat hinzu. Sie vereint die Übersicht der gesamten Installation, eine Detailansicht jedes Thermostats und **deren gesamte Konfiguration an einer Stelle**, mit einer Vorschau der Wirkung der Einstellungen vor dem Speichern. Sie zentralisiert außerdem die Konfiguration aller Plugins des Ökosystems. Ihr Ziel ist, den aktuellen Konfigurationsablauf (ConfigFlow) abzulösen.
+
+## Release 10.6
+
+- **Erweiterte LLM/MCP-Diagnosewerkzeuge** (siehe [LLM/MCP-Integration](documentation/de/feature-llm-mcp.md)): Die dem Assistenten bereitgestellten Lesewerte umfassen die zentrale Konfiguration und je _VTherm_ dessen Vererbungsgruppen; die Diagnosen unterscheiden zentrale Einstellungen, effektive Werte, zentralen Modus und Kessel. Weitere Werkzeuge decken die Diagnose eines Thermostats und den Recorder-Verlauf im Nur-Lese-Modus ab.
+
+Der Verlauf der Releases ist [hier](documentation/de/releases.md) verfügbar
+
+# 🍻 Danke für die Biere 🍻
+[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)
+
+Ein großes Dankeschön an alle meine Biersponsoren für ihre Spenden und Ermutigungen. Das bedeutet mir sehr viel und motiviert mich, weiterzumachen! Wenn Sie durch diese Integration Geld gespart haben, geben Sie mir im Gegenzug ein Bier aus; ich würde mich sehr darüber freuen!
+
 # Native LLM/MCP-Integration
 
-VTherm nutzt die native LLM-Plattform von Home Assistant und stellt seine Werkzeuge über den offiziellen Home-Assistant-MCP-Server bereit. Assistenten können die für Assist freigegebenen VTherms auflisten, ihren Zustand lesen und strukturierte Diagnosen anhand der von VTherm gelieferten Meldungen und Gründe abrufen.
+VTher nutzt die native LLM-Plattform von Home Assistant und stellt seine Werkzeuge über den offiziellen Home-Assistant-MCP-Server bereit. Assistenten können die für Assist freigegebenen VTherms auflisten, ihren Zustand lesen und strukturierte Diagnosen anhand der von VTherm gelieferten Meldungen und Gründe abrufen.
 
 MCP-Lesezugriffe zeigen die zentrale Konfiguration und die Vererbung jedes VTherms; Diagnosen unterscheiden zentrale Einstellungen, effektive Werte, zentralen Modus und Heizkesselteilnahme gemäß den Leseberechtigungen.
 
@@ -35,75 +71,6 @@ Einrichtung, Schutzmechanismen und Beispiele stehen in der [LLM/MCP-Dokumentatio
 Für Hilfe bei der Diagnose oder Erklärung einer Situation sowie bei der Suche in der Dokumentation können Sie den [VTherm Assistant](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_assistant) ausprobieren.
 
 Recorder-Verlauf mit Lesezugriff für CSV-Exporte und Diagramme durch den LLM-Client.
-
-# Screenshots
-
-Versatile Thermostat UI Card (Verfügbar auf [Github](https://github.com/jmcollin78/versatile-thermostat-ui-card)) :
-
-![Card1](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/1.png) ![Card2](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/7.png)
-
-# Was ist neu?
-![Neu](images/new-icon.png)
-
-## Release 10.6.1
-
-Seit Version 10.5.1 bietet dieses Release folgende Neuerungen:
-
-- **Inhibition durch Plugins**: Kompatible Plugins können einen _VTherm_ vorübergehend aus der Regelung nehmen. Währenddessen werden Befehle an die zugrunde liegenden Geräte ausgesetzt; nach der Wiederaufnahme wendet das Thermostat seinen aktuellen Zustand erneut an.
-- **Automatische Rückkehr nach einer manuellen Änderung**: Es kann eine Dauer konfiguriert werden, nach der das vor einer manuellen Temperaturänderung aktive Preset wiederhergestellt wird. War bereits ein zeitgesteuertes Preset aktiv, wird es bis zu seinem vorgesehenen Ende fortgesetzt.
-- **Templates für Zentralheizungsbefehle**: Ein Befehlswert kann mithilfe eines Home-Assistant-Templates berechnet werden. Das Template wird bei jeder Aktivierung, Deaktivierung und jedem Keep-alive-Aufruf ausgewertet. Templates werden während der Konfiguration validiert.
-
-## Release 10.5.0
-
-Die Erkennung von Heizungsanomalien kann jetzt als externes Plugin
-`vtherm_heating_failure_detection` verwendet werden. Das Plugin bietet eine
-zentrale Konfiguration und Überschreibungen pro VTherm; seine Formulare füllen
-die vorhandenen Core-Einstellungen vor, um die Migration zu erleichtern.
-
-Während der Übergangsphase haben die Plugin-Einstellungen Vorrang. Werte, die
-im Plugin nicht definiert sind, verwenden weiterhin die Legacy-Konfiguration
-des Core. Deaktivieren Sie die Legacy-Funktion für einen VTherm, bevor Sie das
-Plugin aktivieren, um eine doppelte Konfiguration zu vermeiden.
-
-Der Binärsensor für Heizungsanomalien wird nun vom Plugin bereitgestellt. Wenn
-dies konfliktfrei möglich ist, bleibt seine bestehende `entity_id` erhalten,
-damit Dashboards und Automatisierungen weiterhin funktionieren. Laden Sie den
-Plugin-Eintrag nach dem Deaktivieren des Legacy-Sensors neu; bleibt dieser aktiv,
-kann Home Assistant eine neue `entity_id` erzeugen, die in bestehenden
-Verbrauchern verwendet werden muss.
-
-## Release 10.4.0
-VTherm kann jetzt `current_humidity` mit einem externen Luftfeuchtigkeitssensor für alle Thermostattypen bereitstellen. Der Sensor wird im Menü Luftfeuchtigkeit ausgewählt oder am Gerät des Raumtemperatursensors automatisch erkannt.
-
-`over_valve`-Thermostate verfügen jetzt über dieselben Ventilsteuerungsparameter wie `over_climate`-Thermostate mit direkter Ventilregelung: `opening_threshold_degree`, `min_opening_degrees`, `max_closing_degree` und `max_opening_degrees`. Weitere Informationen: [Ventilsteuerung](documentation/de/over-valve.md).
-
-`over_valve`-Thermostate unterstützen jetzt auch den Ruhemodus. Er zeigt VTherm als ausgeschaltet an und sendet eine rohe Öffnungsanforderung von 100 %, ohne die Zentralheizung anzufordern. Konfigurierte Grenzen der Ventilsteuerung können die physische Öffnung begrenzen. Weitere Informationen: [Ruhemodus](documentation/de/over-valve.md#ruhemodus). Für den Ruhemodus ist eine VTherm-kompatible Karte erforderlich, etwa die [Versatile Thermostat UI Card](https://github.com/jmcollin78/versatile-thermostat-ui-card), oder die Aktion `versatile_thermostat.set_hvac_mode_sleep`; die Standard-Climate-Karte von Home Assistant wird nicht unterstützt.
-
-## Release 10.3.0
-Leistungseinheiten können nun konfiguriert werden. In den Konfigurationsbildschirmen kann eine Einheit für Leistungsmessungen ausgewählt werden (standardmäßig W). Berechnete Energieeinheiten richten sich nach der konfigurierten Leistungseinheit. Bestehende Einträge werden anhand des historischen Geräteleistungswerts migriert: Werte über 100 werden als W behandelt, andere Werte als kW.
-
-⚠️ **Wichtige Änderung für Statistiken**
-Möglicherweise erscheint eine Reparaturbenachrichtigung wie: `Die Einheit von „Central configuration Total power active for boiler“ (sensor.total_power_active_for_boiler) wurde in „kW“ geändert`, oder eine ähnliche Meldung im Protokoll. Dies ist normal, da die Einheit zuvor nicht angegeben war. Wählen Sie die Reparaturaktion `Einheit der Langzeitstatistiken aktualisieren`, um die Statistiken zu korrigieren.
-
-## Release 10.2.0
-Die Funktion **Auto Fan** ist jetzt als externes Plugin verfügbar ([vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended)). Die ursprüngliche (_Legacy_) Auto-Fan-Version ist in _VTherm_ weiterhin verfügbar, muss jedoch in der Thermostatkonfiguration deaktiviert werden, um das Plugin verwenden zu können. Die vollständige Dokumentation ist im [GitHub-Repository des Plugins](https://github.com/jmcollin78/vtherm_auto_fan_extended) verfügbar.
-
-## Release 10.1
-Auswahl des Stopp-Modus für Auto-Start/Stopp. Eine neue `select`-Entität ermöglicht die Auswahl des Modus, der angewendet wird, wenn die Auto-Start/Stopp-Funktion eine Stoppbedingung erkennt: `Aus` (Standard), `Nur Lüfter` oder `Trocknen`. Die Modi `Nur Lüfter` und `Trocknen` werden nur angeboten, wenn das zugrunde liegende Gerät sie unterstützt. Weitere Informationen [hier](documentation/en/feature-auto-start-stop.md).
-
-Die Selbstregulierung ist nun deaktiviert, wenn sich ein _VTherm_ vom Typ `over_climate` nicht im Modus `Heizen` oder `Kühlen` befindet: Der ursprüngliche (nicht regulierte) Sollwert wird an das zugehörige Gerät gesendet. Weitere Informationen [hier](documentation/en/self-regulation.md).
-
-## Release 10.0
-Einführung des Plugin-Mechanismus. Dadurch können externe Integrationen als Plugins für _VTherm_ verwendet werden. Die Liste der verfügbaren Plugins ist auf der [Versatile Thermostat Web site](https://www.versatile-thermostat.org/de/plugins) verfügbar.
-
-
-
-Weitere Informationen [hier](documentation/de/feature-central-boiler.md).
-
-# 🍻 Danke für die Biere 🍻
-[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)
-
-Ein großes Dankeschön an alle meine Biersponsoren für ihre Spenden und Ermutigungen. Das bedeutet mir sehr viel und motiviert mich, weiterzumachen! Wenn Sie durch diese Integration Geld gespart haben, geben Sie mir im Gegenzug ein Bier aus; ich würde mich sehr darüber freuen!
 
 # Glossar
 

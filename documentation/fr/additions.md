@@ -3,8 +3,9 @@
 De nombreux compléments pour _VTherm_ (cartes pour les tableaux de bord, planificateurs, algorithmes, aides pour les équipements...) sont listés dans le [catalogue des plugins](https://www.versatile-thermostat.org/en/plugins/) du site, avec leur niveau de certification. Cette page en présente quelques exemples d'utilisation.
 
 - [Quelques compléments indispensables](#quelques-compléments-indispensables)
+  - [VTherm Dashboard (quasiment indispensable)](#vtherm-dashboard-quasiment-indispensable)
+  - [Holm Climate Card (recommandé)](#holm-climate-card-recommandé)
   - [Versatile Thermostat UI Card](#versatile-thermostat-ui-card)
-  - [Holm Climate Card](#holm-climate-card)
   - [Un planificateur graphique (recommandé)](#un-planificateur-graphique-recommandé)
   - [Courbes de régulattion avec Plotly](#courbes-de-régulattion-avec-plotly)
   - [Les notification avec l'AappDaemon NOTIFIER](#les-notification-avec-laappdaemon-notifier)
@@ -12,6 +13,25 @@ De nombreux compléments pour _VTherm_ (cartes pour les tableaux de bord, planif
   - [Température intérieure ressentie et effet "Froid humide" (merci à @nicola-spreafico)](#température-intérieure-ressentie-et-effet-froid-humide-merci-à-nicola-spreafico)
   - [Une intégration complémentaire pour anticiper les changements de consigne (merci à @RastaChaum)](#une-intégration-complémentaire-pour-anticiper-les-changements-de-consigne-merci-à-rastachaum)
 
+
+## VTherm Dashboard (quasiment indispensable)
+
+[VTherm Dashboard](https://www.versatile-thermostat.org/fr/plugins/#bontiv/vtherm_dashboard) ajoute une page Versatile Thermostat au menu latéral de Home Assistant. Elle réunit au même endroit ce qui est sinon dispersé entre les entités, leurs attributs et les écrans de configuration.
+
+Ses apports :
+
+- **Une vue d'ensemble du logement** : mode central, nombre de thermostats en chauffe, au repos, éteints ou indisponibles, alertes, chaudière centrale et puissance qui lui est demandée.
+- **Tous les thermostats d'un coup d'œil** : liste par étage, par pièce ou par nom. Chaque thermostat s'ouvre sur une vue détaillée : température et consigne, mode et action, alertes, part de chauffe et cycle, vanne, pré-réglage, sécurité, verrouillage, équipements sous-jacents, énergie...
+- **Toute la configuration, avec un aperçu de son effet** : chaque section de la configuration de _VTherm_ a sa propre page. Les modifications restent dans un brouillon jusqu'à l'enregistrement, et une section en configuration centrale affiche ses valeurs avec un lien pour les modifier. Un panneau montre ce que ferait _VTherm_ avec ces réglages (part de chauffe maintenant, ou un rejeu des dernières 24 heures ou des 7 derniers jours) avant d'enregistrer quoi que ce soit.
+- **La centralisation de la configuration de tous les plugins** : VTherm Dashboard permet de configurer au même endroit les thermostats et les plugins de l'écosystème _VTherm_, au lieu de passer par chaque écran de configuration séparé.
+
+VTherm Dashboard est **quasiment obligatoire** : l'idée est qu'il remplace à terme le parcours de configuration (ConfigFlow) actuel. La configuration se fait dans le tableau de bord, avec cet aperçu de l'effet des réglages, plutôt que dans les assistants successifs de Home Assistant.
+
+## Holm Climate Card (recommandé)
+
+La [Holm Climate Card](https://www.versatile-thermostat.org/en/plugins/#kaaribou/climate-card-holm) est une carte de tableau de bord compatible avec _VTherm_.
+
+L'[intégration SmartPI](https://www.versatile-thermostat.org/en/plugins/#kipk/vtherm_smartpi) est également répertoriée dans le catalogue des plugins.
 
 ## Versatile Thermostat UI Card
 Une carte spéciale pour le Versatile Thermostat a été développée (sur la base du Better Thermostat). Elle est dispo ici [Versatile Thermostat UI Card](https://github.com/jmcollin78/versatile-thermostat-ui-card) et propose une vision moderne de tous les status du VTherm :
@@ -21,12 +41,6 @@ Une carte spéciale pour le Versatile Thermostat a été développée (sur la ba
 D'autres cartes compatibles avec _VTherm_, comme Equinox, sont listées dans le [catalogue des plugins](https://www.versatile-thermostat.org/fr/plugins/?family=interface).
 
 Une carte compatible avec _VTherm_, comme celle-ci, est nécessaire pour utiliser le mode sommeil (dormant, `Zzz`) : la carte thermostat par défaut de Home Assistant liste `sleep` dans `hvac_modes` mais ne peut pas le sélectionner.
-
-## Holm Climate Card
-
-La [Holm Climate Card](https://www.versatile-thermostat.org/en/plugins/#kaaribou/climate-card-holm) est une carte de tableau de bord compatible avec _VTherm_.
-
-L'[intégration SmartPI](https://www.versatile-thermostat.org/en/plugins/#kipk/vtherm_smartpi) est également répertoriée dans le catalogue des plugins.
 
 ## Un planificateur graphique (recommandé)
 

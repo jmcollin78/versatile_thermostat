@@ -3,11 +3,31 @@
 Další doplňky pro _VTherm_ najdete v [katalogu pluginů](https://www.versatile-thermostat.org/en/plugins/).
 
 - [Některé důležité doplňky](#některé-důležité-doplňky)
+  - [VTherm Dashboard (téměř povinný)](#vtherm-dashboard-téměř-povinný)
+  - [Holm Climate Card (doporučeno)](#holm-climate-card-doporučeno)
   - [Karta Versatile Thermostat UI](#karta-versatile-thermostat-ui)
-  - [Holm Climate Card](#holm-climate-card)
   - [Grafický plánovač](#grafický-plánovač)
   - [Regulační křivky s Plotly pro doladění vašeho termostatu](#regulační-křivky-s-plotly-pro-doladění-vašeho-termostatu)
   - [Oznámení událostí s AppDaemon NOTIFIER](#oznámení-událostí-s-appdaemon-notifier)
+
+## VTherm Dashboard (téměř povinný)
+
+[VTherm Dashboard](https://www.versatile-thermostat.org/en/plugins/#bontiv/vtherm_dashboard) přidává do postranního menu Home Assistant stránku Versatile Thermostat. Soustřeďuje na jedno místo to, co je jinak rozptýleno mezi entitami, jejich atributy a obrazovkami konfigurace.
+
+Co přináší:
+
+- **Přehled celé domácnosti**: centrální režim, počet termostatů topících, v klidu, vypnutých nebo nedostupných, upozornění, centrální kotel a výkon, který je od něj požadován.
+- **Všechny termostaty na jednom místě**: seznam podle podlaží, podle místnosti nebo podle názvu. Každý termostat otevře detailní pohled: teplota a žádaná hodnota, režim a akce, upozornění, podíl topení a cyklus, ventil, předvolba, bezpečnost, zámek, podřízená zařízení, energie...
+- **Celá konfigurace s náhledem jejího účinku**: každá část konfigurace _VTherm_ má vlastní stránku. Změny zůstávají v konceptu, dokud je neuložíte, a část používající centrální konfiguraci zobrazuje její hodnoty s odkazem pro jejich změnu. Panel ukazuje, co by _VTherm_ s těmito nastaveními udělal (podíl topení nyní nebo přehrání posledních 24 hodin či 7 dnů), než se cokoli uloží.
+- **Centralizovaná konfigurace všech pluginů**: VTherm Dashboard umožňuje konfigurovat termostaty a pluginy ekosystému _VTherm_ na stejném místě, místo procházení každé samostatné obrazovky konfigurace.
+
+VTherm Dashboard je **téměř povinný**: záměrem je, aby nahradil současný konfigurační postup (ConfigFlow). Konfigurace probíhá v dashboardu, s tímto náhledem účinku nastavení, namísto postupných průvodců Home Assistant.
+
+## Holm Climate Card (doporučeno)
+
+[Holm Climate Card](https://www.versatile-thermostat.org/en/plugins/#kaaribou/climate-card-holm) je karta dashboardu kompatibilní s _VTherm_.
+
+Integrace [SmartPI](https://www.versatile-thermostat.org/en/plugins/#kipk/vtherm_smartpi) je také uvedena v katalogu pluginů.
 
 ## Karta Versatile Thermostat UI
 Vyhrazená karta pro Versatile Thermostat byla vyvinuta (založená na Better Thermostat). Je k dispozici zde: [Versatile Thermostat UI Card](https://github.com/jmcollin78/versatile-thermostat-ui-card) a nabízí moderní pohled na všechny stavy VTherm:
@@ -15,12 +35,6 @@ Vyhrazená karta pro Versatile Thermostat byla vyvinuta (založená na Better Th
 ![image](https://github.com/jmcollin78/versatile-thermostat-ui-card/blob/master/assets/1.png?raw=true)
 
 Karta kompatibilní s _VTherm_, jako je tato, je nutná pro použití režimu spánku (`Zzz`): výchozí karta termostatu (climate) Home Assistant `sleep` sice v `hvac_modes` uvádí, ale nelze jej vybrat.
-
-## Holm Climate Card
-
-[Holm Climate Card](https://www.versatile-thermostat.org/en/plugins/#kaaribou/climate-card-holm) je karta dashboardu kompatibilní s _VTherm_.
-
-Integrace [SmartPI](https://www.versatile-thermostat.org/en/plugins/#kipk/vtherm_smartpi) je také uvedena v katalogu pluginů.
 
 ## Grafický plánovač
 
@@ -169,7 +183,7 @@ action:
                 trigger.event.data.type }} Délestage
               message: >-
                 Le radiateur {{ trigger.event.data.name }} est passé en {{
-                trigger.event.data.type }} délestage car la puissance max est
+                trigger.event.data.type }} délestage car la puissance max je
                 dépassée.\n{{ trigger.event.data }}
               callback:
                 - title: Stopper chauffage

@@ -31,56 +31,27 @@ Versatile Thermostat UI Card (K dispozici na [Github](https://github.com/jmcolli
 # Co je nového?
 ![Nové](images/new-icon.png)
 
-## Verze 10.6.1
+## Verze 11.0
 
-Oproti verzi 10.5.1 přináší toto vydání následující novinky:
+- **Auto TPI přepsáno** (viz [Auto TPI](documentation/cs/feature-autotpi.md)):
+  - Kint se učí na oknech nárůstu teploty dimenzovaných podle rychlosti nárůstu, směrem k cílové rychlosti dané **dobou ohřevu** topného tělesa. Zašuměné senzory nebo krok 0,1 °C již nestlačují Kint dolů.
+  - Kext se učí až po stabilizaci místnosti poblíž žádané hodnoty, jako vážený průměr. Kontinuální Kext si zachovává pevné vyhlazení a regulace jej používá okamžitě.
+  - Konfigurace si ponechává pouze dobu ohřevu a kontinuální Kext. Topný výkon, bootstrap, typ učení, pokročilé parametry, agresivita a doba chladnutí se odstraňují.
+  - Dříve naučené koeficienty mohou být chybné: oprava vyzve ke spuštění nového učebního běhu. Akce `auto_tpi_calibrate_capacity` se odstraňuje.
+- **Prahové hodnoty TPI**: horní a dolní práh fungují jako hystereze pouze na teplotu a již nezávisí na sklonu teploty.
+- **Funkce nahrazené pluginy**: čtyři funkce jádra jsou nahrazeny pluginy. Konfigurační formuláře na to upozorňují a odkazují na katalog pluginů; stávající konfigurace funguje dál:
+  - automatické spouštění/zastavení, pluginem [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop),
+  - detekce poruchy vytápění, pluginem [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection),
+  - auto-fan, pluginem [vtherm_auto_fan_extended](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_fan_extended),
+  - sledování změn teploty podřízeného zařízení (`Follow underlying temp change`), pluginem [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes).
+- **Odstranění nahrazených funkcí začátkem roku 2027**: tyto funkce jádra zmizí začátkem roku 2027. Je důležité se na to připravit a přejít na pluginy už nyní.
+- **Přichází VTherm Dashboard**: [VTherm Dashboard](https://www.versatile-thermostat.org/en/plugins/#bontiv/vtherm_dashboard) přidává do postranního menu Home Assistant stránku Versatile Thermostat. Sdružuje přehled celé domácnosti, detailní pohled na každý termostat a **celou jejich konfiguraci na jednom místě**, s náhledem účinku nastavení před uložením. Centralizuje také konfiguraci všech pluginů ekosystému. Jeho cílem je postupně nahradit současný konfigurační postup (ConfigFlow).
 
-- **Inhibice pomocí pluginů**: kompatibilní pluginy mohou dočasně vyřadit _VTherm_ z řízení. Během této doby jsou příkazy podřízeným zařízením pozastaveny; po obnovení řízení termostat znovu použije svůj aktuální stav.
-- **Automatický návrat po ruční změně**: lze nastavit dobu, po které se obnoví preset aktivní před ruční změnou teploty. Pokud byl aktivní časově omezený preset, po ruční změně pokračuje až do svého původně nastaveného konce.
-- **Šablony pro příkazy centrálního kotle**: hodnotu příkazu lze vypočítat pomocí šablony Home Assistantu, která se vyhodnotí při každé aktivaci, deaktivaci nebo opakovaném povelu pro udržení chodu. Šablony se ověřují při konfiguraci.
+## Verze 10.6
 
-## Verze 10.5.0
+- **Rozšířené diagnostické nástroje LLM/MCP**: čtení nabízená asistentovi zahrnují centrální konfiguraci a u každého _VTherm_ jeho skupiny dědičnosti; diagnostika rozlišuje centrální nastavení, efektivní hodnoty, centrální režim a kotel. Další nástroje pokrývají diagnostiku termostatu a historii Recorderu pouze pro čtení.
 
-Detekci poruchy vytápění lze nyní používat jako externí plugin
-`vtherm_heating_failure_detection`. Plugin nabízí centrální konfiguraci a
-vlastní nastavení pro jednotlivé VThermy; jeho formuláře předvyplní stávající
-nastavení core pro snazší migraci.
-
-Během přechodného období mají nastavení pluginu přednost. Hodnoty, které nejsou
-v pluginu definované, nadále používají legacy konfiguraci core. Před aktivací
-pluginu vypněte legacy funkci pro daný VTherm, abyste předešli dvojí konfiguraci.
-
-Binární senzor poruchy vytápění nyní poskytuje plugin. Pokud to lze provést bez
-konfliktu, jeho stávající `entity_id` zůstane zachováno, aby dashboardy a
-automatizace fungovaly dál. Po vypnutí legacy senzoru znovu načtěte položku
-pluginu; pokud senzor zůstane aktivní, Home Assistant může vytvořit nové
-`entity_id`, které je nutné použít ve stávajících spotřebitelích.
-
-## Verze 10.4.0
-VTherm nyní může poskytovat `current_humidity` z externího senzoru vlhkosti pro všechny typy termostatů. Senzor lze vybrat v nabídce Vlhkost nebo jej automaticky najít na zařízení pokojového teploměru.
-
-Termostaty `over_valve` mají nyní stejné parametry řízení ventilu jako termostaty `over_climate` s regulací přímým řízením ventilu: `opening_threshold_degree`, `min_opening_degrees`, `max_closing_degree` a `max_opening_degrees`. Více informací: [řízení ventilu](documentation/cs/over-valve.md).
-
-Termostaty `over_valve` nyní podporují také režim spánku. Tento režim zobrazí VTherm jako vypnutý a odešle hrubý požadavek na otevření 100 %, aniž by vyžadoval vytápění z centrálního kotle. Nastavené limity řízení ventilu mohou omezit fyzické otevření. Více informací: [režim spánku](documentation/cs/over-valve.md#režim-spánku). Použití režimu spánku vyžaduje kartu kompatibilní s VTherm, například [Versatile Thermostat UI Card](https://github.com/jmcollin78/versatile-thermostat-ui-card), nebo akci `versatile_thermostat.set_hvac_mode_sleep`; výchozí karta climate Home Assistant není podporována.
-
-## Verze 10.3.0
-Nyní lze konfigurovat jednotky výkonu. Konfigurační obrazovky umožňují vybrat jednotku pro měření výkonu (výchozí je W). Jednotky vypočtené energie odpovídají nakonfigurované jednotce výkonu. Stávající položky jsou migrovány podle historické hodnoty výkonu zařízení: hodnoty vyšší než 100 se považují za W, ostatní za kW.
-
-⚠️ **Důležitá změna pro statistiky**
-Může se zobrazit oznámení o opravě, například: `Jednotka „Central configuration Total power active for boiler“ (sensor.total_power_active_for_boiler) byla změněna na „kW“`, nebo podobná zpráva v protokolu. Je to očekávané, protože jednotka dříve nebyla uvedena. Pro opravu statistik vyberte akci opravy `Aktualizovat jednotku dlouhodobých statistik`.
-
-## Verze 10.2.0
-Funkce **Auto Fan** je nyní dostupná jako externí plugin ([vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended)). Původní (_legacy_) verze auto-fan je ve _VTherm_ stále dostupná, ale pro použití pluginu musí být v konfiguraci termostatu vypnuta. Kompletní dokumentace je k dispozici v [GitHub repozitáři pluginu](https://github.com/jmcollin78/vtherm_auto_fan_extended).
-
-## Verze 10.1
-Výběr režimu zastavení pro automatické spuštění/zastavení. Nová entita `select` umožňuje zvolit režim použitý, když funkce automatického spuštění/zastavení zjistí podmínku zastavení: `Vypnuto` (výchozí), `Pouze ventilátor` nebo `Vysoušení`. Režimy `Pouze ventilátor` a `Vysoušení` jsou nabízeny pouze tehdy, pokud je podřízené zařízení podporuje. Více informací [zde](documentation/cs/feature-auto-start-stop.md).
-
-Samo-regulace je nyní vypnuta, když _VTherm_ typu `over_climate` není v režimu `Topení` nebo `Chlazení`: podkladovému zařízení je odeslán původní (neregulovaný) setpoint. Více informací [zde](documentation/cs/self-regulation.md).
-
-## Verze 10.0
-Zavedení mechanismu pluginů. Umožňuje používat externí integrace jako pluginy pro _VTherm_. Seznam dostupných pluginů je na [webu Versatile Thermostat](https://www.versatile-thermostat.org/cs/plugins).
-
-
+Historie vydání je k dispozici [zde](documentation/cs/releases.md)
 
 # 🍻 Děkuji za piva 🍻
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)

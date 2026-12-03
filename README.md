@@ -18,6 +18,42 @@ languages : [English](README.md) | [Français](README-fr.md) | [Deutsch](README-
 
 This custom component for Home Assistant is an upgrade and a complete rewrite of the "Awesome thermostat" component (see [Github](https://github.com/dadge/awesome_thermostat)) with added features.
 
+# Screenshots
+
+Versatile Thermostat UI Card (Available on [Github](https://github.com/jmcollin78/versatile-thermostat-ui-card)) :
+
+![Card1](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/1.png) ![Card2](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/7.png)
+
+# What's New?
+![New](images/new-icon.png)
+
+## Release 11.0
+
+- **Auto TPI rewritten** (see [Auto TPI](documentation/en/feature-autotpi.md)):
+  - Kint is learned over temperature-rise windows sized from the rise speed, towards a target speed set by the emitter's **heating time**. Noisy sensors or 0.1 °C steps no longer drive Kint downwards.
+  - Kext is learned once the room is stable near the setpoint, as a weighted average. The continuous Kext keeps a fixed smoothing and is used immediately by the regulation.
+  - The configuration keeps only the heating time and the continuous Kext. Heating capacity, bootstrap, learning type, advanced parameters, aggressiveness and cooling time are removed.
+  - Coefficients learned before may be wrong: a repair asks you to start a new learning session. The `auto_tpi_calibrate_capacity` action is removed.
+- **TPI thresholds**: the high and low thresholds act as a hysteresis on temperature only and no longer depend on the temperature slope.
+- **Features replaced by plugins**: four core features are replaced by plugins. The configuration forms say so and point to the plugins catalog; the existing configuration keeps working:
+  - auto-start/stop, by [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop),
+  - heating failure detection, by [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection),
+  - auto-fan, by [vtherm_auto_fan_extended](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_fan_extended),
+  - following the underlying temperature changes (`Follow underlying temp change`), by [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes).
+- **Replaced features removed in early 2027**: these core features will disappear in early 2027. It matters to prepare for it by switching to the plugins now.
+- **VTherm Dashboard arrives**: [VTherm Dashboard](https://www.versatile-thermostat.org/en/plugins/#bontiv/vtherm_dashboard) adds a Versatile Thermostat page to the Home Assistant sidebar. It brings the whole-home overview, a detailed view of every thermostat and **all their configuration in one place**, with a preview of the effect of the settings before saving. It also centralises the configuration of every ecosystem plugin. Its goal is to eventually replace the current configuration flow (ConfigFlow).
+
+## Release 10.6
+
+- **Enriched LLM/MCP diagnostic tools** (see [LLM/MCP integration](documentation/en/feature-llm-mcp.md)): the readings exposed to the assistant include the central configuration and, for each _VTherm_, its inheritance groups; diagnostics distinguish central settings, effective values, central mode and boiler. Additional tools cover the diagnosis of a thermostat and the Recorder history in read-only mode.
+
+The release history is available [here](documentation/en/releases.md)
+
+# 🍻 Thanks for the beers 🍻
+[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)
+
+A big thank you to all my beer sponsors for their donations and encouragements. It means a lot to me and motivates me to keep going! If this integration has saved you money, buy me a beer in return; I would greatly appreciate it!
+
 # Native LLM/MCP integration
 
 VTherm integrates with Home Assistant's native LLM platform and exposes its tools through the official Home Assistant MCP Server. Assistants can list VTherms exposed to Assist, read their state and obtain structured diagnostics based on VTherm's own messages and reasons.
@@ -35,72 +71,6 @@ See the [LLM/MCP documentation](documentation/en/feature-llm-mcp.md) for setup, 
 For help diagnosing or explaining a situation, or searching the documentation, try the [VTherm Assistant](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_assistant).
 
 Read-only Recorder history for CSV exports and charts created by the LLM client.
-
-# Screenshots
-
-Versatile Thermostat UI Card (Available on [Github](https://github.com/jmcollin78/versatile-thermostat-ui-card)) :
-
-![Card1](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/1.png) ![Card2](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/7.png)
-
-# What's New?
-![New](images/new-icon.png)
-
-## Release 10.6.1
-
-Since version 10.5.1, this release introduces the following features:
-
-- **Plugin inhibition**: compatible plugins can temporarily withdraw a _VTherm_ from control. Commands to underlying devices are suspended during this period; when control resumes, the thermostat reapplies its current state.
-- **Automatic return after a manual override**: configure a duration to restore the preset that was active before a manual temperature change. If a timed preset was already running, it resumes until its scheduled end.
-- **Templates for central boiler commands**: a command value can be calculated using a Home Assistant template, evaluated each time the boiler is activated, deactivated, or kept alive. Templates are validated during configuration.
-
-## Release 10.5.0
-
-Heating failure detection can now be used as the external
-`vtherm_heating_failure_detection` plugin. The plugin provides central settings
-and per-VTherm overrides; its forms pre-fill the existing core settings to make
-migration easier.
-
-During the transition period, plugin settings take precedence, while values not
-defined by the plugin continue to use the legacy core configuration. Disable the
-legacy feature for a VTherm before enabling the plugin to avoid duplicate
-configuration.
-
-The heating-failure binary sensor is now provided by the plugin. When this can
-be done without a conflict, its existing `entity_id` is retained so dashboards
-and automations keep working. Reload the plugin entry after disabling the legacy
-sensor; if it remains active, Home Assistant may create a new `entity_id` that
-must be used by existing consumers.
-
-## Release 10.4.0
-VTherm can now expose `current_humidity` from an external humidity sensor for all thermostat types. The sensor can be selected in the Humidity menu or automatically detected on the room-temperature sensor device.
-
-`over_valve` thermostats now have the same valve control parameters as `over_climate` thermostats with direct valve control regulation: `opening_threshold_degree`, `min_opening_degrees`, `max_closing_degree`, and `max_opening_degrees`. More information: [valve control](documentation/en/over-valve.md).
-
-`over_valve` thermostats now also support Sleep mode. Sleep displays VTherm as off and sends a raw 100% opening request without requesting central boiler heating. Configured valve-control limits can cap the physical opening. More information: [Sleep mode](documentation/en/over-valve.md#sleep-mode). Using sleep mode requires a VTherm-compatible card, such as the [Versatile Thermostat UI Card](https://github.com/jmcollin78/versatile-thermostat-ui-card), or the `versatile_thermostat.set_hvac_mode_sleep` action; the default Home Assistant climate card is not supported.
-
-## Release 10.3.0
-Power units can now be configured. Configuration screens let you select a unit for power measurements (W by default). Calculated energy units match the configured power unit. Existing entries are migrated using the historical device power value: values above 100 are treated as W; other values as kW.
-
-⚠️ **Important change for statistics**
-You may see a repair notification such as: `The unit of “Central configuration Total power active for boiler” (sensor.total_power_active_for_boiler) was changed to “kW”`, or a similar log message. This is expected because the unit was previously not specified. Select the repair action `Update the unit of long-term statistics` to correct the statistics.
-
-## Release 10.2.0
-The **Auto Fan** feature is now available as an external plugin ([vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended)). The original (_legacy_) auto-fan version is still available in _VTherm_, but it must be disabled in the thermostat configuration in order to use the plugin. The full documentation is available on the [plugin's GitHub repository](https://github.com/jmcollin78/vtherm_auto_fan_extended).
-
-## Release 10.1
-Auto-start/stop stop mode selection. A new `select` entity lets you choose the mode applied when the auto-start/stop feature detects a stop condition: `Off` (default), `Fan only` or `Dry`. The `Fan only` and `Dry` modes are only proposed when the underlying appliance supports them. More information [here](documentation/en/feature-auto-start-stop.md).
-
-Self-regulation is now disabled when an `over_climate` _VTherm_ is not in `Heat` or `Cool` mode: the original (non-regulated) setpoint is sent to the underlying device. More information [here](documentation/en/self-regulation.md).
-
-## Release 10.0
-Introduction of the plugin mechanism. This allows the use of external integrations as plugins for _VTherm_. The list of available plugins is available on the [Versatile Thermostat Web site](https://www.versatile-thermostat.org/en/plugins).
-
-
-
-# 🍻 Thanks for the beers 🍻
-[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)
-
-A big thank you to all my beer sponsors for their donations and encouragements. It means a lot to me and motivates me to keep going! If this integration has saved you money, buy me a beer in return; I would greatly appreciate it!
 
 # Glossary
 

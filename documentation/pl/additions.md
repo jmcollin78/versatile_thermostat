@@ -3,13 +3,33 @@
 Dodatki do _VTherm_ znajdziesz w [katalogu wtyczek](https://www.versatile-thermostat.org/en/plugins/).
 
 - [Parę istotnych dodatków](#parę-istotnych-dodatków)
+  - [VTherm Dashboard (praktycznie obowiązkowy)](#vtherm-dashboard-praktycznie-obowiązkowy)
+  - [Holm Climate Card (zalecana)](#holm-climate-card-zalecana)
   - [Karta _*Versatile Thermostat UI Card*_](#karta-versatile-thermostat-ui-card)
-  - [Holm Climate Card](#holm-climate-card)
   - [Graficzny harmonogram](#graficzny-harmonogram)
   - [Krzywe regulacji na wykresie _*Plotly*_ do precyzyjnego dostrajania termostatu](#krzywe-regulacji-na-wykresie-plotly-do-precyzyjnego-dostrajania-termostatu)
   - [Powiadamianie o zdarzeniach za pomocą _*AppDaemon NOTIFIER*_](#powiadamianie-o-zdarzeniach-za-pomocą-appdaemon-notifier)
   - [Odczuwalna temperatura w pomieszczeniu i efekt „wilgotnego zimna”](#odczuwalna-temperatura-w-pomieszczeniu-i-efekt-wilgotnego-zimna)
   - [Integracja uzupełniająca IHP, przewidująca zmiany ustawień parametrów](#integracja-uzupełniająca-ihp-przewidująca-zmiany-ustawień-parametrów)
+
+## VTherm Dashboard (praktycznie obowiązkowy)
+
+[VTherm Dashboard](https://www.versatile-thermostat.org/en/plugins/#bontiv/vtherm_dashboard) dodaje do menu bocznego Home Assistant stronę Versatile Thermostat. Zbiera w jednym miejscu to, co inaczej jest rozproszone między encjami, ich atrybutami i ekranami konfiguracji.
+
+Co wnosi:
+
+- **Przegląd całego domu**: tryb centralny, liczba termostatów grzejących, w spoczynku, wyłączonych lub niedostępnych, alerty, kocioł centralny i moc, jaka jest od niego wymagana.
+- **Wszystkie termostaty na jednym widoku**: lista według piętra, według pomieszczenia lub według nazwy. Każdy termostat otwiera szczegółowy widok: temperatura i wartość zadana, tryb i akcja, alerty, udział grzania i cykl, zawór, preset, bezpieczeństwo, blokada, urządzenia podrzędne, energia...
+- **Cała konfiguracja z podglądem jej efektu**: każda sekcja konfiguracji _VTherm_ ma własną stronę. Zmiany pozostają w wersji roboczej, dopóki ich nie zapiszesz, a sekcja korzystająca z konfiguracji centralnej pokazuje jej wartości z linkiem do ich zmiany. Panel pokazuje, co _VTherm_ zrobiłby z tymi ustawieniami (udział grzania teraz lub odtworzenie ostatnich 24 godzin albo 7 dni), zanim cokolwiek zostanie zapisane.
+- **Scentralizowana konfiguracja wszystkich wtyczek**: VTherm Dashboard pozwala konfigurować termostaty i wtyczki ekosystemu _VTherm_ w tym samym miejscu, zamiast przechodzić przez każdy osobny ekran konfiguracji.
+
+VTherm Dashboard jest **praktycznie obowiązkowy**: założeniem jest, że zastąpi obecny przebieg konfiguracji (ConfigFlow). Konfiguracja odbywa się w pulpicie, z tym podglądem efektu ustawień, zamiast przez kolejne kreatory Home Assistant.
+
+## Holm Climate Card (zalecana)
+
+[Holm Climate Card](https://www.versatile-thermostat.org/en/plugins/#kaaribou/climate-card-holm) to karta pulpitu kompatybilna z _VTherm_.
+
+Integracja [SmartPI](https://www.versatile-thermostat.org/en/plugins/#kipk/vtherm_smartpi) jest również dostępna w katalogu wtyczek.
 
 ## Karta _*Versatile Thermostat UI Card*_
 Opracowano dedykowaną kartę dla termostatu _*VTherm*_ (bazującą na *Better Thermostat*). Jest ona dostępna tutaj: [karta Versatile Thermostat UI Card](https://github.com/jmcollin78/versatile-thermostat-ui-card) i oferuje nowoczesny widok wszystkich statusów termostatu _*VTherm*_:
@@ -17,12 +37,6 @@ Opracowano dedykowaną kartę dla termostatu _*VTherm*_ (bazującą na *Better T
 ![image](https://github.com/jmcollin78/versatile-thermostat-ui-card/blob/master/assets/1.png?raw=true)
 
 Karta kompatybilna z _VTherm_, taka jak ta, jest wymagana do korzystania z trybu uśpienia (`Zzz`): domyślna karta termostatu (climate) Home Assistant wyświetla `sleep` w `hvac_modes`, ale nie pozwala go wybrać.
-
-## Holm Climate Card
-
-[Holm Climate Card](https://www.versatile-thermostat.org/en/plugins/#kaaribou/climate-card-holm) to karta pulpitu kompatybilna z _VTherm_.
-
-Integracja [SmartPI](https://www.versatile-thermostat.org/en/plugins/#kipk/vtherm_smartpi) jest również dostępna w katalogu wtyczek.
 
 ## Graficzny harmonogram
 

@@ -20,11 +20,48 @@ Ce fichier README est disponible en
 
 L'ensemble de la documentation est disponible sur le [Versatile Thermostat Web site](https://www.versatile-thermostat.org/).
 
+# Captures d'écran
+
+Le composant Versatile Thermostat UI Card (Disponible sur [Github](https://github.com/jmcollin78/versatile-thermostat-ui-card)) :
+
+![Card1](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/1.png) ![Card2](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/7.png)
+
+# Quoi de neuf ?
+
+![Nouveau](images/new-icon.png)
+
+## Release 11.0
+
+- **Auto TPI réécrit** (voir [Auto TPI](documentation/fr/feature-autotpi.md)) :
+  - Kint est appris sur des fenêtres de montée en température dimensionnées d'après la vitesse de montée, vers une vitesse cible fixée par le **temps de chauffe** de l'émetteur. Les capteurs bruités ou au pas de 0,1 °C ne font plus dériver Kint vers le bas.
+  - Kext est appris une fois la pièce stabilisée près de la consigne, par moyenne pondérée. Le Kext continu garde un lissage fixe et est utilisé immédiatement par la régulation.
+  - La configuration ne garde que le temps de chauffe et le Kext continu. La capacité de chauffe, le bootstrap, le type d'apprentissage, les paramètres avancés, l'agressivité et le temps de refroidissement sont supprimés.
+  - Les coefficients appris auparavant peuvent être faux : une réparation invite à lancer une nouvelle session d'apprentissage. L'action `auto_tpi_calibrate_capacity` est supprimée.
+- **Seuils TPI** : les seuils haut et bas fonctionnent comme une hystérésis sur la seule température et ne dépendent plus de la pente de température.
+- **Fonctionnalités remplacées par des plugins** : quatre fonctionnalités du cœur sont remplacées par des plugins. Les formulaires de configuration l'indiquent et renvoient vers le catalogue des plugins ; la configuration existante continue de fonctionner :
+  - le démarrage/extinction automatique par [vtherm_auto_start_stop](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_auto_start_stop),
+  - la détection d'anomalie de chauffe par [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_heating_failure_detection),
+  - l'auto-fan par [vtherm_auto_fan_extended](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_auto_fan_extended),
+  - le suivi des changements du sous-jacent (`Follow underlying temp change`) par [vtherm_follow_device_changes](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_follow_device_changes).
+- **Suppression des fonctionnalités remplacées début 2027** : ces fonctionnalités du cœur disparaîtront début 2027. Il est important de s'y préparer en passant aux plugins dès maintenant.
+- **Arrivée de VTherm Dashboard** : [VTherm Dashboard](https://www.versatile-thermostat.org/fr/plugins/#bontiv/vtherm_dashboard) ajoute une page Versatile Thermostat au menu latéral de Home Assistant. Il réunit la vue d'ensemble de l'installation, une vue détaillée de chaque thermostat et **toute leur configuration au même endroit**, avec un aperçu de l'effet des réglages avant de les enregistrer. Il centralise aussi la configuration de tous les plugins de l'écosystème. Son objectif est de remplacer à terme le parcours de configuration (ConfigFlow) actuel.
+
+## Release 10.6
+
+- **Outils de diagnostic LLM/MCP enrichis** (voir [Intégration LLM/MCP](documentation/fr/feature-llm-mcp.md)) : les lectures exposées à l'assistant incluent la configuration centrale et, pour chaque _VTherm_, ses groupes d'héritage ; les diagnostics distinguent réglages centraux, valeurs effectives, mode central et chaudière. Des outils supplémentaires couvrent le diagnostic d'un thermostat et l'historique Recorder en lecture seule.
+
+L'historique des releases est accessible [ici](documentation/fr/releases.md)
+
+# 🍻 Merci pour les bières 🍻
+[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)
+
+Un grand merci à tous mes fournisseurs de bières pour leurs dons et leurs encouragments. Ca me fait très plaisir et ça m'encourage à continuer ! Si cette intégration vous a fait économiser, payez moi une p'tite bière en retour, j'en vous en serais très reconnaissant !
+
 # Intégration native LLM/MCP
 
-VTherm utilise la plateforme LLM native de Home Assistant et expose ses outils via le serveur MCP officiel Home Assistant. Les assistants peuvent lister les VTherm exposés à Assist, lire leur état et obtenir un diagnostic structuré fondé sur les messages et raisons fournis par VTherm.
+VTher utilise la plateforme LLM native de Home Assistant et expose ses outils via le serveur MCP officiel Home Assistant. Les assistants peuvent lister les VTher exposés à Assist, lire leur état et obtenir un diagnostic structuré fondé sur les messages et raisons fournis par VTher.
 
-Les lectures MCP incluent la présence de la configuration centrale et l'héritage de chaque VTherm ; les diagnostics distinguent réglages centraux, valeurs effectives, mode central et chaudière, selon les permissions de lecture.
+Les lectures MCP incluent la présence de la configuration centrale et l'héritage de chaque VTher ; les diagnostics distinguent réglages centraux, valeurs effectives, mode central et chaudière, selon les permissions de lecture.
 
 Sur demande explicite, trois outils permettent de modifier la consigne, le preset ou le mode HVAC via les services standards `climate.*`, avec vérification des permissions utilisateur et des valeurs. Les demandes de diagnostic restent en lecture seule ; l'option **Read only** du serveur MCP masque les outils d'action.
 
@@ -37,73 +74,6 @@ Consultez la [documentation LLM/MCP](documentation/fr/feature-llm-mcp.md) pour l
 Pour vous aider à diagnostiquer ou expliquer une situation, ou à rechercher dans la documentation, essayez le [VTherm Assistant](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_assistant).
 
 Historique Recorder en lecture seule pour exports CSV et graphiques réalisés par le client LLM.
-
-# Captures d'écran
-
-Le composant Versatile Thermostat UI Card (Disponible sur [Github](https://github.com/jmcollin78/versatile-thermostat-ui-card)) :
-
-![Card1](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/1.png) ![Card2](https://github.com/jmcollin78/versatile-thermostat-ui-card/raw/master/assets/7.png)
-
-# Quoi de neuf ?
-
-![Nouveau](images/new-icon.png)
-
-## Release 10.6.1
-
-Depuis la version 10.5.1, cette release apporte les évolutions suivantes :
-
-- **Plugin d'inhibition** : les plugins compatibles peuvent mettre temporairement un _VTherm_ en retrait. Pendant cette période, les commandes vers les équipements sous-jacents sont suspendues ; à la reprise, le thermostat réapplique son état courant.
-- **Retour automatique après une dérogation manuelle** : une durée peut être configurée pour restaurer le preset actif avant un changement manuel de température. Si un preset temporisé était en cours, il reprend ensuite jusqu'à son échéance.
-- **Templates pour la chaudière centrale** : la valeur d'une commande peut être calculée avec un template Home Assistant, évalué à chaque activation, désactivation ou maintien actif. Les templates sont validés lors de la configuration.
-
-## Release 10.5.0
-
-La détection d'anomalie de chauffe peut désormais être utilisée sous forme de plugin
-externe `vtherm_heating_failure_detection`. Le plugin propose une configuration
-centrale et des surcharges par VTherm ; ses formulaires préremplissent les paramètres
-existants du core pour faciliter la migration.
-
-Pendant la période de transition, la configuration du plugin est prioritaire, tandis
-que les valeurs non définies dans le plugin continuent de reprendre les réglages legacy
-du core. Désactivez la fonction legacy pour un VTherm avant d'activer le plugin afin
-d'éviter une double configuration.
-
-Le capteur binaire de détection est désormais fourni par le plugin. Lorsqu'il est
-possible de le faire sans conflit, son `entity_id` existant est conservé afin de ne pas
-casser les tableaux de bord et automatisations. Rechargez l'entrée du plugin après
-avoir désactivé le capteur legacy ; si ce dernier reste actif, Home Assistant peut créer
-un nouveau `entity_id` qu'il faudra utiliser dans les consommateurs existants.
-
-## Release 10.4.0
-VTherm peut désormais exposer `current_humidity` depuis un capteur d’humidité externe pour tous les types de thermostats. Le capteur se sélectionne dans le menu Humidité ou est détecté automatiquement sur l’appareil du capteur de température ambiante.
-
-Les thermostats `over_valve` ont maintenant les mêmes paramètres de controle de la vanne que les `over_climate` avec régulation par contrôle direct de la vanne. Il s'agit des paramètres `opening_threshold_degree`, `min_opening_degrees`, `max_closing_degree` et `max_opening_degrees`. Plus d'informations ici: [contrôle de la vanne](documentation/fr/over_valve.md)
-
-Les thermostats `over_valve` prennent également en charge le mode sommeil. Le sommeil affiche le VTherm comme arrêté et envoie une demande brute d'ouverture à 100 % sans solliciter la chaudière centrale. Les limites configurées du contrôle de vanne peuvent plafonner l'ouverture physique. Plus d'informations : [mode sommeil](documentation/fr/over-valve.md#mode-sommeil). L'utilisation du mode sommeil nécessite une carte compatible VTherm, comme la [Versatile Thermostat UI Card](https://github.com/jmcollin78/versatile-thermostat-ui-card), ou l'action `versatile_thermostat.set_hvac_mode_sleep` ; la carte climate par défaut de Home Assistant n'est pas supportée.
-
-## Release 10.3.0
-Vous pouvez maintenant spécifier les unités de puissance. Les écrans de configuration proposent une unité pour les mesures de puissance (W par défaut). Les unités d'énergie calculées sont alignées avec l'unité de puissance configurée. Les entités existantes sont migrées en fonction de leur valeur historique de puissance : au-delà de 100, la valeur est considérée en W, sinon en kW.
-
-⚠️ Changement important dans les statistiques
-Vous pourrez voir apparaître des messages de réparation comme : `L'unité de « Central configuration Total power active for boiler » (sensor.total_power_active_for_boiler) a été modifiée en « kW »`, ou des messages similaires dans les logs. C'est normal car auparavant, l'unité n'était pas précisée. Vous pouvez choisir l'action de réparation `Mettre à jour l'unité des statistiques à long terme` pour corriger les statistiques.
-
-## Release 10.2.0
-Intégration de la fonctionnalité **Auto Fan** sous forme de plugin externe ([vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended)). La version d'origine (_legacy_) de l'auto-fan reste toujours disponible dans _VTherm_, mais elle doit être désactivée dans la configuration du thermostat pour pouvoir utiliser le plugin. Retrouvez la documentation complète sur le [dépôt GitHub du plugin](https://github.com/jmcollin78/vtherm_auto_fan_extended).
-
-## Release 10.1
-Choix du mode d'arrêt de l'auto-start/stop. Une nouvelle entité `select` permet de choisir le mode appliqué lorsque la fonction auto-start/stop détecte une condition d'arrêt : `Arrêt` (par défaut), `Ventilation seule` ou `Déshumidification`. Les modes `Ventilation seule` et `Déshumidification` ne sont proposés que si l'équipement sous-jacent les supporte. Plus d'informations [ici](documentation/fr/feature-auto-start-stop.md).
-
-L'auto-régulation est désormais désactivée lorsqu'un _VTherm_ de type `over_climate` n'est pas en mode `Chauffage` ou `Refroidissement` : la consigne d'origine (non régulée) est envoyée à l'équipement sous-jacent. Plus d'informations [ici](documentation/fr/self-regulation.md).
-
-## Release 10.0
-Introduction du mécanisme de plugin. Cela va permettre d'utiliser des intégrations externes comme des plugins à _VTherm_. La liste des plugins disponibles est sur le [Versatile Thermostat Web site](https://www.versatile-thermostat.org/fr/plugins).
-
-L'historique des releases est accessible [ici](documentation/fr/releases.md)
-
-# 🍻 Merci pour les bières 🍻
-[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)
-
-Un grand merci à tous mes fournisseurs de bières pour leurs dons et leurs encouragments. Ca me fait très plaisir et ça m'encourage à continuer ! Si cette intégration vous a fait économiser, payez moi une p'tite bière en retour, j'en vous en serais très reconnaissant !
 
 # Glossaire
 

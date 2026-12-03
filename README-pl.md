@@ -34,58 +34,27 @@ Karta integracji VTherm UI (dostępna na [Github](https://github.com/jmcollin78/
 # Co nowego?
 ![New](images/new-icon.png)
 
-## Wydanie 10.6.1
+## Wydanie 11.0
 
-W porównaniu z wersją 10.5.1 to wydanie wprowadza następujące nowości:
+- **Auto TPI napisane od nowa** (zobacz [Auto TPI](documentation/pl/feature-autotpi.md)):
+  - Kint jest uczony na oknach wzrostu temperatury dobranych do szybkości wzrostu, w kierunku szybkości docelowej wyznaczonej przez **czas nagrzewania** grzejnika. Zaszumione czujniki lub krok 0,1 °C nie ściągają już Kint w dół.
+  - Kext jest uczony po ustabilizowaniu pomieszczenia blisko wartości zadanej, jako średnia ważona. Ciągły Kext zachowuje stałe wygładzanie i jest od razu używany przez regulację.
+  - Konfiguracja zachowuje tylko czas nagrzewania i ciągły Kext. Moc grzewcza, bootstrap, typ uczenia, parametry zaawansowane, agresywność i czas chłodzenia są usuwane.
+  - Wcześniej nauczone współczynniki mogą być błędne: naprawa proponuje uruchomienie nowej sesji uczenia. Akcja `auto_tpi_calibrate_capacity` jest usuwana.
+- **Progi TPI**: górny i dolny próg działają jako histereza wyłącznie na temperaturę i nie zależą już od nachylenia temperatury.
+- **Funkcje zastąpione wtyczkami**: cztery funkcje rdzenia są zastąpione wtyczkami. Formularze konfiguracji informują o tym i odsyłają do katalogu wtyczek; istniejąca konfiguracja działa dalej:
+  - automatyczne włączanie/wyłączanie, przez [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop),
+  - wykrywanie anomalii ogrzewania, przez [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection),
+  - auto-fan, przez [vtherm_auto_fan_extended](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_fan_extended),
+  - śledzenie zmian temperatury urządzenia podrzędnego (`Follow underlying temp change`), przez [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes).
+- **Usunięcie zastąpionych funkcji na początku 2027 roku**: te funkcje rdzenia znikną na początku 2027 roku. Ważne jest, aby się na to przygotować i przejść na wtyczki już teraz.
+- **Nadchodzi VTherm Dashboard**: [VTherm Dashboard](https://www.versatile-thermostat.org/en/plugins/#bontiv/vtherm_dashboard) dodaje do menu bocznego Home Assistant stronę Versatile Thermostat. Łączy przegląd całego domu, szczegółowy widok każdego termostatu i **całą ich konfigurację w jednym miejscu**, z podglądem efektu ustawień przed zapisaniem. Centralizuje także konfigurację wszystkich wtyczek ekosystemu. Jego celem jest stopniowe zastąpienie obecnego przebiegu konfiguracji (ConfigFlow).
 
-- **Inhibicja przez wtyczki**: zgodne wtyczki mogą tymczasowo wycofać _VTherm_ z regulacji. W tym czasie polecenia do urządzeń podrzędnych są wstrzymane; po wznowieniu termostat ponownie stosuje swój bieżący stan.
-- **Automatyczny powrót po ręcznej zmianie**: można skonfigurować czas, po którym zostanie przywrócony preset aktywny przed ręczną zmianą temperatury. Jeśli działał preset czasowy, po zakończeniu ręcznej zmiany jest wznawiany do zaplanowanego końca.
-- **Szablony poleceń centralnego kotła**: wartość polecenia można obliczyć za pomocą szablonu Home Assistant, który jest renderowany przy każdym włączeniu, wyłączeniu lub podtrzymaniu pracy kotła. Szablony są sprawdzane podczas konfiguracji.
+## Wydanie 10.6
 
-## Wydanie 10.5.0
+- **Rozszerzone narzędzia diagnostyczne LLM/MCP**: odczyty udostępniane asystentowi obejmują konfigurację centralną oraz dla każdego _VTherm_ jego grupy dziedziczenia; diagnostyka rozróżnia ustawienia centralne, wartości efektywne, tryb centralny i kocioł. Dodatkowe narzędzia obejmują diagnostykę termostatu oraz historię Recordera tylko do odczytu.
 
-Wykrywanie anomalii ogrzewania może być teraz używane jako zewnętrzna wtyczka
-`vtherm_heating_failure_detection`. Wtyczka oferuje konfigurację centralną oraz
-nadpisania dla poszczególnych VThermów; jej formularze wstępnie uzupełniają
-istniejące ustawienia core, aby ułatwić migrację.
-
-W okresie przejściowym ustawienia wtyczki mają pierwszeństwo, a wartości
-niezdefiniowane we wtyczce nadal korzystają ze starszej konfiguracji core.
-Wyłącz starszą funkcję dla danego VThermu przed włączeniem wtyczki, aby uniknąć
-podwójnej konfiguracji.
-
-Binarny czujnik anomalii ogrzewania jest teraz udostępniany przez wtyczkę. Jeśli
-można to zrobić bez konfliktu, jego istniejący `entity_id` zostanie zachowany,
-aby dashboardy i automatyzacje nadal działały. Po wyłączeniu starszego czujnika
-przeładuj wpis wtyczki; jeśli pozostanie aktywny, Home Assistant może utworzyć
-nowy `entity_id`, którego należy użyć w istniejących elementach korzystających
-z czujnika.
-
-## Wydanie 10.4.0
-VTherm może teraz udostępniać `current_humidity` z zewnętrznego czujnika wilgotności dla wszystkich typów termostatów. Czujnik można wybrać w menu Wilgotność lub wykryć automatycznie na urządzeniu czujnika temperatury pokojowej.
-
-Termostaty `over_valve` mają teraz takie same parametry sterowania zaworem jak termostaty `over_climate` z regulacją przez bezpośrednie sterowanie zaworem: `opening_threshold_degree`, `min_opening_degrees`, `max_closing_degree` oraz `max_opening_degrees`. Więcej informacji: [sterowanie zaworem](documentation/pl/over-valve.md).
-
-Termostaty `over_valve` obsługują teraz również tryb uśpienia. Tryb ten wyświetla VTherm jako wyłączony i wysyła surowe żądanie otwarcia na 100%, nie żądając ogrzewania z centralnego kotła. Skonfigurowane ograniczenia sterowania zaworem mogą ograniczyć fizyczne otwarcie. Więcej informacji: [tryb uśpienia](documentation/pl/over-valve.md#tryb-uśpienia). Korzystanie z trybu uśpienia wymaga karty kompatybilnej z VTherm, takiej jak [Versatile Thermostat UI Card](https://github.com/jmcollin78/versatile-thermostat-ui-card), lub akcji `versatile_thermostat.set_hvac_mode_sleep`; domyślna karta climate Home Assistant nie jest obsługiwana.
-
-## Wydanie 10.3.0
-Jednostki mocy można teraz konfigurować. Ekrany konfiguracji umożliwiają wybór jednostki dla pomiarów mocy (domyślnie W). Jednostki obliczonej energii są zgodne ze skonfigurowaną jednostką mocy. Istniejące wpisy są migrowane na podstawie historycznej wartości mocy urządzenia: wartości większe niż 100 są traktowane jako W, pozostałe jako kW.
-
-⚠️ **Ważna zmiana dla statystyk**
-Może pojawić się powiadomienie o naprawie, na przykład: `Jednostka „Central configuration Total power active for boiler” (sensor.total_power_active_for_boiler) została zmieniona na „kW”`, lub podobny wpis w logach. Jest to oczekiwane, ponieważ wcześniej jednostka nie była określona. Aby poprawić statystyki, wybierz akcję naprawy `Zaktualizuj jednostkę statystyk długoterminowych`.
-
-## Wydanie 10.2.0
-Funkcja **Auto Fan** jest teraz dostępna jako zewnętrzna wtyczka ([vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended)). Oryginalna (_legacy_) wersja auto-fan jest nadal dostępna w _VTherm_, ale aby korzystać z wtyczki, musi zostać wyłączona w konfiguracji termostatu. Pełna dokumentacja jest dostępna w [repozytorium GitHub wtyczki](https://github.com/jmcollin78/vtherm_auto_fan_extended).
-
-## Wydanie 10.1
-Wybór trybu zatrzymania dla autoSTART/autoSTOP. Nowa encja `select` pozwala wybrać tryb stosowany, gdy funkcja autoSTART/autoSTOP wykryje warunek zatrzymania: `Wyłączony` (domyślnie), `Tylko wentylacja` lub `Osuszanie`. Tryby `Tylko wentylacja` i `Osuszanie` są proponowane tylko wtedy, gdy urządzenie podrzędne je obsługuje. Więcej informacji [tutaj](documentation/pl/feature-auto-start-stop.md).
-
-Samoregulacja jest teraz wyłączona, gdy _VTherm_ typu `over_climate` nie jest w trybie `Grzanie` lub `Chłodzenie`: do urządzenia podrzędnego wysyłana jest oryginalna (nieregulowana) temperatura zadana. Więcej informacji [tutaj](documentation/pl/self-regulation.md).
-
-## Wydanie 10.0
-Wprowadzenie mechanizmu wtyczek. Umożliwia to korzystanie z zewnętrznych integracji jako wtyczek dla _VTherm_. Lista dostępnych wtyczek jest dostępna na stronie [Versatile Thermostat Web site](https://www.versatile-thermostat.org/pl/plugins).
-
-
+Historia wydań jest dostępna [tutaj](documentation/pl/releases.md)
 
 ## 🍻 Dziękuję za piwo! 🍻
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)
