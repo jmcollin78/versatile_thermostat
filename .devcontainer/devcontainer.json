@@ -41,8 +41,10 @@
         "source=/Users/jmcollin/Projets/home-assistant/vtherm_inhibition/custom_components/vtherm_inhibition,target=/workspaces/versatile_thermostat/custom_components/vtherm_inhibition,type=bind",
         // the vtherm_auto_start_stop VTherm plugin
         "source=/Users/jmcollin/Projets/home-assistant/vtherm_auto_start_stop/custom_components/vtherm_auto_start_stop,target=/workspaces/versatile_thermostat/custom_components/vtherm_auto_start_stop,type=bind",
-        // the vtherm_auto_start_stop VTherm plugin
-        "source=/Users/jmcollin/Projets/home-assistant/vtherm_dashboard/custom_components/vtherm_dashboard,target=/workspaces/versatile_thermostat/custom_components/vtherm_dashboard,type=bind"
+        // the vtherm_dashboard VTherm plugin
+        "source=/Users/jmcollin/Projets/home-assistant/vtherm_dashboard/custom_components/vtherm_dashboard,target=/workspaces/versatile_thermostat/custom_components/vtherm_dashboard,type=bind",
+        // the vtherm_follow_device_changes VTherm plugin
+        "source=/Users/jmcollin/Projets/home-assistant/vtherm_follow_device_changes/custom_components/vtherm_follow_device_changes,target=/workspaces/versatile_thermostat/custom_components/vtherm_follow_device_changes,type=bind"
     ],
     "customizations": {
         "vscode": {
