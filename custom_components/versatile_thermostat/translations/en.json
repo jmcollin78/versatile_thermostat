@@ -103,7 +103,7 @@
             },
             "type": {
                 "title": "Linked entities",
-                "description": "Linked entities attributes{follow_underlying_note}",
+                "description": "Linked entities attributes",
                 "data": {
                     "underlying_entity_ids": "The device(s) to be controlled",
                     "heater_keep_alive": "Switch keep-alive interval in seconds",
@@ -492,7 +492,7 @@
             },
             "type": {
                 "title": "Entities - {name}",
-                "description": "Linked entities attributes{follow_underlying_note}",
+                "description": "Linked entities attributes",
                 "data": {
                     "underlying_entity_ids": "The device(s) to be controlled",
                     "heater_keep_alive": "Switch keep-alive interval in seconds",

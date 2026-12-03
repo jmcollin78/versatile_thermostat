@@ -245,7 +245,7 @@ Die so erhaltene Datei `home-assistant.log` kann ebenfalls im [Log-Analyser](htt
 
 ## VTherm verfolgt keine Sollwertänderungen, die direkt am zugehörigen Gerät vorgenommen werden (`over_climate`)
 
-Einzelheiten zu dieser Funktion finden Sie [hier](over-climate.md#track-underlying-temperature-changes).
+Dieses Verhalten ist nicht Teil des _VTherm_-Kerns. Es wird vom Plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_follow_device_changes) bereitgestellt, das Sollwertänderungen des zugehörigen Geräts auf den Thermostat überträgt.
 
 ## VTherm schaltet automatisch in den Modus 'Kühlen' oder 'Heizen' um
 

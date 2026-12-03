@@ -103,7 +103,7 @@
       },
       "type": {
         "title": "Verknüpfte Entities",
-        "description": "Verknüpfte Entitie-Attribute{follow_underlying_note}",
+        "description": "Verknüpfte Entitie-Attribute",
         "data": {
           "underlying_entity_ids": "Zu steuernde Geräte",
           "heater_keep_alive": "Schaltintervall in Sekunden",
@@ -492,7 +492,7 @@
       },
       "type": {
         "title": "Zugehörige Entities - {name}",
-        "description": "Attribute der zugeordneten Entities{follow_underlying_note}",
+        "description": "Attribute der zugeordneten Entities",
         "data": {
           "underlying_entity_ids": "Die zu steuernden Geräte",
           "heater_keep_alive": "Keep-alive Schaltinterval in Sekunden",

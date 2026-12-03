@@ -245,7 +245,7 @@ The `home-assistant.log` file obtained this way can also be opened in the [log a
 
 ## VTherm does not track setpoint changes made directly on the underlying device (`over_climate`)
 
-See the details of this feature [here](over-climate.md#track-underlying-temperature-changes).
+This behaviour is not part of the _VTherm_ core. It is provided by the [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes) plugin, which reports setpoint changes made on the underlying device back to the thermostat.
 
 ## VTherm Automatically Switches to 'Cooling' or 'Heating' Mode
 

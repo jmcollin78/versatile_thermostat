@@ -103,7 +103,7 @@
             },
             "type": {
                 "title": "連結實體",
-                "description": "連結實體屬性{follow_underlying_note}",
+                "description": "連結實體屬性",
                 "data": {
                     "underlying_entity_ids": "要控制的裝置",
                     "heater_keep_alive": "開關保持連線間隔（秒）",
@@ -492,7 +492,7 @@
             },
             "type": {
                 "title": "實體 - {name}",
-                "description": "連結實體屬性{follow_underlying_note}",
+                "description": "連結實體屬性",
                 "data": {
                     "underlying_entity_ids": "要控制的裝置",
                     "heater_keep_alive": "開關保持連線間隔（秒）",

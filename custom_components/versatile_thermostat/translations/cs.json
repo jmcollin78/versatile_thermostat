@@ -103,7 +103,7 @@
             },
             "type": {
                 "title": "Propojené entity",
-                "description": "Atributy propojených entit&nbsp;[![?](https://img.icons8.com/color/18/help.png)](https://github.com/jmcollin78/versatile_thermostat/blob/main/documentation/cs/over-switch.md#konfigurace){follow_underlying_note}",
+                "description": "Atributy propojených entit&nbsp;[![?](https://img.icons8.com/color/18/help.png)](https://github.com/jmcollin78/versatile_thermostat/blob/main/documentation/cs/over-switch.md#konfigurace)",
                 "data": {
                     "underlying_entity_ids": "Zařízení, která mají být řízena",
                     "heater_keep_alive": "Interval keep-alive spínače v sekundách",
@@ -492,7 +492,7 @@
             },
             "type": {
                 "title": "Propojené entity - {name}",
-                "description": "Atributy propojených entit&nbsp;[![?](https://img.icons8.com/color/18/help.png)](https://github.com/jmcollin78/versatile_thermostat/blob/main/documentation/cs/over-switch.md#konfigurace){follow_underlying_note}",
+                "description": "Atributy propojených entit&nbsp;[![?](https://img.icons8.com/color/18/help.png)](https://github.com/jmcollin78/versatile_thermostat/blob/main/documentation/cs/over-switch.md#konfigurace)",
                 "data": {
                     "underlying_entity_ids": "Zařízení, která mají být řízena",
                     "heater_keep_alive": "Interval keep-alive spínače v sekundách",

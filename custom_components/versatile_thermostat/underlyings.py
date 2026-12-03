@@ -66,9 +66,6 @@ from .operation_context import restore_operation_context
 from .inhibition_manager import CommandGate, InhibitionManager
 
 resend_delay_sec = 2
-# Issue #2185 - some devices move their own setpoint when VTherm turns them OFF (a Sonoff TRVZB drops to 7 °C).
-# A setpoint reported within this delay after an OFF sent by VTherm is not a user gesture.
-off_settle_delay_sec = 15
 
 _LOGGER = get_vtherm_logger(__name__)
 
@@ -746,18 +743,10 @@ class UnderlyingClimate(UnderlyingEntity):
             self._cancel_set_temperature_later()
             self._cancel_set_temperature_later = None
 
-        if command_cause == COMMAND_CAUSE_UNDERLYING_TRACKING:
-            if self.is_command_blocked(CLIMATE_DOMAIN, SERVICE_SET_HVAC_MODE):
-                return False
-            if not self._thermostat._can_send_underlying_tracking_command():
-                return False
-
         await super().set_hvac_mode(hvac_mode)
 
         data = {ATTR_ENTITY_ID: self._entity_id, "hvac_mode": to_legacy_ha_hvac_mode(hvac_mode)}
-        if command_cause == COMMAND_CAUSE_UNDERLYING_TRACKING:
-            self._thermostat._record_underlying_tracking_command(self.entity_id, hvac_mode)
-        # Set before sending: the device may report its new setpoint before the call returns
+        # Set before sending: a device may report its own setpoint before the call returns
         self._last_off_sent_datetime = self._thermostat.now if hvac_mode == VThermHvacMode_OFF else None
 
         # Issue #2181 - notify external managers just before the command is really sent
@@ -1079,23 +1068,12 @@ class UnderlyingClimate(UnderlyingEntity):
             await async_report_climate_command(self, UnderlyingCommandKind.TARGET_TEMPERATURE, target_temp, UnderlyingCommandOutcome.BLOCKED, operation)
             return False
 
-        if command_cause == COMMAND_CAUSE_UNDERLYING_TRACKING:
-            if not self._thermostat._can_send_underlying_tracking_command():
-                return False
-            self._thermostat._record_underlying_tracking_command(self.entity_id, target_temp)
-
         self._last_sent_temperature = target_temp
         await async_send_climate_command(self, SERVICE_SET_TEMPERATURE, data, operation)
 
         _LOGGER.debug("%s - Last_sent_temperature is now: %s", self, self._last_sent_temperature)
 
         return True
-
-    def sent_off_recently(self) -> bool:
-        """True if VTherm sent OFF to this underlying less than off_settle_delay_sec ago"""
-        if self._last_off_sent_datetime is None:
-            return False
-        return self._thermostat.now <= self._last_off_sent_datetime + timedelta(seconds=off_settle_delay_sec)
 
     @property
     def last_sent_temperature(self) -> float | None:
