@@ -127,7 +127,7 @@ Les fonctions spécifiques qui nécessite un paramétrage à ce type de VTherm s
 ## Suivre les changements de température du sous-jacent
 
 > [!IMPORTANT]
-> Le suivi des changements de température du sous-jacent est assuré par le plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_follow_device_changes). L'intégration n'expose pas l'interrupteur de suivi ; le plugin le crée pour chaque thermostat et documente son comportement, son budget de suivi et ses limites.
+> Le plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_follow_device_changes) assure le suivi des changements de température du sous-jacent. Il ajoute un interrupteur à chaque thermostat `over_climate` qui dispose de réglages spécifiques ou auquel s’appliquent les réglages globaux du plugin. Les réglages globaux fournissent les valeurs par défaut, sans interrupteur d’activation globale.
 
 ## Étape suivante
 

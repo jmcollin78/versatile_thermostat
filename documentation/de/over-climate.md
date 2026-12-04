@@ -112,7 +112,7 @@ Die besonderen Funktionen, die für diesen Typ von VTherm konfiguriert werden m�
 ## Verfolgung verknüpfter Temperaturänderungen
 
 > [!IMPORTANT]
-> Das Verfolgen von Temperaturänderungen des verknüpften Geräts übernimmt das Plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_follow_device_changes). Die Integration stellt den Schalter zur Verfolgung nicht bereit; das Plugin legt ihn für jeden Thermostat an und dokumentiert sein Verhalten, sein Verfolgungsbudget und seine Grenzen.
+> Das Plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_follow_device_changes) verfolgt Temperaturänderungen am verknüpften Gerät. Es fügt jedem `over_climate`-Thermostat mit eigenen oder globalen Plugin-Einstellungen einen Schalter hinzu. Die globalen Einstellungen liefern Standardwerte, aber keinen gemeinsamen Schalter.
 
 ## Nächster Schritt
 

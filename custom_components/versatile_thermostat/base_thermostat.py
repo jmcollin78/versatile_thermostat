@@ -281,18 +281,22 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
                 return manager
         return None
 
-    def _load_external_feature_managers(self):
-        """Instantiate the feature managers provided by external plugins and register them with the thermostat lifecycle.
-
-        Managers whose plugin registers after this thermostat has been built are picked up later during ``async_startup``.
-        """
-        for manager in self._external_managers.load_feature_managers(self._entry_infos):
+    def _load_external_feature_managers(self) -> list[BaseFeatureManager]:
+        """Register any missing external managers with the thermostat lifecycle."""
+        managers = self._external_managers.load_feature_managers(self._entry_infos)
+        for manager in managers:
             self.register_manager(manager)
         # An external auto-start/stop manager owns the feature: the core one becomes a no-op
         if self._external_managers.has_manager(CONF_AUTO_START_STOP_STABLE_NAME) and self._auto_start_stop_manager is not None:
             if not getattr(self._auto_start_stop_manager, "_is_inert", False):
                 _LOGGER.debug("%s - Core auto-start/stop manager set inert because an external manager '%s' was attached", self, CONF_AUTO_START_STOP_STABLE_NAME)
             self._auto_start_stop_manager.set_inert(True)
+        return managers
+
+    async def async_start_new_external_managers(self) -> None:
+        """Start managers registered after startup began, without restarting existing ones."""
+        if self._is_startup_done and not self._is_removed:
+            await self._external_managers.async_start_new_managers(self._load_external_feature_managers())
 
     def clean_central_config_doublon(self, config_entry: ConfigData, central_config: ConfigEntry | None) -> dict[str, Any]:
         """Removes all values from config with are concerned by central_config"""
@@ -628,6 +632,7 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
                 self,
             )
         self._is_startup_done = True
+        await self.async_start_new_external_managers()
 
         if self.is_ready:
             await self.init_underlyings_completed()

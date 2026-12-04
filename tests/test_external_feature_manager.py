@@ -141,6 +141,29 @@ class FakeAutoStartStopFeatureManagerFactory(FakeExternalFeatureManagerFactory):
     name = "auto_start_stop"
 
 
+async def test_late_factory_starts_manager_once(hass: HomeAssistant, fake_temp_sensor):
+    """Register a manager on a running thermostat without restarting its lifecycle."""
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    await create_and_register_mock_climate(hass, "mock_climate", "MockClimateName")
+    thermostat = await create_thermostat(
+        hass, _over_climate_entry(), "climate.theoverclimatemockname"
+    )
+    assert thermostat.is_ready
+    factory = FakeExternalFeatureManagerFactory()
+    assert thermostat.get_feature_manager(factory.name) is None
+
+    api.register_feature_manager(factory)
+    await hass.async_block_till_done()
+    manager = thermostat.get_feature_manager(factory.name)
+    assert isinstance(manager, FakeExternalFeatureManager)
+    assert manager.post_init_calls == manager.start_listening_calls == 1
+
+    api.register_feature_manager(factory)
+    await hass.async_block_till_done()
+    assert thermostat.get_feature_manager(factory.name) is manager
+    assert manager.post_init_calls == manager.start_listening_calls == 1
+
+
 async def test_auto_start_stop_manager_prefers_external_stable_name(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event):
     """The access point resolves the external manager by its factory name."""
     api = VersatileThermostatAPI.get_vtherm_api(hass)

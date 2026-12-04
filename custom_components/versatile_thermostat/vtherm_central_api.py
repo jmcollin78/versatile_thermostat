@@ -1,5 +1,8 @@
 """ The API of Versatile Thermostat"""
 
+import asyncio
+
+from vtherm_api.interfaces import InterfaceFeatureManagerFactory
 from vtherm_api.log_collector import get_vtherm_logger
 from vtherm_api.vtherm_api import VThermAPI
 from homeassistant.config_entries import ConfigEntry
@@ -71,6 +74,26 @@ class VersatileThermostatAPI(VThermAPI):
         # running thermostat (see async_update_entry_without_reload). When True,
         # update_listener returns immediately without reloading the config entry.
         self.skip_reload_on_config_update: bool = False
+
+    def register_feature_manager(self, factory: InterfaceFeatureManagerFactory) -> None:
+        """Register a factory and let already started thermostats attach its manager."""
+        super().register_feature_manager(factory)
+        if CLIMATE_DOMAIN in self.hass.data:
+            self.hass.async_create_task(self._async_attach_external_feature_managers())
+
+    async def _async_attach_external_feature_managers(self) -> None:
+        """Attach late managers without restarting the thermostat or its underlyings."""
+        from .base_thermostat import BaseThermostat
+
+        component: EntityComponent[ClimateEntity] | None = self.hass.data.get(CLIMATE_DOMAIN)
+        if component is not None:
+            await asyncio.gather(
+                *(
+                    entity.async_start_new_external_managers()
+                    for entity in component.entities
+                    if isinstance(entity, BaseThermostat)
+                )
+            )
 
     def find_central_configuration(self):
         """Search for a central configuration"""
