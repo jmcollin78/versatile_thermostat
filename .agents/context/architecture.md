@@ -60,7 +60,7 @@ Central managers are owned by `vtherm_central_api.py::VersatileThermostatAPI` (n
 |-------|------|
 | `UnderlyingEntity` | Base: owns an `UnderlyingStateManager` (state listener, initialized flag), `hass_services_async_call` (single service-call wrapper, honours the inhibition gate), `check_overpowering`, `send_value_to_number`, `check_and_repair` |
 | `UnderlyingSwitch` | on/off command (inverse, virtual `command/arg:value` strings via `build_command`), keep-alive (`keep_alive.py`), `turn_on` checks overpowering, calls `hass.services.async_call` directly and tests `is_command_blocked` itself |
-| `UnderlyingClimate` | `set_hvac_mode` (power check, before-mode hook, delayed setpoint resend), `set_temperature` (clamp to device step/range), fan/swing/humidity, `_underlying_changed` filters real changes then calls `thermostat.underlying_changed` |
+| `UnderlyingClimate` | `set_hvac_mode` (power check, before-mode hook; heat/cool is kept pending and sent as `hvac_mode` of the next `set_temperature`, with a mode repair 2 s later), `set_temperature` (clamp to device step/range), fan/swing/humidity, `_underlying_changed` filters real changes then calls `thermostat.underlying_changed` |
 | `UnderlyingValve` | Number entity opening: `set_valve_open_percent`, `_get_controlled_percent` (`opening_degree_algorithm.py`), `send_percent_open` |
 | `UnderlyingValveRegulation` | Valve of a TRV driven through opening/closing degree numbers beside its climate; notifies the after-valve-command hook; seeds unknown degrees at startup |
 
