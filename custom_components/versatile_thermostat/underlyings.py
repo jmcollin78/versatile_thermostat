@@ -769,7 +769,7 @@ class UnderlyingClimate(UnderlyingEntity):
         else:
             _LOGGER.debug("%s - before-hvac-mode hook not called: %s.%s is blocked", self, CLIMATE_DOMAIN, SERVICE_SET_HVAC_MODE)
 
-        if hvac_mode in (VThermHvacMode_HEAT, VThermHvacMode_COOL):
+        if hvac_mode in (VThermHvacMode_HEAT, VThermHvacMode_COOL) and command_cause != COMMAND_CAUSE_RECALIBRATION:
             if not self.is_command_blocked(CLIMATE_DOMAIN, SERVICE_SET_HVAC_MODE):
                 # Do not send a mode command here: the forced regulation that follows sends a set_temperature
                 # in the same cycle, and two concurrent calls let some devices rebuild the second one from a
@@ -785,11 +785,14 @@ class UnderlyingClimate(UnderlyingEntity):
 
             self._cancel_set_temperature_later = async_call_later(self._hass, resend_delay_sec, repair_later)
         else:
+            # A recalibration only writes the valves after this command: no set_temperature follows to carry
+            # the mode, so it is sent at once and awaited before the valves move
             self._mode_not_sent = False
             await self.hass_services_async_call(
                 CLIMATE_DOMAIN,
                 SERVICE_SET_HVAC_MODE,
                 {ATTR_ENTITY_ID: self._entity_id, "hvac_mode": to_legacy_ha_hvac_mode(hvac_mode)},
+                blocking=command_cause == COMMAND_CAUSE_RECALIBRATION,
             )
 
         return True

@@ -188,7 +188,7 @@ async def test_over_climate_repair_never_turns_on_when_thermostat_is_off(
 
         if expect_repair:
             assert mock_service_call.await_args_list == [
-                call("climate", SERVICE_SET_HVAC_MODE, {"entity_id": underlying.entity_id, "hvac_mode": HVACMode.OFF})
+                call("climate", SERVICE_SET_HVAC_MODE, {"entity_id": underlying.entity_id, "hvac_mode": HVACMode.OFF}, blocking=False)
             ] * 3
             assert underlying._hvac_mode == VThermHvacMode_OFF
         else:
