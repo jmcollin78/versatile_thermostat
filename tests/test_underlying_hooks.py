@@ -161,7 +161,7 @@ def record_services(events: list, services: tuple = (("climate", "set_hvac_mode"
     async def wrapper(registry, domain, service, service_data=None, blocking=False, context=None, target=None, return_response=False):
         if (domain, service) in services:
             ids = (target or {}).get("entity_id") or (service_data or {}).get("entity_id")
-            events.append(("service", domain, service, ids, dict(service_data or {})))
+            events.append(("service", domain, service, ids, dict(service_data or {}), blocking))
         return await original(registry, domain, service, service_data, blocking, context, target, return_response)
 
     with patch.object(ServiceRegistry, "async_call", wrapper):
@@ -468,6 +468,25 @@ async def test_valve_hook_called_for_recalibration(hass: HomeAssistant, fake_tem
     assert position(events, lambda e: e[0] == "service" and e[3] == CLOSING and e[4]["value"] == 0) < position(
         events, lambda e: e[0] == "after_valve" and e[1].cause == ValveCommandCause.RECALIBRATION
     )
+
+
+async def test_recalibration_turns_the_climate_on_before_the_valves_move(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
+    """No set_temperature follows the heat command of a recalibration: the mode is sent at once, blocking, before the first valve write"""
+    events = register(hass)
+    vtherm, _, _, _ = await heating_climate_valve_vtherm(hass, fake_temp_sensor)
+    under = vtherm._underlyings[0]
+    events.clear()
+
+    with record_services(events):
+        await recalibrate(hass, vtherm)
+
+    heat = position(events, lambda e: e[:3] == ("service", "climate", "set_hvac_mode") and e[4]["hvac_mode"] == "heat")
+    assert events[heat][5] is True
+    # the turn off before it closes the valve: the first write of the recalibration is the full opening
+    assert heat < position(events, lambda e: e[:4] == ("service", "number", "set_value", OPENING) and e[4]["value"] == 100)
+    # the sleeps are patched, so the state seen by the hook may still be the one before the turn off
+    assert [(e[2], e[4]) for e in events if e[0] == "before_hvac_mode" and e[2] == "heat"] == [("heat", COMMAND_CAUSE_RECALIBRATION)]
+    assert under._mode_not_sent is False
 
 
 ##

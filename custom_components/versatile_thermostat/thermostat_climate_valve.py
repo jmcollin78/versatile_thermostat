@@ -581,7 +581,7 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
 
                     # Turn on the underlying climate
                     for under in self._underlyings:
-                        await under.set_hvac_mode(HVACMode.HEAT)
+                        await under.set_hvac_mode(HVACMode.HEAT, command_cause=COMMAND_CAUSE_RECALIBRATION)
 
                     await asyncio.sleep(delay_seconds)
 
