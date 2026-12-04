@@ -69,8 +69,8 @@ class FeatureRepairIncorrectStateManager(BaseFeatureManager):
     def stop_listening(self):
         """Stop listening - nothing to clean up for this feature"""
 
-    @property
     @overrides
+    @property
     def is_configured(self) -> bool:
         """True if the feature is enabled"""
         return self._is_configured
