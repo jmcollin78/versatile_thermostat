@@ -1081,9 +1081,13 @@
     },
     "exceptions": {},
     "issues": {
+        "auto_tpi_kint_too_high": {
+            "title": "Auto TPI：{name} の Kint が高すぎて学習できません",
+            "description": "{name} の学習セッション中、部屋が目標温度の近くになるまで暖房が最大電力のままになるため、Kint（{kint}）を学習できません。始めの値として高すぎます。観測された温度の上がり方からは、Kint は {suggested} 前後が目安です。この値をサーモスタットの TPI 設定に入れてから、`reinitialise: true` を付けて新しい学習セッションを開始してください。セッションが始まるか Kint が学習されると、このメッセージは消えます。"
+        },
         "auto_tpi_relearn": {
             "title": "Auto TPI：{name} の係数を学習し直してください",
-            "description": "{name} の Auto TPI 学習が改善されました。以前に学習した係数（Kint {kint}、Kext {kext}）は正しくない可能性があり、特に Kint は低すぎることがよくあります。Auto TPI カード、Equinox ダッシュボード、または `reinitialise: true` を付けた `versatile_thermostat.set_auto_tpi_mode` アクションから、新しい学習セッションを開始してください。セッションが始まると、このメッセージは消えます。"
+            "description": "{name} の Auto TPI 学習が改善されました。以前に学習した係数（Kint {kint}、Kext {kext}）は正しくない可能性があり、特に Kint は低すぎることがよくあります。Auto TPI カード、Equinox ダッシュボード、または `versatile_thermostat.set_auto_tpi_mode` アクションから、新しい学習セッションを開始してください。セッションは Kint 0.6 からやり直します。セッションが始まると、このメッセージは消えます。"
         }
     }
 }
