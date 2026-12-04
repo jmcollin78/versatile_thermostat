@@ -123,7 +123,7 @@ The specific functions that require configuration for this type of VTherm are:
 ## Follow Underlying Temperature Changes
 
 > [!IMPORTANT]
-> Following underlying temperature changes is provided by the [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes) plugin. The integration does not expose the follow switch; the plugin creates it for each thermostat and documents its behaviour, its tracking budget and its limits.
+> The [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes) plugin follows temperature changes on the underlying device. It adds a switch to each `over_climate` thermostat with dedicated plugin settings or covered by the plugin’s global settings. Global settings provide defaults; they do not have a master switch.
 
 > ![Tip](images/tips.png) _*Physical remote control*_
 > If you want to use a separate physical thermostat (a wall thermostat for example) as a remote control for a _VTherm_, see the [VTherm climate replication](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_climate_replication) plugin.

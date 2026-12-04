@@ -107,6 +107,17 @@ class ExternalManager:
 
         return new_managers
 
+    async def async_start_new_managers(self, managers: list[BaseFeatureManager]) -> None:
+        """Start newly attached managers without restoring the thermostat itself."""
+        for manager in managers:
+            await manager.start_listening()
+            if self._vtherm.is_removed:
+                manager.stop_listening()
+                return
+            state = self._vtherm.hass.states.get(self._vtherm.entity_id)
+            if state is not None:
+                manager.restore_state(state)
+
     def _is_configured(self, manager) -> bool:
         """Read is_configured of an external manager. A failing manager is considered not configured."""
         try:

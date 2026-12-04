@@ -116,4 +116,4 @@ Funkcje wymagające konfiguracji dla tego typu termostatu to:
 ## Śledzenie zmian temperatury bazowej
 
 > [!IMPORTANT]
-> Śledzenie zmian temperatury urządzenia bazowego zapewnia wtyczka [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes). Integracja nie udostępnia przełącznika śledzenia; wtyczka tworzy go dla każdego termostatu i opisuje jego działanie, budżet śledzenia oraz ograniczenia.
+> Wtyczka [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes) śledzi zmiany temperatury urządzenia bazowego. Dodaje przełącznik do każdego termostatu `over_climate`, który ma własne ustawienia wtyczki lub korzysta z jej ustawień globalnych. Ustawienia globalne określają wartości domyślne i nie mają wspólnego przełącznika.

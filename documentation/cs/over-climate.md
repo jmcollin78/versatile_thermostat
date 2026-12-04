@@ -105,5 +105,4 @@ Specifické funkce, které vyžadují konfiguraci pro tento typ VTherm, jsou:
 ## Sledování změn podkladové teploty
 
 > [!IMPORTANT]
-> Sledování změn podkladové teploty zajišťuje plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes). Integrace přepínač sledování neposkytuje; plugin jej vytváří pro každý termostat a dokumentuje jeho chování, rozpočet sledování a omezení.
-
+> Sledování změn teploty připojeného zařízení zajišťuje plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes). Přidává přepínač ke každému termostatu `over_climate`, který má vlastní nastavení pluginu nebo používá jeho globální nastavení. Globální nastavení poskytuje výchozí hodnoty, nikoli společný přepínač.
