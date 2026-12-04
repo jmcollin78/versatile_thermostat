@@ -51,10 +51,13 @@ async def async_report_climate_command(under: Any, kind: UnderlyingCommandKind, 
     await under._thermostat.external_manager.async_on_underlying_command_sent(report)
 
 
-async def async_send_climate_command(under: Any, service: str, data: dict, operation: OperationContext | None) -> None:
+async def async_send_climate_command(under: Any, service: str, data: dict, operation: OperationContext | None, blocking: bool = False) -> None:
     """Send and report one mode or temperature command after the normal inhibition gate."""
     with operation_scope(under._thermostat, operation) if operation is not None else nullcontext():
-        await under.hass_services_async_call("climate", service, data)
+        if blocking:
+            await under.hass_services_async_call("climate", service, data, blocking=True)
+        else:
+            await under.hass_services_async_call("climate", service, data)
 
 
 async def async_report_service_outcome(under: Any, domain: str, service: str, data: dict | None, outcome: UnderlyingCommandOutcome) -> None:
@@ -62,6 +65,10 @@ async def async_report_service_outcome(under: Any, domain: str, service: str, da
     if domain != "climate" or service not in ("set_hvac_mode", "set_temperature") or data is None:
         return
     operation = current_operation_context(under._thermostat)
-    kind = UnderlyingCommandKind.HVAC_MODE if service == "set_hvac_mode" else UnderlyingCommandKind.TARGET_TEMPERATURE
-    value = data["hvac_mode"] if kind == UnderlyingCommandKind.HVAC_MODE else data.get(ATTR_TEMPERATURE, data.get("target_temp_high"))
-    await async_report_climate_command(under, kind, value, outcome, operation)
+    if service == "set_hvac_mode":
+        await async_report_climate_command(under, UnderlyingCommandKind.HVAC_MODE, data["hvac_mode"], outcome, operation)
+        return
+    # A set_temperature may carry the hvac_mode of a restart: it is reported as a mode command too
+    if "hvac_mode" in data:
+        await async_report_climate_command(under, UnderlyingCommandKind.HVAC_MODE, data["hvac_mode"], outcome, operation)
+    await async_report_climate_command(under, UnderlyingCommandKind.TARGET_TEMPERATURE, data.get(ATTR_TEMPERATURE, data.get("target_temp_high")), outcome, operation)

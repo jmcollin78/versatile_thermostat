@@ -1000,7 +1000,8 @@ async def test_climate_valve_set_true_hold_seed_and_exit(hass: HomeAssistant, fa
         under_valve = vtherm._underlyings_valve_regulation[0]
         assert under_valve.bootstrap_diagnostics["seed_attempted_targets"] == [CLOSING]
         assert spy.calls[0][:3] == ("number", "set_value", CLOSING)
-        assert ("climate", "set_hvac_mode") in spy.services()
+        # the HEAT mode travels with the set_temperature of the exit, no separate set_hvac_mode
+        assert any(c[:2] == ("climate", "set_temperature") and c[3].get("hvac_mode") == "heat" for c in spy.calls)
         assert vtherm.inhibition_manager.command_gate == CommandGate.OPEN
         assert float(hass.states.get(OPENING).state) == under_valve.last_sent_opening_value
         assert float(hass.states.get(OPENING).state) != 70
@@ -1036,7 +1037,8 @@ async def test_climate_valve_restart_inhibited_unknown_degree_seeded_at_unset(ha
         assert vtherm.is_ready
         assert vtherm.is_inhibited is False
         assert vtherm.inhibition_manager.command_gate == CommandGate.OPEN
-        assert ("climate", "set_hvac_mode") in spy.services()
+        # the HEAT mode travels with the set_temperature of the exit, no separate set_hvac_mode
+        assert any(c[:2] == ("climate", "set_temperature") and c[3].get("hvac_mode") == "heat" for c in spy.calls)
 
 
 async def test_climate_valve_exit_off_closes_valve_opened_by_hand(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
@@ -1461,7 +1463,9 @@ async def test_climate_valve_change_during_exit_is_reconciled(hass: HomeAssistan
     vtherm, _, _, _ = await heating_climate_valve_vtherm(hass, fake_temp_sensor)
     await inhibit(hass, vtherm, True)
     with spy_services([CLIMATE, OPENING, CLOSING]) as spy:
-        spy.pause_on = ("climate", "set_hvac_mode")
+        # the HEAT mode of the exit travels with the set_temperature, so no set_hvac_mode call can be paused any more:
+        # pause the valve command that precedes it
+        spy.pause_on = ("number", "set_value")
         exit_task = hass.async_create_task(vtherm.async_unset_inhibition())
         await asyncio.wait_for(spy.paused.wait(), 5)
         other = hass.async_create_task(vtherm.async_set_temperature(temperature=25))
@@ -1471,6 +1475,9 @@ async def test_climate_valve_change_during_exit_is_reconciled(hass: HomeAssistan
         await hass.async_block_till_done()
     assert vtherm.target_temperature == 25
     assert hass.states.get(CLIMATE).attributes["temperature"] == 25
+    # the mock climate ignores the hvac_mode carried by set_temperature: the mode repair delivers it 2 s later
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=3))
+    await hass.async_block_till_done()
     assert hass.states.get(CLIMATE).state == HVACMode.HEAT
 
 
