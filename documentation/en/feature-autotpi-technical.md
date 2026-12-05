@@ -122,11 +122,12 @@ Kint is learned over **windows** of several consecutive cycles, never over a sin
 mean_gap    = Setpoint − (T_start + T_end) / 2
 target_rate = mean_gap / T_cl
 rate        = (T_end − T_start) / duration
-ratio       = target_rate / rate          (1.15 if rate ≤ 0)
-Kint_new    = Kint × clamp(ratio, 1/1.15, 1.15)
+ratio       = clamp(target_rate / rate, 1/2, 2)          (2 if rate ≤ 0)
+w           = n + 2, capped at 50                      n = windows already learned
+Kint_new    = Kint × ratio^(1 / (w + 1))
 ```
 
-Kint moves by at most ±15% per window and stays within [0.01, 3.0]. A bounded step converges toward the median of the ratio: an isolated window disturbed by noise or by the sun cannot move Kint much.
+The window estimates the Kint that would give the target rate, `Kint × ratio`, bounded to a factor 2 of the current Kint. Kint is the weighted geometric mean of these estimates, the Kint of the session start counting for 2 windows: each new window weighs less than the previous one, the noise of the windows averages out, and an isolated window disturbed by noise or by the sun cannot move Kint much. Kint stays within [0.01, 3.0].
 
 If the room crossed the setpoint during the window (`mean_gap ≤ 0`), the window is not used.
 
@@ -157,10 +158,10 @@ Samples above the setpoint are ignored when the power is very low (the room is c
 The samples are combined with a **weighted average**:
 
 ```
-Kext_new = (Kext × n + Kext_target) / (n + 1)       n = number of samples, capped at 50
+Kext_new = (Kext × w + Kext_target) / (w + 1)       w = n + 2, capped at 50       n = number of samples
 ```
 
-The configured Kext has no weight: the first sample replaces it, then each sample weighs 1/(n+1). For a fixed quantity, the average gives the least noisy estimate.
+The Kext of the session start counts for 2 samples, so that a single sample taken in unusual conditions cannot replace it. For a fixed quantity, the average gives the least noisy estimate.
 
 ---
 
@@ -197,7 +198,8 @@ A fixed weight lets Kext follow a quantity that drifts slowly. The new value is 
 |----------|-------|------|
 | Minimum gap for a Kint window | 0.3°C | Kint is learned only when the room has a gap to close |
 | Window duration | 10 min to max(30 min, T_cl), set from the previous rise speed | About 0.3°C of change per window |
-| Maximum Kint step | ×1.15 / ÷1.15 | Bounded step per window |
+| Bounds of a window's Kint estimate | ×2 / ÷2 of the current Kint | Limits an outlier window |
+| Weight of the starting Kint | 2 windows | Weighted geometric mean of the window estimates |
 | Kint bounds | 0.01 – 3.0 | |
 | Kint windows to end the session | 15 | |
 | Kint steps in the same direction that prevent the end | 5 | |

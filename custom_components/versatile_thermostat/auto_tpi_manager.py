@@ -48,7 +48,9 @@ KINT_WINDOW_MIN_MINUTES = 30.0  # Max duration of a Kint window when the rise is
 KINT_WINDOW_SHORTEST_MINUTES = 10.0  # Shortest Kint window (and at least 2 cycles)
 KINT_WINDOW_RISE = 0.3  # Expected temperature change over a window (°C), used to size it from the previous rise
 KINT_RATE_LOOKBACK_MINUTES = 20.0  # Span used to measure the rise before a window
-KINT_MAX_STEP = 1.15  # Max multiplicative Kint change per window
+KINT_ESTIMATE_MAX_RATIO = 2.0  # Bounds of the Kint estimate of one window, as a factor of the current Kint
+KINT_START_WEIGHT = 2  # Number of windows the Kint of the session start counts for in the Kint average
+KINT_MAX_WEIGHT = 50  # Max weight of the current Kint in the Kint average
 KINT_WINDOWS_TO_FINISH = 15  # Kint windows needed to end the learning
 KINT_TREND_TO_FINISH = 5  # The learning does not end while this many Kint steps in a row went the same way
 KINT_TOO_HIGH_FACTOR = 1.5  # Kint above this factor of the Kint suggested by a rise at full power is too high
@@ -59,6 +61,8 @@ KEXT_SETTLE_FACTOR = 3.0  # Kext is learned only after KEXT_SETTLE_FACTOR closed
 KEXT_FORCE_SETTLE_FACTOR = 12.0  # ... and once the room came near the setpoint, or after this many closed-loop times
 CONTINUOUS_KEXT_ALPHA = 0.04  # Fixed smoothing of the continuous Kext learning
 KINT_COUNT_START = 1  # Initial value of the Kint window counter
+KEXT_START_WEIGHT = 2  # Number of samples the Kext of the session start counts for in the Kext weighted average
+KEXT_MAX_WEIGHT = 50  # Max weight of the current Kext in the Kext weighted average
 CONFIG_COEF_TOLERANCE = 0.0015  # Coefficients are written to the configuration with 3 decimals
 
 
@@ -978,12 +982,14 @@ class AutoTpiManager:
         return min(longest, max(shortest, 60.0 * KINT_WINDOW_RISE / rate))
 
     def _learn_kint_from_window(self, start_temp: float, end_temp: float, elapsed_min: float, is_cool: bool) -> None:
-        """Move Kint one bounded step toward the target closing rate of the gap.
+        """Average the Kint estimate of the window into Kint.
 
         Target rate r* = mean gap / T_cl. Observed rate r = room temperature change / duration.
-        With Kext compensating the losses, r = capacity * Kint * gap, so the fixed point is
-        Kint = 1 / (capacity * T_cl). The bounded multiplicative step converges toward the
-        median ratio, which keeps isolated noisy windows from driving Kint.
+        With Kext compensating the losses, r = capacity * Kint * gap, so the window estimates
+        the Kint that gives the target rate as Kint * r* / r, bounded to a factor
+        KINT_ESTIMATE_MAX_RATIO of the current Kint. Kint is the weighted geometric mean of the
+        estimates, the Kint of the session start counting for KINT_START_WEIGHT windows: the
+        noise of the windows averages out, and a single window cannot replace the learned value.
         """
         target = self._current_target_temp
         elapsed_h = elapsed_min / 60.0
@@ -1000,11 +1006,15 @@ class AutoTpiManager:
             return
 
         target_rate = mean_gap / (self.closed_loop_time_min / 60.0)
-        ratio = target_rate / rate if rate > 0 else KINT_MAX_STEP
-        ratio = min(KINT_MAX_STEP, max(1.0 / KINT_MAX_STEP, ratio))
+        ratio = target_rate / rate if rate > 0 else KINT_ESTIMATE_MAX_RATIO
+        ratio = min(KINT_ESTIMATE_MAX_RATIO, max(1.0 / KINT_ESTIMATE_MAX_RATIO, ratio))
 
+        # Weighted geometric mean: the estimate old_coeff * ratio weighs 1 against the weight of
+        # the current Kint (the windows already learned plus the starting weight)
         old_coeff = self.state.coeff_indoor_cool if is_cool else self.state.coeff_indoor_heat
-        new_coeff = min(self._max_coef_int, max(MIN_KINT, old_coeff * ratio))
+        learned = (self.state.coeff_indoor_cool_autolearn if is_cool else self.state.coeff_indoor_autolearn) - self._avg_initial_weight
+        weight_old = min(max(0, learned) + KINT_START_WEIGHT, KINT_MAX_WEIGHT)
+        new_coeff = min(self._max_coef_int, max(MIN_KINT, old_coeff * ratio ** (1.0 / (weight_old + 1))))
 
         # Steps that keep going the same way mean Kint is still far from its value
         direction = (new_coeff > old_coeff) - (new_coeff < old_coeff)
@@ -1154,9 +1164,9 @@ class AutoTpiManager:
         count = self.state.coeff_outdoor_cool_autolearn if is_cool else self.state.coeff_outdoor_autolearn
         old_coeff = current_outdoor
 
-        # Weighted average: the configured Kext has no weight (the Kext counter starts at 0),
-        # then each sample weighs 1 / (count + 1), with the count capped at 50.
-        weight_old = min(count, 50)
+        # Weighted average: the Kext of the session start counts for KEXT_START_WEIGHT samples,
+        # so that a single sample taken in unusual conditions cannot replace it.
+        weight_old = min(count + KEXT_START_WEIGHT, KEXT_MAX_WEIGHT)
         avg_coeff = ((old_coeff * weight_old) + coeff_new) / (weight_old + 1)
         _LOGGER.debug("%s - Auto TPI: Outdoor Weighted Average: old=%.3f (weight=%d, real_count=%d), new=%.3f, result=%.3f", self._name, old_coeff, weight_old, count, coeff_new, avg_coeff)
 

@@ -122,11 +122,12 @@ Kint uczy się w **oknach** kilku kolejnych cykli, nigdy na podstawie pojedyncze
 mean_gap    = Setpoint − (T_start + T_end) / 2
 target_rate = mean_gap / T_cl
 rate        = (T_end − T_start) / duration
-ratio       = target_rate / rate          (1.15 if rate ≤ 0)
-Kint_new    = Kint × clamp(ratio, 1/1.15, 1.15)
+ratio       = clamp(target_rate / rate, 1/2, 2)          (2 if rate ≤ 0)
+w           = n + 2, ograniczone do 50                 n = już wyuczone okna
+Kint_new    = Kint × ratio^(1 / (w + 1))
 ```
 
-Kint zmienia się najwyżej o ±15% na okno i pozostaje w przedziale [0.01, 3.0]. Ograniczony krok zbiega do mediany stosunku: pojedyncze okno zakłócone szumem lub słońcem nie może mocno przesunąć Kint.
+Okno szacuje Kint, który dałby docelową prędkość, `Kint × ratio`, ograniczony do dwukrotności lub połowy bieżącego Kint. Kint jest ważoną średnią geometryczną tych oszacowań, przy czym Kint z początku sesji liczy się jak 2 okna: każde nowe okno waży mniej niż poprzednie, szum okien się uśrednia, a pojedyncze okno zakłócone szumem lub słońcem nie może mocno przesunąć Kint. Kint pozostaje w przedziale [0.01, 3.0].
 
 Jeśli pomieszczenie przekroczyło nastawę w trakcie okna (`mean_gap ≤ 0`), okno nie jest wykorzystywane.
 
@@ -157,10 +158,10 @@ Próbki powyżej nastawy są ignorowane, gdy moc jest bardzo niska (pomieszczeni
 Próbki są łączone za pomocą **średniej ważonej**:
 
 ```
-Kext_new = (Kext × n + Kext_target) / (n + 1)       n = liczba próbek, ograniczona do 50
+Kext_new = (Kext × w + Kext_target) / (w + 1)       w = n + 2, ograniczone do 50  n = liczba próbek
 ```
 
-Skonfigurowany Kext nie ma wagi: pierwsza próbka go zastępuje, a każda kolejna waży 1/(n+1). Dla stałej wielkości średnia daje najmniej zaszumiony szacunek.
+Kext z początku sesji liczy się jak 2 próbki, aby pojedyncza próbka pobrana w nietypowych warunkach nie mogła go zastąpić. Dla stałej wielkości średnia daje najmniej zaszumiony szacunek.
 
 ---
 
@@ -197,7 +198,8 @@ Stała waga pozwala Kext podążać za wielkością, która powoli się zmienia.
 |----------|-------|------|
 | Minimalne odchylenie dla okna Kint | 0.3°C | Kint jest uczony tylko wtedy, gdy pomieszczenie ma odchylenie do zmniejszenia |
 | Czas trwania okna | 10 min do max(30 min, T_cl), ustalany na podstawie poprzedniej szybkości wzrostu | Około 0.3°C zmiany na okno |
-| Maksymalny krok Kint | ×1.15 / ÷1.15 | Ograniczony krok na okno |
+| Granice oszacowania Kint jednego okna | ×2 / ÷2 bieżącego Kint | Ogranicza odstające okno |
+| Waga początkowego Kint | 2 okna | Ważona średnia geometryczna oszacowań |
 | Granice Kint | 0.01 – 3.0 | |
 | Okna Kint do zakończenia sesji | 15 | |
 | Kroki Kint w tym samym kierunku, które blokują zakończenie | 5 | |

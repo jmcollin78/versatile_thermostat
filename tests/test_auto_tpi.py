@@ -12,7 +12,8 @@ from homeassistant.util import dt as dt_util
 from custom_components.versatile_thermostat.auto_tpi_manager import (
     AutoTpiManager,
     AutoTpiState,
-    KINT_MAX_STEP,
+    KINT_ESTIMATE_MAX_RATIO,
+    KINT_START_WEIGHT,
     KINT_WINDOW_MIN_MINUTES,
     STORAGE_VERSION,
     STORAGE_KEY_PREFIX,
@@ -280,24 +281,40 @@ def _run_kint_window(manager, start_temp, end_temp, power=0.5, end_cycle_valid=T
 
 
 async def test_kint_window_slow_rise_increases_kint(manager):
-    """A rise slower than the target rate increases Kint by at most one bounded step."""
+    """A rise far slower than the target rate gives the bounded estimate, averaged with the starting Kint."""
     manager.state.coeff_indoor_heat = 0.5
 
     opened = _run_kint_window(manager, start_temp=19.0, end_temp=19.05)
 
     assert opened is not None
-    assert manager.state.coeff_indoor_heat == pytest.approx(0.5 * KINT_MAX_STEP)
+    # The starting Kint counts for KINT_START_WEIGHT windows in the geometric mean
+    assert manager.state.coeff_indoor_heat == pytest.approx(0.5 * KINT_ESTIMATE_MAX_RATIO ** (1.0 / (KINT_START_WEIGHT + 1)))
     assert manager.state.last_learning_status == "learned_indoor_heat"
     assert manager.state.coeff_indoor_autolearn == 2
 
 
+async def test_each_kint_window_weighs_less_than_the_previous_one(manager):
+    """Kint is the weighted geometric mean of the window estimates: the n-th window weighs 1 / (n + KINT_START_WEIGHT)."""
+    manager.state.coeff_indoor_heat = 0.5
+    manager.state.coeff_indoor_autolearn = 1
+
+    _run_kint_window(manager, start_temp=19.0, end_temp=19.05)
+    first = manager.state.coeff_indoor_heat
+    manager._kint_window_start = None  # the next window opens on the same test clock
+    _run_kint_window(manager, start_temp=19.0, end_temp=19.05)
+
+    assert first == pytest.approx(0.5 * KINT_ESTIMATE_MAX_RATIO ** (1.0 / 3.0))
+    assert manager.state.coeff_indoor_heat == pytest.approx(first * KINT_ESTIMATE_MAX_RATIO ** (1.0 / 4.0))
+
+
 async def test_kint_window_fast_rise_decreases_kint(manager):
-    """A rise faster than the target rate decreases Kint by at most one bounded step."""
+    """A rise faster than the target rate decreases Kint toward the estimate of the window."""
     manager.state.coeff_indoor_heat = 0.5
 
     _run_kint_window(manager, start_temp=19.0, end_temp=19.9)
 
-    assert manager.state.coeff_indoor_heat == pytest.approx(0.5 / KINT_MAX_STEP)
+    # Mean gap 0.55 over T_cl 30 min: target 1.1 °C/h; measured 0.9 °C in 30 min: 1.8 °C/h
+    assert manager.state.coeff_indoor_heat == pytest.approx(0.5 * (1.1 / 1.8) ** (1.0 / (KINT_START_WEIGHT + 1)))
 
 
 async def test_kint_window_not_opened_near_setpoint(manager):
@@ -753,6 +770,40 @@ async def test_written_coefficients_are_reported_to_the_regulation(manager):
     assert applied == [(None, 0.0162), (0.7, 0.02)]
 
 
+def _kext_weight_manager(mock_hass, mock_config_entry) -> AutoTpiManager:
+    """Manager with Kint 0.6 and a starting Kext of 0.01."""
+    return AutoTpiManager(
+        hass=mock_hass,
+        config_entry=mock_config_entry,
+        unique_id="test_kext_weight",
+        name="test_kext_weight",
+        cycle_min=5,
+        coef_int=0.6,
+        coef_ext=0.01,
+        heater_heating_time=10,
+    )
+
+
+def _learn_kext_sample(manager: AutoTpiManager) -> None:
+    """One Kext sample 0.5 below a 19 setpoint and 10 above the outdoor temperature: current Kext + 0.6 * 0.5 / 10."""
+    manager.state.last_order = 19.0
+    manager.state.last_power = 0.5
+    manager._current_target_temp = 19.0
+    assert manager._learn_outdoor(18.5, 9.0)
+
+
+async def test_starting_kext_counts_for_two_samples(mock_hass, mock_store, mock_config_entry):
+    """The Kext of the session start counts for 2 samples, so one sample cannot replace it."""
+    manager = _kext_weight_manager(mock_hass, mock_config_entry)
+    await manager.start_learning(reset_data=True)
+
+    for count, expected in enumerate([0.02, 0.0275], start=1):
+        _learn_kext_sample(manager)
+        assert manager.state.coeff_outdoor_heat == pytest.approx(expected)
+        # The counter keeps counting the samples only (end of session, continuous Kext bootstrap)
+        assert manager.state.coeff_outdoor_autolearn == count
+
+
 @pytest.mark.parametrize("learning_active, expected_kext", [(False, 0.034), (True, 0.0162)])
 async def test_load_aligns_stored_coefficients_with_configuration_outside_sessions(mock_hass, mock_store, mock_config_entry, learning_active, expected_kext):
     """Outside a learning session, a coefficient changed in the configuration replaces the stored one."""
@@ -943,7 +994,8 @@ async def test_kint_window_delays_tolerate_cycle_end_drift(manager):
         manager._process_kint_window(True)
 
     assert manager.state.last_learning_status == "learned_indoor_heat"
-    assert manager.state.coeff_indoor_heat == pytest.approx(1.0 / KINT_MAX_STEP)
+    # Mean gap 0.25 over T_cl 30 min: target 0.5 °C/h; measured 0.3 °C in 30 min: 0.6 °C/h
+    assert manager.state.coeff_indoor_heat == pytest.approx((0.5 / 0.6) ** (1.0 / (KINT_START_WEIGHT + 1)), rel=1e-3)
 
 
 @pytest.mark.parametrize("previous_rise, expected_min", [(0.0, 30.0), (0.05, 30.0), (0.4, 15.0), (2.0, 10.0)])

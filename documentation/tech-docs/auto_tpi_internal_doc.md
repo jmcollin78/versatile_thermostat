@@ -73,11 +73,12 @@ Kint est appris sur des fenêtres de plusieurs cycles, car sur un cycle de 5 min
     mean_gap    = consigne − (T_début + T_fin) / 2      (inversé en cool)
     target_rate = mean_gap / T_cl
     rate        = (T_fin − T_début) / durée               (inversé en cool)
-    ratio       = target_rate / rate   (KINT_MAX_STEP si rate ≤ 0)
-    Kint        = clamp(Kint · clamp(ratio, 1/KINT_MAX_STEP, KINT_MAX_STEP), MIN_KINT, MAX_KINT)
+    ratio       = clamp(target_rate / rate, 1/KINT_ESTIMATE_MAX_RATIO, KINT_ESTIMATE_MAX_RATIO)   (KINT_ESTIMATE_MAX_RATIO si rate ≤ 0)
+    w           = min(n + KINT_START_WEIGHT, KINT_MAX_WEIGHT)          n = fenêtres déjà apprises
+    Kint        = clamp(Kint · ratio^(1 / (w + 1)), MIN_KINT, MAX_KINT)
     ```
     Si `mean_gap ≤ 0`, la fenêtre n'est pas utilisée (`kint_window_crossed_setpoint`).
-*   Le compteur `coeff_indoor_autolearn` démarre à `KINT_COUNT_START` (1). Le pas borné converge vers la médiane du ratio.
+*   Le compteur `coeff_indoor_autolearn` démarre à `KINT_COUNT_START` (1). Kint est la moyenne géométrique pondérée des estimations `Kint · ratio` des fenêtres, le Kint de départ valant `KINT_START_WEIGHT` (2) fenêtres.
 
 ---
 
@@ -97,7 +98,7 @@ Kint est appris sur des fenêtres de plusieurs cycles, car sur un cycle de 5 min
 *   Conditions : T_ext du bon côté de la consigne, |écart| > 0,05 et ≤ `KEXT_LEARNING_MAX_GAP` (1 °C), sauf dépassement avec puissance ≥ 10 %.
 *   Exclusions : dépassement avec puissance < 1 % (`anomalous_overheating`), retour naturel vers la consigne avec puissance < 10 % (`cooling_down_naturally` / `warming_up_naturally`).
 *   Cible : `Kext + Kint · (écart_int / écart_ext)`, limitée à 1,2.
-*   Lissage : moyenne pondérée `(Kext · n + cible) / (n + 1)`, `n` = nombre d'échantillons plafonné à 50. Le Kext configuré n'a pas de poids (`n` démarre à 0).
+*   Lissage : moyenne pondérée `(Kext · w + cible) / (w + 1)`, `w = min(n + KEXT_START_WEIGHT, KEXT_MAX_WEIGHT)` = `min(n + 2, 50)`, `n` = nombre d'échantillons (démarre à 0) : le Kext de départ vaut 2 échantillons. Le compteur `n` seul sert à la fin de session et à l'amorçage du Kext continu.
 
 ### D. Kext Continu (`_learn_kext_continuous`)
 *   Hors session, si `auto_tpi_continuous_kext` est activé et qu'au moins un échantillon Kext existe.
