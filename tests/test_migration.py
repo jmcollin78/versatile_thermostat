@@ -2,6 +2,7 @@
 
 """Test the Security featrure"""
 
+from types import SimpleNamespace
 from unittest.mock import patch, call, PropertyMock, MagicMock
 from datetime import timedelta, datetime
 import logging
@@ -19,9 +20,27 @@ from custom_components.versatile_thermostat import (
     async_migrate_auto_start_stop,
     async_migrate_entry,
 )
+from custom_components.versatile_thermostat.commons import get_device_model
 from .commons import *  # pylint: disable=wildcard-import, unused-wildcard-import
 
 logging.getLogger().setLevel(logging.DEBUG)
+
+
+@pytest.mark.parametrize(
+    "device_info, expected",
+    [
+        (None, None),
+        ({}, None),
+        ({"model": DOMAIN}, DOMAIN),
+        # Stands for the DeviceInfo dataclass, which is read by attribute
+        (SimpleNamespace(model=DOMAIN), DOMAIN),
+        # An unset dataclass field holds a sentinel object
+        (SimpleNamespace(model=object()), None),
+    ],
+)
+def test_get_device_model(device_info, expected):
+    """The model is read from both dict and dataclass device infos."""
+    assert get_device_model(SimpleNamespace(device_info=device_info)) == expected
 
 
 @pytest.mark.parametrize(

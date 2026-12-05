@@ -23,6 +23,22 @@ def is_finite_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def get_device_model(entity: Any) -> str | None:
+    """Return the model declared in the device info of an entity, None if there is none.
+
+    Device info is a dataclass from Home Assistant 2026.12, and a dict before that
+    or when an integration builds it by hand.
+    """
+    device_info = entity.device_info
+    if not device_info:
+        return None
+    if isinstance(device_info, dict):
+        return device_info.get("model")
+    # An unset dataclass field holds the Undefined sentinel, not None
+    model = device_info.model
+    return model if isinstance(model, str) else None
+
+
 def round_to_nearest(n: float, x: float) -> float:
     """Round a number to the nearest x (which should be decimal but not null)
     Example:

@@ -29,6 +29,7 @@ from .base_thermostat import BaseThermostat
 
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
 
+from .commons import get_device_model
 from .vtherm_central_api import VersatileThermostatAPI, async_update_entry_without_reload
 
 _LOGGER = get_vtherm_logger(__name__)
@@ -94,7 +95,7 @@ async def async_migrate_auto_start_stop(hass: HomeAssistant) -> int:
     migrated = 0
     for entity in list(component.entities):
         try:
-            if not entity.device_info or entity.device_info.get("model") != DOMAIN:
+            if get_device_model(entity) != DOMAIN:
                 continue
             entry = entity.config_entry
             if entry is None:
