@@ -35,7 +35,8 @@
                     "heating_failure_detection": "加热故障检测 (已弃用)",
                     "auto_tpi_configuration": "Auto TPI - 配置",
                     "finalize": "全部完成",
-                    "configuration_not_complete": "配置未完成"
+                    "configuration_not_complete": "配置未完成",
+                    "humidity": "湿度"
                 }
             },
             "lock": {
@@ -359,6 +360,18 @@
                 "data": {
                     "auto_start_stop_level": "检测级别"
                 }
+            },
+            "humidity": {
+                "title": "湿度",
+                "description": "使用外部湿度传感器。检测到的传感器：{humidity_detected}",
+                "data": {
+                    "use_humidity_feature": "使用湿度传感器",
+                    "humidity_sensor_entity_id": "湿度传感器"
+                },
+                "data_description": {
+                    "use_humidity_feature": "关闭此选项后，仅使用底层温控设备提供的湿度。",
+                    "humidity_sensor_entity_id": "留空以自动使用检测到的传感器。"
+                }
             }
         },
         "error": {
@@ -413,7 +426,8 @@
                     "lock": "锁定",
                     "heating_failure_detection": "加热故障检测 (已弃用)",
                     "finalize": "全部完成",
-                    "configuration_not_complete": "配置未完成"
+                    "configuration_not_complete": "配置未完成",
+                    "humidity": "湿度"
                 }
             },
             "lock": {
@@ -739,6 +753,18 @@
                 "data": {
                     "auto_start_stop_level": "检测级别"
                 }
+            },
+            "humidity": {
+                "title": "湿度 - {name}",
+                "description": "使用外部湿度传感器。检测到的传感器：{humidity_detected}",
+                "data": {
+                    "use_humidity_feature": "使用湿度传感器",
+                    "humidity_sensor_entity_id": "湿度传感器"
+                },
+                "data_description": {
+                    "use_humidity_feature": "关闭此选项后，仅使用底层温控设备提供的湿度。",
+                    "humidity_sensor_entity_id": "留空以自动使用检测到的传感器。"
+                }
             }
         },
         "error": {
@@ -914,6 +940,65 @@
             "boost_ac_away_temp": {
                 "name": "离家增强空调"
             }
+        },
+        "sensor": {
+            "energy": {
+                "name": "能耗"
+            },
+            "mean_power_cycle": {
+                "name": "周期平均功率"
+            },
+            "power_percent": {
+                "name": "功率百分比"
+            },
+            "auto_tpi_learning": {
+                "name": "自动 TPI 学习状态",
+                "state": {
+                    "disabled": "已禁用",
+                    "active": "学习中",
+                    "off": "关闭"
+                }
+            },
+            "valve_open_percent": {
+                "name": "阀门开度"
+            },
+            "on_time": {
+                "name": "开启时长"
+            },
+            "off_time": {
+                "name": "关闭时长"
+            },
+            "last_temperature_date": {
+                "name": "最近一次室温更新时间"
+            },
+            "last_external_temperature_date": {
+                "name": "最近一次室外温度更新时间"
+            },
+            "temperature_slope": {
+                "name": "温度变化率"
+            },
+            "regulated_temperature": {
+                "name": "调节后的温度"
+            },
+            "ema_temperature": {
+                "name": "指数移动平均温度"
+            },
+            "nb_device_active_boiler": {
+                "name": "锅炉的运行设备数"
+            },
+            "total_power_active_boiler": {
+                "name": "锅炉的运行设备总功率"
+            }
+        },
+        "select": {
+            "auto_start_stop_stop_mode": {
+                "name": "自动启停时的停止模式",
+                "state": {
+                    "off": "关闭",
+                    "fan_only": "仅送风",
+                    "dry": "除湿"
+                }
+            }
         }
     },
     "services": {
@@ -996,5 +1081,15 @@
             }
         }
     },
-    "exceptions": {}
+    "exceptions": {},
+    "issues": {
+        "auto_tpi_kint_too_high": {
+            "title": "自动 TPI：{name} 的 Kint 过高，无法学习",
+            "description": "在 {name} 的学习过程中，供暖设备一直以满功率运行，直到室温接近目标温度。Kint 的初始值（{kint}）过高，无法学习。根据观测到的升温情况，建议将 Kint 设为约 {suggested}。请在恒温器的 TPI 设置中输入该值，并使用 `reinitialise: true` 重新开始学习。开始学习或成功学得 Kint 后，这条消息将消失。"
+        },
+        "auto_tpi_relearn": {
+            "title": "自动 TPI：重新学习 {name} 的系数",
+            "description": "{name} 的自动 TPI 学习算法已改进。先前学得的系数（Kint 为 {kint}，Kext 为 {kext}）可能不准确，尤其是 Kint 常常偏低。请从自动 TPI 卡片、Equinox 仪表板或通过 `versatile_thermostat.set_auto_tpi_mode` 操作重新开始学习。新一轮学习将从 Kint 0.6 开始。学习开始后，这条消息将消失。"
+        }
+    }
 }
