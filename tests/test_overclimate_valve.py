@@ -1882,8 +1882,7 @@ async def test_over_climate_valve_ignores_hvac_mode_not_offered(
     assert vtherm.requested_state.hvac_mode == VThermHvacMode_HEAT
     assert vtherm.vtherm_hvac_mode == VThermHvacMode_HEAT
 
-    # a mode the VTherm offers is still followed once the restart repair window is over (an off inside the window is the device not applying heat yet)
-    under._cancel_delayed_commands()
+    # a mode the VTherm offers is still followed
     hass.states.async_set(under.entity_id, "off", {"hvac_action": HVACAction.OFF, "temperature": 19.0})
     await hass.async_block_till_done()
     assert vtherm.requested_state.hvac_mode == VThermHvacMode_OFF

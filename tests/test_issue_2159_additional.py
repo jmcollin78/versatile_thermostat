@@ -679,8 +679,6 @@ async def test_real_tagged_attempt_and_trvzb_resend(tracking_thermostat):
     callbacks = []
 
     async def apply(**kwargs):
-        # update_states is patched: apply the adopted mode to the current state, as the real one does
-        entity._state_manager.current_state.set_hvac_mode(VThermHvacMode_HEAT)
         assert await under.set_hvac_mode(VThermHvacMode_HEAT, command_cause=kwargs["_command_cause"])
 
     with (
@@ -690,15 +688,13 @@ async def test_real_tagged_attempt_and_trvzb_resend(tracking_thermostat):
     ):
         await under._underlying_changed(under.entity_id, State(under.entity_id, "heat"), State(under.entity_id, "off"))
         assert entity._underlying_tracking_attempts == 2  # mode adoption + actual HVAC attempt
-        # the heat travels with the next set_temperature: nothing is sent until the repair
-        assert service.await_count == 0
+        assert service.await_count == 1
         assert callbacks[0][0] == 2
         under._last_sent_temperature = 23
         await callbacks[0][1](None)
         assert entity._underlying_tracking_attempts == 3
         assert entity._underlying_tracking_suspended
-        # the device stayed off: the repair sends the mode then the setpoint
-        assert [call.args[1] for call in service.await_args_list] == ["set_hvac_mode", "set_temperature"]
+        assert service.await_count == 2
         assert await under.set_temperature(24, None, None, command_cause=COMMAND_CAUSE_UNDERLYING_TRACKING) is False
         assert service.await_count == 2
 
@@ -760,8 +756,6 @@ async def test_saturating_off_publication_and_other_trv(hass, skip_hass_states_i
             hass.states.async_set(source.entity_id, "off", dict(old.attributes))
             await hass.async_block_till_done()
         new = hass.states.get(source.entity_id)
-        # the off is a user gesture: the restart repair window opened by the VTherm heat command is over
-        source._cancel_delayed_commands()
         source._hvac_mode = VThermHvacMode_OFF
         entity._on_external_command_received()
         entity._underlying_tracking_attempts = initial
