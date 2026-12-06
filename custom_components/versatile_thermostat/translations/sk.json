@@ -667,7 +667,7 @@
         "data_description": {}
       },
       "heating_failure_detection": {
-        "title": "Detekcia porúch vykurovania",
+        "title": "Detekcia porúch vykurovania - {name}",
         "description": "Konfigurácia funkcie detekcie porúch vykurovania. Detekuje anomálie, keď sa očakáva vykurovanie, ale teplota nestúpa, alebo keď je vykurovanie vypnuté, ale teplota stále stúpa. Zastaraná funkcia, nahradená pluginom {heating_failure_detection_plugin_link}. Konfigurácia v jadre funguje ďalej, ale nové inštalácie by mali používať plugin.",
         "data": {
           "use_heating_failure_detection_feature": "Povoliť detekciu porúch vykurovania",
