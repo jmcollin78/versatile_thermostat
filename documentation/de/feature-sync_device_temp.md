@@ -78,6 +78,7 @@ VTherm:
 - Vermeidet Schwankungen durch Ausgleich,
 - Funktioniert mit allen Geräten, die eine Kalibrierungs-`number`-Entity bereitstellen,
 - Die Kalibrierung wird jedes Mal gesendet, wenn eine neue Temperatur vom Raumsensor empfangen wird, unabhängig vom Berechnungszyklus von _VTherm_.
+- Ändert sich die Raumtemperatur nicht, wird der Versatz alle 30 Minuten im nächsten Berechnungszyklus neu berechnet und gesendet, wenn er abweicht.
 
 ### Modus 2: Direkte Übernahme einer externen Temperatur
 
@@ -98,6 +99,7 @@ VTherm:
 - Funktioniert mit bestimmten Geräten, die den Parameter `external_temperature_input` unterstützen,
 - Das Gerät kann diese Temperatur direkt für seine Regelung verwenden,
 - Die Temperatur wird jedes Mal gesendet, wenn eine neue Temperatur vom Raumsensor empfangen wird, unabhängig vom Berechnungszyklus von _VTherm_.
+- Ändert sich die Raumtemperatur nicht, wird die Temperatur alle 30 Minuten im nächsten Berechnungszyklus erneut gesendet, damit ein Gerät, das eine nicht aufgefrischte externe Temperatur verwirft (das Sonoff TRVZB wechselt nach etwa 2 Stunden auf seinen internen Sensor zurück), sie weiter verwendet.
 
 
 **Nachteile**:

@@ -78,6 +78,7 @@ VTherm :
 - Évite les oscillations dues à la compensation,
 - Fonctionne avec tous les équipements exposant une entité `number` de calibration,
 - La calibration est envoyée à chaque réception d'une nouvelle température du capteur de la pièce indépendamment du cycle de calcul du _Vtherm_.
+- Si la température de la pièce ne change pas, le décalage est recalculé toutes les 30 minutes au cycle de calcul suivant et envoyé s'il diffère.
 
 ### Mode 2 : copie directe de la température externe
 
@@ -98,6 +99,7 @@ VTherm :
 - Fonctionne avec certains équipements qui acceptent le paramètre `external_temperature_input`,
 - L'équipement peut utiliser directement cette température pour sa régulation,
 - La température est envoyée à chaque réception d'une nouvelle température du capteur de la pièce indépendamment du cycle de calcul du _Vtherm_.
+- Si la température de la pièce ne change pas, la température est renvoyée toutes les 30 minutes au cycle de calcul suivant, pour qu'un équipement qui abandonne une température externe non rafraîchie (le Sonoff TRVZB revient à son capteur interne après environ 2 heures) continue de l'utiliser.
 
 
 **Inconvénients** :

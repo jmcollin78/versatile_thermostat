@@ -85,6 +85,7 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         self._last_regulation_change = None  # NowClass.get_now(hass)
         self._sync_entity_list: list[str] = []
         self._sync_with_calibration: bool = False
+        self._last_device_temp_sync: datetime | None = None
 
         # super.__init__ calls post_init at the end. So it must be called after regulation initialization
         super().__init__(hass, unique_id, name, entry_infos)
@@ -1255,6 +1256,11 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             _LOGGER.debug("%s - async_control_heating is called but the entity is not initialized yet. Skip the cycle", self)
             return False
 
+        # A stable room temperature fires no event, so the device temperature is refreshed here
+        last_sync = self._last_device_temp_sync
+        if self.has_sync_entities and (last_sync is None or (self.now - last_sync).total_seconds() >= SYNC_DEVICE_TEMP_REFRESH_SEC):
+            await self.synchronize_device_temperature()
+
         # Check if we need to auto start/stop the Vtherm
         old_stop = self.auto_start_stop_manager.is_auto_stop_detected
         new_stop = await self.auto_start_stop_manager.refresh_state()
@@ -1315,6 +1321,7 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             _LOGGER.debug("%s - VTherm is not ready. Skip the device temperature synchronization", self)
             return
 
+        self._last_device_temp_sync = self.now
         for idx, sync_entity_id in enumerate(self._sync_entity_list):
             sync_entity_state = self._hass.states.get(sync_entity_id)
             if not sync_entity_state:

@@ -78,6 +78,7 @@ VTherm:
 - Avoids oscillations due to compensation,
 - Works with all devices exposing a calibration `number` entity,
 - The calibration is sent each time a new temperature is received from the room sensor independently of the _VTherm_ calculation cycle.
+- When the room temperature does not change, the offset is computed again every 30 minutes at the next calculation cycle and sent if it differs.
 
 #### Mode 2: Direct Copy of External Temperature
 
@@ -98,6 +99,7 @@ VTherm:
 - Works with certain devices that accept the `external_temperature_input` parameter,
 - The device can directly use this temperature for its regulation,
 - The temperature is sent each time a new temperature is received from the room sensor independently of the _VTherm_ calculation cycle.
+- When the room temperature does not change, the temperature is sent again every 30 minutes at the next calculation cycle, so that a device which drops an external temperature that is not refreshed (the Sonoff TRVZB falls back to its internal sensor after about 2 hours) keeps using it.
 
 
 **Disadvantages**:
