@@ -15,6 +15,7 @@ from custom_components.versatile_thermostat.auto_tpi_manager import (
     KINT_ESTIMATE_MAX_RATIO,
     KINT_START_WEIGHT,
     KINT_WINDOW_MIN_MINUTES,
+    SetpointApproach,
     STORAGE_VERSION,
     STORAGE_KEY_PREFIX,
 )
@@ -1115,28 +1116,79 @@ async def test_learning_does_not_end_while_kint_keeps_moving(manager, trend, fin
     assert manager.learning_active is not finished
 
 
-@pytest.mark.parametrize("kint, expect_issue", [(2.0, True), (0.6, False)])
-async def test_fast_rises_at_full_power_report_a_kint_too_high(manager, mock_issue_registry, kint, expect_issue):
-    """Rises at full power that reach the setpoint area quickly show a starting Kint too high to be learned."""
+def _run_setpoint_approach(manager, kint, window_after_cycle=None, invalid_cycle=None):
+    """Six 5-minute cycles at 100 % after a setpoint change: 18 -> 20 °C in 30 min (4 °C/h), outdoor 5 °C.
+
+    The room reaches the setpoint at the end of the last cycle. A Kint window can be learned
+    (ratio 1) after a given cycle, and a given cycle can be invalid.
+    """
+    start = datetime(2026, 1, 5, 6, 0, tzinfo=timezone.utc)
     manager.state.autolearn_enabled = True
     manager.state.coeff_indoor_heat = kint
-    start = datetime(2026, 1, 5, 6, 0, tzinfo=timezone.utc)
-    for rise in range(2):
-        day = start + timedelta(days=rise)
-        # 6 cycles of 5 min at 100 %, 18 °C -> 20 °C: 4 °C/h
+    manager.state.coeff_outdoor_heat = 0.01
+    manager.state.last_state = "heat"
+    manager.state.last_power = 1.0
+    manager._current_temp_out = 5.0
+    manager._last_setpoint_change = start
+    manager._setpoint_reached = False
+    with patch("custom_components.versatile_thermostat.auto_tpi_manager.dt_util") as mock_dt:
         for cycle in range(6):
-            manager.state.cycle_start_date = day + timedelta(minutes=5 * cycle)
-            manager.state.last_order = 21.0
+            manager.state.cycle_start_date = start + timedelta(minutes=5 * cycle)
             manager.state.last_temp_in = 18.0 + cycle / 3
             manager._current_temp_in = 18.0 + (cycle + 1) / 3
-            manager._track_saturated_rise(day + timedelta(minutes=5 * (cycle + 1)), False)
-        manager._end_saturated_rise()
+            manager._setpoint_reached = cycle == 5
+            mock_dt.now.return_value = start + timedelta(minutes=5 * (cycle + 1))
+            if cycle == window_after_cycle:
+                manager._average_kint(1.0, False)
+            manager._track_setpoint_approach(cycle != invalid_cycle)
 
-    calls = [c for c in mock_issue_registry.async_create_issue.call_args_list if c.kwargs.get("translation_key") == "auto_tpi_kint_too_high"]
-    assert bool(calls) is expect_issue
-    if expect_issue:
-        # T_cl 30 min and 4 °C/h at full power: Kint 0.5
-        assert calls[-1].kwargs["translation_placeholders"] == {"name": "test_name", "kint": "2.00", "suggested": "0.50"}
+
+@pytest.mark.parametrize("kint, expected", [(2.0, 2.0 * (1.0 / KINT_ESTIMATE_MAX_RATIO) ** (1.0 / (KINT_START_WEIGHT + 1))), (0.3, 0.3)])
+async def test_setpoint_reached_without_kint_window_brings_kint_down(manager, kint, expected):
+    """An approach without Kint window gives a Kint estimate, averaged into Kint only when lower.
+
+    T_cl 30 min, mean power 100 %, loss share 0.01 x (19 - 5) = 0.14, 4 °C/h: estimate
+    (1 - 0.14) / (4 x 0.5) = 0.43. From Kint 2.0 it is bounded to half Kint, then averaged
+    with the starting Kint; Kint 0.3 is left to the windows.
+    """
+    _run_setpoint_approach(manager, kint)
+
+    assert manager.state.coeff_indoor_heat == pytest.approx(expected)
+    assert manager.state.coeff_indoor_autolearn == (2 if kint == 2.0 else 1)
+    assert manager._approach is None
+
+
+async def test_setpoint_approach_with_a_kint_window_leaves_kint_to_the_windows(manager):
+    """Once a Kint window was learned during the approach, the approach gives no estimate."""
+    _run_setpoint_approach(manager, 2.0, window_after_cycle=2)
+
+    assert manager.state.coeff_indoor_heat == pytest.approx(2.0)
+    assert manager.state.coeff_indoor_autolearn == 2
+
+
+async def test_invalid_cycle_drops_the_setpoint_approach(manager):
+    """An invalid cycle ends the approach: the rest of the rise is not an approach from a setpoint change."""
+    _run_setpoint_approach(manager, 2.0, invalid_cycle=3)
+
+    assert manager.state.coeff_indoor_heat == pytest.approx(2.0)
+    assert manager.state.coeff_indoor_autolearn == 1
+
+
+async def test_setpoint_change_drops_the_setpoint_approach(manager):
+    """A new setpoint starts a new approach."""
+    manager._last_target_seen = 20.0
+    manager._last_hvac_mode_seen = "heat"
+    manager._approach = SetpointApproach(datetime(2026, 1, 5, 6, 0, tzinfo=timezone.utc), 18.0, False)
+    await manager.update(room_temp=18.5, ext_temp=5.0, hvac_mode="heat", target_temp=21.0)
+
+    assert manager._approach is None
+
+
+async def test_kint_too_high_issue_of_earlier_versions_is_removed(manager, mock_issue_registry):
+    """Loading the manager removes the "Kint too high" repair issue that earlier versions raised."""
+    await manager.async_load_data()
+
+    mock_issue_registry.async_delete_issue.assert_any_call(manager._hass, DOMAIN, "auto_tpi_kint_too_high_test_id")
 
 
 async def test_auto_tpi_receives_the_core_heating_failure(hass: HomeAssistant, skip_hass_states_is_state):

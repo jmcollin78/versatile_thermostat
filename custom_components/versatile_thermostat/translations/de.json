@@ -1071,10 +1071,6 @@
   },
   "exceptions": {},
   "issues": {
-    "auto_tpi_kint_too_high": {
-      "title": "Auto TPI: Kint von {name} zu hoch, um gelernt zu werden",
-      "description": "Während der Lernsitzung von {name} bleibt die Heizung auf voller Leistung, bis der Raum nahe am Sollwert ist, daher kann Kint ({kint}) nicht gelernt werden: Als Startwert ist es zu hoch. Die beobachteten Anstiege deuten auf einen Kint von etwa {suggested} hin. Setzen Sie diesen Wert in den TPI-Einstellungen des Thermostats und starten Sie dann eine neue Lernsitzung mit `reinitialise: true`. Diese Meldung verschwindet, wenn die Sitzung beginnt oder Kint gelernt wurde."
-    },
     "auto_tpi_relearn": {
       "title": "Auto TPI: Koeffizienten von {name} erneut lernen",
       "description": "Das Auto-TPI-Lernen von {name} wurde verbessert. Die zuvor gelernten Koeffizienten (Kint {kint}, Kext {kext}) sind möglicherweise falsch, Kint oft deutlich zu niedrig. Starten Sie eine neue Lernsitzung über die Auto-TPI-Karte, das Equinox-Dashboard oder die Aktion `versatile_thermostat.set_auto_tpi_mode`. Die Sitzung beginnt erneut mit Kint 0.6. Diese Meldung verschwindet, wenn sie beginnt."

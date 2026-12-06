@@ -131,6 +131,19 @@ The window estimates the Kint that would give the target rate, `Kint × ratio`, 
 
 If the room crossed the setpoint during the window (`mean_gap ≤ 0`), the window is not used.
 
+### Setpoint Reached Without a Window
+
+With a Kint far too high, the power stays high until the room is closer than 0.3°C to the setpoint: no window can open and the windows alone could never lower Kint. When the room reaches a new setpoint without any Kint window learned since the change, the whole approach gives a Kint estimate:
+
+```
+P          = mean power from the setpoint change to the setpoint
+L          = Kext × ((T_start + T_end) / 2 − T_outdoor)
+rate       = (T_end − T_start) / duration
+estimate   = (P − L) / (rate × T_cl)
+```
+
+The room moves at a speed proportional to the power left once the losses are compensated (`P − L`), so the estimate is the Kint that would give the target closed-loop time. It is used only when it is lower than Kint, as one more window in the weighted mean (same bounds and weight). Once Kint is low enough, windows open again and learn it. An approach that lasts less than 20 minutes or changes the temperature by less than 0.3°C is not used.
+
 ---
 
 ## Kext Learning
@@ -276,7 +289,6 @@ State: `active` during a session, `off` otherwise.
 | Overshoot after each rise | Heating time too short for the emitter | Increase the heating time, then restart a session |
 | Slow rise, no overshoot | Heating time too long | Decrease the heating time, then restart a session |
 | Room always below or above the setpoint | Kext not learned yet, or losses changed | Let the session end, or enable continuous Kext learning |
-| Repair "Kint too high to be learned" | The starting Kint is too high: heating stays at 100% until the room is close to the setpoint | Set the suggested Kint in the TPI settings, then restart a session with reset |
 | Learning makes no progress at all | Heating always at 100% (extreme cold) | Wait for milder weather |
 
 ### Persistence File

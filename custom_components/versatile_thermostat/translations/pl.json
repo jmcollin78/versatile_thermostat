@@ -975,10 +975,6 @@
   },
   "exceptions": {},
   "issues": {
-    "auto_tpi_kint_too_high": {
-      "title": "Auto TPI: Kint termostatu {name} jest zbyt wysoki, aby można go było nauczyć",
-      "description": "Podczas sesji uczenia {name} ogrzewanie pracuje na pełnej mocy, dopóki pomieszczenie nie zbliży się do temperatury zadanej, dlatego Kint ({kint}) nie może zostać nauczony: jako wartość początkowa jest za wysoki. Zaobserwowane wzrosty temperatury sugerują Kint około {suggested}. Ustaw tę wartość w ustawieniach TPI termostatu, a następnie rozpocznij nową sesję uczenia za pomocą `reinitialise: true`. Ten komunikat znika po rozpoczęciu sesji lub po nauczeniu się Kint."
-    },
     "auto_tpi_relearn": {
       "title": "Auto TPI: ponownie naucz się współczynników termostatu {name}",
       "description": "Uczenie Auto TPI dla {name} zostało ulepszone. Współczynniki nauczone wcześniej (Kint {kint}, Kext {kext}) mogą być błędne, a Kint często jest zbyt niski. Rozpocznij nową sesję uczenia z karty Auto TPI, z panelu Equinox lub za pomocą akcji `versatile_thermostat.set_auto_tpi_mode`. Sesja zacznie się od nowa od Kint 0.6. Ten komunikat znika po jej rozpoczęciu."

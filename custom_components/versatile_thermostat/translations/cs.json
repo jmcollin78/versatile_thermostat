@@ -1032,10 +1032,6 @@
     },
     "exceptions": {},
     "issues": {
-        "auto_tpi_kint_too_high": {
-            "title": "Auto TPI: Kint termostatu {name} je příliš vysoký na to, aby se dal naučit",
-            "description": "Během učicí relace termostatu {name} topení zůstává na plném výkonu, dokud se místnost nepřiblíží cílové teplotě, takže Kint ({kint}) nelze naučit: jako výchozí hodnota je příliš vysoký. Pozorované nárůsty teploty naznačují Kint přibližně {suggested}. Nastavte tuto hodnotu v nastavení TPI termostatu a poté spusťte novou učicí relaci pomocí `reinitialise: true`. Tato zpráva zmizí, když relace začne, nebo když se Kint naučí."
-        },
         "auto_tpi_relearn": {
             "title": "Auto TPI: znovu se naučit koeficienty termostatu {name}",
             "description": "Učení Auto TPI pro {name} bylo vylepšeno. Dříve naučené koeficienty (Kint {kint}, Kext {kext}) mohou být chybné, Kint bývá často výrazně příliš nízký. Spusťte novou učicí relaci z karty Auto TPI, z dashboardu Equinox nebo akcí `versatile_thermostat.set_auto_tpi_mode`. Relace začne znovu od Kint 0.6. Tato zpráva zmizí, když relace začne."

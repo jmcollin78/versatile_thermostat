@@ -886,10 +886,6 @@
     }
   },
   "issues": {
-    "auto_tpi_kint_too_high": {
-      "title": "Auto TPI: Kint pre {name} je príliš vysoký na naučenie",
-      "description": "Počas učiacej relácie {name} kúrenie zostáva na plnom výkone, kým sa miestnosť nepriblíži k cieľovej teplote, preto sa Kint ({kint}) nedá naučiť: ako východiskový bod je príliš vysoký. Pozorované nárasty naznačujú Kint približne {suggested}. Nastavte túto hodnotu v nastaveniach TPI termostatu a potom spustite novú učiacu reláciu s `reinitialise: true`. Táto správa zmizne, keď relácia začne alebo keď sa Kint naučí."
-    },
     "auto_tpi_relearn": {
       "title": "Auto TPI: znovu naučiť koeficienty pre {name}",
       "description": "Učenie Auto TPI pre {name} bolo vylepšené. Koeficienty naučené predtým (Kint {kint}, Kext {kext}) môžu byť chybné, Kint je často výrazne nízky. Spustite novú učiacu reláciu z karty Auto TPI, z dashboardu Equinox alebo akciou `versatile_thermostat.set_auto_tpi_mode`. Relácia sa spustí znova od Kint 0.6. Táto správa zmizne, keď sa relácia spustí."

@@ -131,6 +131,19 @@ La fenêtre estime le Kint qui donnerait la vitesse visée, `Kint × ratio`, bor
 
 Si la pièce a franchi la consigne pendant la fenêtre (`mean_gap ≤ 0`), la fenêtre n'est pas utilisée.
 
+### Consigne atteinte sans fenêtre
+
+Avec un Kint beaucoup trop haut, la puissance reste élevée jusqu'à ce que la pièce soit à moins de 0,3°C de la consigne : aucune fenêtre ne peut s'ouvrir et les fenêtres seules ne pourraient jamais baisser Kint. Quand la pièce atteint une nouvelle consigne sans qu'aucune fenêtre de Kint n'ait été apprise depuis le changement, toute l'approche donne une estimation de Kint :
+
+```
+P          = puissance moyenne du changement de consigne à la consigne
+L          = Kext × ((T_start + T_end) / 2 − T_outdoor)
+rate       = (T_end − T_start) / duration
+estimate   = (P − L) / (rate × T_cl)
+```
+
+La pièce évolue à une vitesse proportionnelle à la puissance qui reste une fois les pertes compensées (`P − L`) : l'estimation est le Kint qui donnerait le temps de boucle fermée visé. Elle n'est utilisée que si elle est plus basse que Kint, comme une fenêtre de plus dans la moyenne pondérée (mêmes bornes et même poids). Une fois Kint assez bas, les fenêtres s'ouvrent à nouveau et l'apprennent. Une approche de moins de 20 minutes ou qui change la température de moins de 0,3°C n'est pas utilisée.
+
 ---
 
 ## Apprentissage de Kext
@@ -276,7 +289,6 @@ Entité : `sensor.<name>_auto_tpi_learning_state`
 | Dépassement après chaque montée | Temps de chauffe trop court pour l'émetteur | Augmenter le temps de chauffe, puis relancer une session |
 | Montée lente, sans dépassement | Temps de chauffe trop long | Diminuer le temps de chauffe, puis relancer une session |
 | Pièce toujours sous ou au-dessus de la consigne | Kext pas encore appris, ou pertes modifiées | Laisser la session se terminer, ou activer l'apprentissage continu du Kext |
-| Réparation « Kint trop haut pour être appris » | Le Kint de départ est trop haut : le chauffage reste à 100 % jusqu'à ce que la pièce soit proche de la consigne | Régler le Kint suggéré dans les réglages TPI, puis relancer une session avec réinitialisation |
 | Aucun progrès d'apprentissage | Chauffage toujours à 100 % (grand froid) | Attendre un temps plus doux |
 
 ### Fichier de persistance

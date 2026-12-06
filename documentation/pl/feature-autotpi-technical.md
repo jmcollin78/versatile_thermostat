@@ -131,6 +131,19 @@ Okno szacuje Kint, który dałby docelową prędkość, `Kint × ratio`, ogranic
 
 Jeśli pomieszczenie przekroczyło nastawę w trakcie okna (`mean_gap ≤ 0`), okno nie jest wykorzystywane.
 
+### Nastawa osiągnięta bez okna
+
+Przy zdecydowanie za wysokim Kint moc pozostaje wysoka, aż pomieszczenie znajdzie się bliżej niż 0,3°C od nastawy: żadne okno nie może się otworzyć, a same okna nigdy nie obniżyłyby Kint. Gdy pomieszczenie osiąga nową nastawę bez żadnego okna Kint nauczonego od zmiany, całe dojście daje oszacowanie Kint:
+
+```
+P          = średnia moc od zmiany nastawy do jej osiągnięcia
+L          = Kext × ((T_start + T_end) / 2 − T_outdoor)
+rate       = (T_end − T_start) / duration
+estimate   = (P − L) / (rate × T_cl)
+```
+
+Pomieszczenie zmienia temperaturę z prędkością proporcjonalną do mocy pozostałej po pokryciu strat (`P − L`): oszacowanie to Kint, który dałby docelową stałą czasową pętli zamkniętej. Jest używane tylko wtedy, gdy jest niższe niż Kint, jako kolejne okno w średniej ważonej (te same granice i ta sama waga). Gdy Kint jest wystarczająco niski, okna znów się otwierają i go uczą. Dojście krótsze niż 20 minut lub zmieniające temperaturę o mniej niż 0,3°C nie jest używane.
+
 ---
 
 ## Uczenie Kext
@@ -276,7 +289,6 @@ Stan: `active` podczas sesji, w przeciwnym razie `off`.
 | Przekroczenie po każdym wzroście | Czas nagrzewania za krótki dla źródła ciepła | Zwiększ czas nagrzewania, a następnie uruchom sesję ponownie |
 | Wolny wzrost, brak przekroczenia | Czas nagrzewania za długi | Zmniejsz czas nagrzewania, a następnie uruchom sesję ponownie |
 | Pomieszczenie zawsze poniżej lub powyżej nastawy | Kext jeszcze nie nauczony lub straty się zmieniły | Pozwól sesji się zakończyć lub włącz ciągłe uczenie Kext |
-| Naprawa „Kint zbyt wysoki, by go nauczyć” | Początkowy Kint jest zbyt wysoki: ogrzewanie pozostaje na 100%, aż pomieszczenie zbliży się do nastawy | Ustaw sugerowany Kint w ustawieniach TPI, a następnie uruchom sesję ponownie z resetem |
 | Uczenie w ogóle nie postępuje | Ogrzewanie stale na 100% (ekstremalny mróz) | Poczekaj na łagodniejszą pogodę |
 
 ### Plik trwałości

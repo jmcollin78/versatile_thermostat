@@ -131,6 +131,19 @@ Okno odhaduje Kint, který by dal cílovou rychlost, `Kint × ratio`, omezený n
 
 Pokud místnost během okna překročila požadovanou hodnotu (`mean_gap ≤ 0`), okno se nepoužije.
 
+### Požadovaná hodnota dosažená bez okna
+
+Při příliš vysokém Kint zůstává výkon vysoký, dokud se místnost nepřiblíží k požadované hodnotě na méně než 0,3 °C: žádné okno se nemůže otevřít a samotná okna by Kint nikdy nesnížila. Když místnost dosáhne nové požadované hodnoty, aniž by se od změny naučilo jakékoli okno Kint, celé přiblížení dá odhad Kint:
+
+```
+P          = průměrný výkon od změny požadované hodnoty po její dosažení
+L          = Kext × ((T_start + T_end) / 2 − T_outdoor)
+rate       = (T_end − T_start) / duration
+estimate   = (P − L) / (rate × T_cl)
+```
+
+Místnost se mění rychlostí úměrnou výkonu, který zbývá po vyrovnání ztrát (`P − L`): odhad je Kint, který by dal cílovou časovou konstantu uzavřené smyčky. Použije se jen tehdy, když je nižší než Kint, jako další okno ve váženém průměru (stejné meze a stejná váha). Jakmile je Kint dost nízký, okna se znovu otevírají a učí ho. Přiblížení kratší než 20 minut nebo se změnou teploty menší než 0,3 °C se nepoužije.
+
 ---
 
 ## Učení Kext
@@ -276,7 +289,6 @@ Stav: `active` během relace, jinak `off`.
 | Překmit po každém náběhu | Doba ohřevu je pro topné těleso příliš krátká | Zvyšte dobu ohřevu a poté restartujte relaci |
 | Pomalý náběh, bez překmitu | Doba ohřevu je příliš dlouhá | Snižte dobu ohřevu a poté restartujte relaci |
 | Místnost je trvale pod nebo nad požadovanou hodnotou | Kext ještě není naučen, nebo se změnily ztráty | Nechte relaci doběhnout nebo zapněte průběžné učení Kext |
-| Oprava „Kint je příliš vysoký na naučení“ | Počáteční Kint je příliš vysoký: topení zůstává na 100 %, dokud se místnost nepřiblíží požadované hodnotě | Nastavte navržený Kint v nastavení TPI a poté restartujte relaci s resetem |
 | Učení vůbec nepostupuje | Topení trvale na 100 % (extrémní mráz) | Počkejte na mírnější počasí |
 
 ### Soubor s perzistencí

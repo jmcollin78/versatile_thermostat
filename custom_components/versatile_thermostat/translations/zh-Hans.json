@@ -1083,10 +1083,6 @@
     },
     "exceptions": {},
     "issues": {
-        "auto_tpi_kint_too_high": {
-            "title": "自动 TPI：{name} 的 Kint 过高，无法学习",
-            "description": "在 {name} 的学习过程中，供暖设备一直以满功率运行，直到室温接近目标温度。Kint 的初始值（{kint}）过高，无法学习。根据观测到的升温情况，建议将 Kint 设为约 {suggested}。请在恒温器的 TPI 设置中输入该值，并使用 `reinitialise: true` 重新开始学习。开始学习或成功学得 Kint 后，这条消息将消失。"
-        },
         "auto_tpi_relearn": {
             "title": "自动 TPI：重新学习 {name} 的系数",
             "description": "{name} 的自动 TPI 学习算法已改进。先前学得的系数（Kint 为 {kint}，Kext 为 {kext}）可能不准确，尤其是 Kint 常常偏低。请从自动 TPI 卡片、Equinox 仪表板或通过 `versatile_thermostat.set_auto_tpi_mode` 操作重新开始学习。新一轮学习将从 Kint 0.6 开始。学习开始后，这条消息将消失。"

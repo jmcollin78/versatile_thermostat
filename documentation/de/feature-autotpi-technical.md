@@ -131,6 +131,19 @@ Das Fenster schätzt den Kint, der die Zielrate ergäbe, `Kint × ratio`, begren
 
 Hat der Raum während des Fensters den Sollwert überschritten (`mean_gap ≤ 0`), wird das Fenster nicht verwendet.
 
+### Sollwert ohne Fenster erreicht
+
+Bei einem viel zu hohen Kint bleibt die Leistung hoch, bis der Raum weniger als 0,3 °C vom Sollwert entfernt ist: Kein Fenster kann sich öffnen, und die Fenster allein könnten Kint nie senken. Erreicht der Raum einen neuen Sollwert, ohne dass seit der Änderung ein Kint-Fenster gelernt wurde, liefert die gesamte Annäherung eine Kint-Schätzung:
+
+```
+P          = mittlere Leistung von der Sollwertänderung bis zum Sollwert
+L          = Kext × ((T_start + T_end) / 2 − T_outdoor)
+rate       = (T_end − T_start) / duration
+estimate   = (P − L) / (rate × T_cl)
+```
+
+Der Raum ändert sich mit einer Geschwindigkeit, die proportional zur Leistung ist, die nach Ausgleich der Verluste übrig bleibt (`P − L`): Die Schätzung ist der Kint, der die angestrebte Regelkreis-Zeitkonstante ergäbe. Sie wird nur verwendet, wenn sie niedriger als Kint ist, als ein weiteres Fenster im gewichteten Mittel (gleiche Grenzen und gleiches Gewicht). Sobald Kint niedrig genug ist, öffnen sich wieder Fenster und lernen ihn. Eine Annäherung von weniger als 20 Minuten oder mit weniger als 0,3 °C Temperaturänderung wird nicht verwendet.
+
 ---
 
 ## Kext-Lernen
@@ -276,7 +289,6 @@ Zustand: `active` während einer Sitzung, sonst `off`.
 | Overshoot nach jedem Anstieg | Heizzeit zu kurz für den Heizkörper | Heizzeit erhöhen, dann eine Sitzung neu starten |
 | Langsamer Anstieg, kein Overshoot | Heizzeit zu lang | Heizzeit verringern, dann eine Sitzung neu starten |
 | Raum liegt immer unter oder über dem Sollwert | Kext noch nicht gelernt oder Verluste haben sich geändert | Sitzung enden lassen oder kontinuierliches Kext-Lernen aktivieren |
-| Reparatur „Kint zu hoch, um gelernt zu werden“ | Der Start-Kint ist zu hoch: Die Heizung bleibt bei 100 %, bis der Raum nahe am Sollwert ist | Den vorgeschlagenen Kint in den TPI-Einstellungen setzen und dann eine Sitzung mit Zurücksetzen neu starten |
 | Lernen kommt überhaupt nicht voran | Heizung immer bei 100 % (extreme Kälte) | Auf milderes Wetter warten |
 
 ### Persistenzdatei
