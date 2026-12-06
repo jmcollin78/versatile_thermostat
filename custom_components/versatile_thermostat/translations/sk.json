@@ -33,7 +33,8 @@
           "lock": "Správa zámku",
           "finalize": "Všetko hotové",
           "configuration_not_complete": "Konfigurácia nie je dokončená",
-          "heating_failure_detection": "Detekcia porúch vykurovania (zastarané)"
+          "heating_failure_detection": "Detekcia porúch vykurovania (zastarané)",
+          "auto_tpi_configuration": "Auto TPI - Konfigurácia"
         }
       },
       "lock": {
@@ -163,12 +164,14 @@
         "data": {
           "tpi_coef_int": "Koeficient na použitie pre vnútornú teplotnú deltu",
           "tpi_coef_ext": "Koeficient na použitie pre deltu vonkajšej teploty",
-          "use_tpi_central_config": "Použite centrálnu konfiguráciu TPI"
+          "use_tpi_central_config": "Použite centrálnu konfiguráciu TPI",
+          "auto_tpi_mode": "Povoliť učenie Auto TPI"
         },
         "data_description": {
           "tpi_coef_int": "Koeficient na použitie pre vnútornú teplotnú deltu",
           "tpi_coef_ext": "Koeficient na použitie pre deltu vonkajšej teploty",
-          "use_tpi_central_config": "Začiarknite, ak chcete použiť centrálnu konfiguráciu TPI. Zrušte začiarknutie, ak chcete použiť špecifickú konfiguráciu TPI pre tento VTherm"
+          "use_tpi_central_config": "Začiarknite, ak chcete použiť centrálnu konfiguráciu TPI. Zrušte začiarknutie, ak chcete použiť špecifickú konfiguráciu TPI pre tento VTherm",
+          "auto_tpi_mode": "Učiace relácie TPI sa spúšťajú ručne, najprv si prečítajte dokumentáciu."
         }
       },
       "presets": {
@@ -308,8 +311,16 @@
         }
       },
       "auto_tpi_configuration": {
-        "data": {},
-        "data_description": {}
+        "title": "Auto TPI - Konfigurácia",
+        "description": "Všeobecné nastavenia učenia Auto TPI.",
+        "data": {
+          "heater_heating_time": "Čas ohrevu (min)",
+          "auto_tpi_continuous_kext": "Priebežné učenie Kext"
+        },
+        "data_description": {
+          "heater_heating_time": "Čas, za ktorý sa ohrievač dostane na plný výkon po zapnutí (v minútach). Auto TPI ho používa na nastavenie cieľovej rýchlosti odozvy regulácie.\n\n| Typ | Čas ohrevu |\n| :--- | :--- |\n| Elektrický radiátor | 5mn |\n| Vodný radiátor | 15mn |\n| Podlahové kúrenie | 30mn |",
+          "auto_tpi_continuous_kext": "Zaškrtnutím povolíte priebežné učenie vonkajšieho koeficientu (Kext) mimo učiacich relácií Auto TPI."
+        }
       },
       "heating_failure_detection": {
         "title": "Detekcia porúch vykurovania",
@@ -520,12 +531,14 @@
         "data": {
           "tpi_coef_int": "Koeficient na použitie pre vnútornú teplotnú deltu",
           "tpi_coef_ext": "Koeficient na použitie pre vonkajšiu teplotnú deltu",
-          "use_tpi_central_config": "Použite centrálnu konfiguráciu TPI"
+          "use_tpi_central_config": "Použite centrálnu konfiguráciu TPI",
+          "auto_tpi_mode": "Povoliť učenie Auto TPI"
         },
         "data_description": {
           "tpi_coef_int": "Koeficient na použitie pre vnútornú teplotnú deltu",
           "tpi_coef_ext": "Koeficient na použitie pre deltu vonkajšej teploty",
-          "use_tpi_central_config": "Začiarknite, ak chcete použiť centrálnu konfiguráciu TPI. Zrušte začiarknutie, ak chcete použiť špecifickú konfiguráciu TPI pre tento VTherm"
+          "use_tpi_central_config": "Začiarknite, ak chcete použiť centrálnu konfiguráciu TPI. Zrušte začiarknutie, ak chcete použiť špecifickú konfiguráciu TPI pre tento VTherm",
+          "auto_tpi_mode": "Učiace relácie TPI sa spúšťajú ručne, najprv si prečítajte dokumentáciu."
         }
       },
       "presets": {
@@ -663,8 +676,16 @@
         }
       },
       "auto_tpi_configuration": {
-        "data": {},
-        "data_description": {}
+        "title": "Auto TPI - Konfigurácia - {name}",
+        "description": "Všeobecné nastavenia učenia Auto TPI.",
+        "data": {
+          "heater_heating_time": "Čas ohrevu (min)",
+          "auto_tpi_continuous_kext": "Priebežné učenie Kext"
+        },
+        "data_description": {
+          "heater_heating_time": "Čas, za ktorý sa ohrievač dostane na plný výkon po zapnutí (v minútach). Auto TPI ho používa na nastavenie cieľovej rýchlosti odozvy regulácie.\n\n| Typ | Čas ohrevu |\n| :--- | :--- |\n| Elektrický radiátor | 5mn |\n| Vodný radiátor | 15mn |\n| Podlahové kúrenie | 30mn |",
+          "auto_tpi_continuous_kext": "Zaškrtnutím povolíte priebežné učenie vonkajšieho koeficientu (Kext) mimo učiacich relácií Auto TPI."
+        }
       },
       "heating_failure_detection": {
         "title": "Detekcia porúch vykurovania - {name}",
@@ -786,6 +807,16 @@
         }
       }
     },
+    "sensor": {
+      "auto_tpi_learning": {
+        "name": "Stav učenia Auto TPI",
+        "state": {
+          "disabled": "Zakázané",
+          "active": "Aktívne",
+          "off": "Vypnuté"
+        }
+      }
+    },
     "number": {
       "frost_temp": {
         "name": "Mráz"
@@ -838,6 +869,30 @@
     "set_hvac_mode_sleep": {
       "name": "Nastaviť režim HVAC na spánok",
       "description": "Prepne VTherm do sezónneho režimu spánku. Zobrazuje sa ako vypnutý a pre over_climate s priamym riadením ventilu a over_valve odošle hrubú požiadavku na otvorenie ventilu na 100 %. Fyzické otvorenie naďalej podlieha nastavenému riadeniu ventilu a limitom entity number."
+    },
+    "set_auto_tpi_mode": {
+      "name": "Nastaviť režim Auto TPI",
+      "description": "Povoliť alebo zakázať režim učenia Auto TPI",
+      "fields": {
+        "auto_tpi_mode": {
+          "name": "Režim Auto TPI",
+          "description": "Povoliť (true) alebo zakázať (false) učenie Auto TPI"
+        },
+        "reinitialise": {
+          "name": "Resetovať údaje učenia",
+          "description": "Resetovať všetky údaje učenia pri zapnutí režimu Auto TPI (predvolená hodnota je true)"
+        }
+      }
+    }
+  },
+  "issues": {
+    "auto_tpi_kint_too_high": {
+      "title": "Auto TPI: Kint pre {name} je príliš vysoký na naučenie",
+      "description": "Počas učiacej relácie {name} kúrenie zostáva na plnom výkone, kým sa miestnosť nepriblíži k cieľovej teplote, preto sa Kint ({kint}) nedá naučiť: ako východiskový bod je príliš vysoký. Pozorované nárasty naznačujú Kint približne {suggested}. Nastavte túto hodnotu v nastaveniach TPI termostatu a potom spustite novú učiacu reláciu s `reinitialise: true`. Táto správa zmizne, keď relácia začne alebo keď sa Kint naučí."
+    },
+    "auto_tpi_relearn": {
+      "title": "Auto TPI: znovu naučiť koeficienty pre {name}",
+      "description": "Učenie Auto TPI pre {name} bolo vylepšené. Koeficienty naučené predtým (Kint {kint}, Kext {kext}) môžu byť chybné, Kint je často výrazne nízky. Spustite novú učiacu reláciu z karty Auto TPI, z dashboardu Equinox alebo akciou `versatile_thermostat.set_auto_tpi_mode`. Relácia sa spustí znova od Kint 0.6. Táto správa zmizne, keď sa relácia spustí."
     }
   }
 }

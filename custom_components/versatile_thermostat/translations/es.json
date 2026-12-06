@@ -1079,5 +1079,15 @@
       }
     }
   },
-  "exceptions": {}
+  "exceptions": {},
+  "issues": {
+    "auto_tpi_kint_too_high": {
+      "title": "Auto TPI: Kint de {name} demasiado alto para aprenderlo",
+      "description": "Durante la sesión de aprendizaje de {name}, la calefacción permanece a plena potencia hasta que la habitación se acerca a la consigna, por lo que Kint ({kint}) no se puede aprender: es demasiado alto como punto de partida. Las subidas observadas sugieren un Kint de unos {suggested}. Introduzca este valor en los ajustes TPI del termostato y luego inicie una nueva sesión de aprendizaje con `reinitialise: true`. Este mensaje desaparece cuando la sesión empieza o cuando Kint se aprende."
+    },
+    "auto_tpi_relearn": {
+      "title": "Auto TPI: volver a aprender los coeficientes de {name}",
+      "description": "El aprendizaje de Auto TPI de {name} se ha mejorado. Los coeficientes aprendidos antes (Kint {kint}, Kext {kext}) pueden ser incorrectos, y Kint a menudo es demasiado bajo. Inicie una nueva sesión de aprendizaje desde la tarjeta Auto TPI, el panel Equinox o la acción `versatile_thermostat.set_auto_tpi_mode`. La sesión vuelve a empezar desde Kint 0.6. Este mensaje desaparece cuando empieza."
+    }
+  }
 }

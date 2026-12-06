@@ -868,6 +868,16 @@
                 "name": "Caldaia centralizzata"
             }
         },
+        "sensor": {
+            "auto_tpi_learning": {
+                "name": "Stato apprendimento Auto TPI",
+                "state": {
+                    "disabled": "Disabilitato",
+                    "active": "Attivo",
+                    "off": "Spento"
+                }
+            }
+        },
         "number": {
             "frost_temp": {
                 "name": "Antigelo "
@@ -996,5 +1006,15 @@
             }
         }
     },
-    "exceptions": {}
+    "exceptions": {},
+    "issues": {
+        "auto_tpi_kint_too_high": {
+            "title": "Auto TPI: Kint di {name} troppo alto per essere appreso",
+            "description": "Durante la sessione di apprendimento di {name}, il riscaldamento resta a piena potenza finché la stanza non si avvicina al setpoint, quindi Kint ({kint}) non può essere appreso: è troppo alto come valore di partenza. Gli aumenti osservati suggeriscono un Kint di circa {suggested}. Imposta questo valore nelle impostazioni TPI del termostato, quindi avvia una nuova sessione di apprendimento con `reinitialise: true`. Questo messaggio scompare quando la sessione inizia o quando Kint viene appreso."
+        },
+        "auto_tpi_relearn": {
+            "title": "Auto TPI: apprendi di nuovo i coefficienti di {name}",
+            "description": "L'apprendimento Auto TPI di {name} è stato migliorato. I coefficienti appresi in precedenza (Kint {kint}, Kext {kext}) potrebbero essere errati, con Kint spesso troppo basso. Avvia una nuova sessione di apprendimento dalla scheda Auto TPI, dalla dashboard Equinox o dall'azione `versatile_thermostat.set_auto_tpi_mode`. La sessione riparte da Kint 0.6. Questo messaggio scompare quando inizia."
+        }
+    }
 }

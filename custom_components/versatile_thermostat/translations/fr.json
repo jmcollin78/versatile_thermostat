@@ -894,6 +894,16 @@
         "name": "Chaudière centrale"
       }
     },
+    "sensor": {
+      "auto_tpi_learning": {
+        "name": "État de l'apprentissage Auto TPI",
+        "state": {
+          "disabled": "Désactivé",
+          "active": "Actif",
+          "off": "Inactif"
+        }
+      }
+    },
     "number": {
       "frost_temp": {
         "name": "Hors gel "
