@@ -103,7 +103,6 @@ async def test_repair_manager_independent_commands_and_counters(hass: HomeAssist
 async def test_real_underlying_repair_grace_and_direct_check(hass: HomeAssistant, kind, age, eligible):
     """The manager gates real underlying checks; direct checks retain their corrections."""
     now = datetime.now(timezone.utc)
-    scheduled = []
     thermostat = MagicMock()
     thermostat.external_manager = ExternalManager(thermostat)
     thermostat.name = "thermostat"
@@ -141,24 +140,15 @@ async def test_real_underlying_repair_grace_and_direct_check(hass: HomeAssistant
     manager._ready_start_time = now - timedelta(seconds=31)
     with (
         patch("homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock) as service,
-        patch("custom_components.versatile_thermostat.underlyings.async_call_later", side_effect=lambda hass, delay, cb: scheduled.append((delay, cb)) or (lambda: None)),
+        patch("custom_components.versatile_thermostat.underlyings.async_call_later"),
         patch.object(underlying, "check_and_repair", new=AsyncMock(wraps=underlying.check_and_repair)) as check,
     ):
-        # A climate sends nothing at once: the mode travels with the repair scheduled 2 s later, which is also when the grace period restarts
-        immediate = {"regulation": 2, "climate": 0}.get(kind, 1)
         assert await manager.check_and_repair() is eligible
         assert check.await_count == int(eligible)
-        assert service.await_count == immediate * int(eligible)
-        assert len(scheduled) == int(eligible and kind == "climate")
+        assert service.await_count == (2 if kind == "regulation" else 1) * int(eligible)
         if not eligible:
             assert await underlying.check_and_repair() is True
-            assert service.await_count == immediate
-            assert len(scheduled) == int(kind == "climate")
-        if scheduled:
-            # the scheduled repair sends the mode to the device that stayed off
-            await scheduled[0][1](None)
-            assert service.await_count >= 1
-            assert service.await_args_list[0].args[1] == "set_hvac_mode"
+            assert service.await_count == (2 if kind == "regulation" else 1)
 
 
 @pytest.mark.parametrize("kind", ["switch", "climate", "valve", "regulation"])
@@ -193,15 +183,9 @@ async def test_repair_preserves_missing_and_unavailable_state_behavior(hass: Hom
     manager.post_init({CONF_REPAIR_INCORRECT_STATE: True})
     manager._ready_start_time = now - timedelta(seconds=31)
     expected_repair = kind == "climate" and observed is not None
-    scheduled = []
-    with (
-        patch("homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock) as service,
-        patch("custom_components.versatile_thermostat.underlyings.async_call_later", side_effect=lambda hass, delay, cb: scheduled.append((delay, cb)) or (lambda: None)),
-    ):
+    with patch("homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock) as service, patch("custom_components.versatile_thermostat.underlyings.async_call_later"):
         assert await manager.check_and_repair() is expected_repair
-        # A climate sends nothing at once: the repair is scheduled and sends the mode 2 s later
-        assert service.await_count == (0 if kind == "climate" else int(expected_repair))
-        assert len(scheduled) == int(kind == "climate" and expected_repair)
+        assert service.await_count == int(expected_repair)
 
 
 async def test_repair_manager_readiness_disabled_and_pause(hass: HomeAssistant):

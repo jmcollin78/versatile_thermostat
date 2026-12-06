@@ -374,11 +374,6 @@ class MockClimate(ClimateEntity):
 
     def set_temperature(self, **kwargs):
         """Set the target temperature"""
-        # Like a real climate entity: the optional hvac_mode is applied before the temperature
-        hvac_mode = kwargs.get("hvac_mode")
-        if hvac_mode is not None:
-            self._attr_available = True
-            self._attr_hvac_mode = hvac_mode
         temperature = kwargs.get(ATTR_TEMPERATURE)
         self._attr_target_temperature = temperature
         self._calculate_hvac_action()
