@@ -534,6 +534,10 @@ REPAIR_COMMAND_GRACE_SEC = 10
 # Central boiler keep-alive defaults
 DEFAULT_KEEP_ALIVE_BOILER_DELAY_SEC = 0
 
+# The synchronized device temperature is written again after this delay even if the room temperature did not change,
+# because some devices drop an external temperature that is not refreshed (SONOFF TRVZB after about 2 hours)
+SYNC_DEVICE_TEMP_REFRESH_SEC = 30 * 60
+
 # Heating failure detection defaults
 DEFAULT_HEATING_FAILURE_THRESHOLD = 0.9  # 90%
 DEFAULT_COOLING_FAILURE_THRESHOLD = 0.0  # 0%

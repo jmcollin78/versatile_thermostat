@@ -145,7 +145,10 @@ async def test_over_climate_valve_mono(hass: HomeAssistant, fake_temp_sensor, fa
         # room temperature is set to 20
         assert vtherm.current_temperature == 20
 
-        assert fake_offset_calibration.native_value == 0 # no change because no temperature has been sent yet
+        # the first control cycle synchronizes the device: 20 - 15 + 0
+        assert fake_offset_calibration.native_value == 5
+        # the mock does not apply the offset to its local temperature: restore the offset the next step starts from
+        fake_offset_calibration.set_native_value(0)
 
         # assert mock_get_state.call_count >= 6  # each temp sensor (2) + each valve (2) + temp synchro (2) + all getState in custom_attributes
         assert vtherm.nb_device_actives == 0
@@ -518,6 +521,11 @@ async def test_over_climate_valve_multi_min_opening_degrees(hass: HomeAssistant,
     # 2: set temperature -> should activate the valve and change target
     now = now + timedelta(minutes=3)
     vtherm._set_now(now)
+
+    # The first control cycle has already synchronized the offsets, and the mocks do not apply them to their
+    # local temperature: restore the offsets this step starts from
+    fake_offset_calibration1.set_native_value(0)
+    fake_offset_calibration2.set_native_value(10)
 
     # await send_temperature_change_event(vtherm, 18, now, True)
     fake_underlying_climate1.set_current_temperature(17)
