@@ -307,7 +307,12 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
         # Don't send temperature if hvac_mode is off
         if self.vtherm_hvac_mode != VThermHvacMode_OFF:
             for under in self._underlyings:
-                if self.target_temperature != under.last_sent_temperature:
+                if not under.is_initialized:
+                    continue
+                # Compare with the value the device really receives (adapted to its step and bounds),
+                # otherwise a target that is not a multiple of the device step is sent again on each cycle
+                target_temp = under.clamp_sent_value(self.target_temperature)
+                if target_temp != under.last_sent_temperature:
                     await under.set_temperature(
                         self.target_temperature,
                         self._attr_max_temp,
