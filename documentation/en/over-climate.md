@@ -11,7 +11,6 @@
     - [Auto-Fan (Auto Ventilation)](#auto-fan-auto-ventilation)
     - [Compensating for the Internal Temperature of the Underlying Equipment](#compensating-for-the-internal-temperature-of-the-underlying-equipment)
   - [Specific Functions](#specific-functions)
-  - [Follow Underlying Temperature Changes](#follow-underlying-temperature-changes)
   - [Next Step](#next-step)
 
 ## Prerequisites
@@ -123,27 +122,8 @@ The specific functions that require configuration for this type of VTherm are:
 
 ## Follow Underlying Temperature Changes
 
-Some users want to continue using their equipment as before (without _VTherm_). For example, you might want to use the remote control of your _PAC_ or turn the knob on your _TRV_.
-If you are in this case, an entity has been added to the _VTherm_ device called `Follow underlying temp changes`. It appears as the configuration switch `switch.<name>_follow_underlying_temp_change`:
-
-![Track temperature changes](images/entity-follow-under-temp-change.png)
-
-When this entity is 'On', HVAC mode changes are followed when _VTherm_ offers the new mode. Setpoint tracking is active from startup, even if _VTherm_ has not yet sent an order to the TRV. A newly observed setpoint is retained as a candidate and applied if it remains stable for five seconds; each distinct new value restarts the wait. Duplicates do not extend it. If _VTherm_ has already sent a setpoint, equal or nearby values are ambiguous and are not adopted automatically. Without a sent-setpoint reference, an old distinct echo can be mistaken for a manual action.
-
-Be careful: your equipment is controlled in two ways, by _VTherm_ and directly by you, so commands may conflict. An admissible TRV action is handled like a manual change of the target temperature: _VTherm_ switches to a manual setpoint (`NONE`) and, if a [manual override duration](feature-timed-preset.md#manual-override-with-automatic-revert) is configured, starts a manual override that reverts to the previous preset at its end. Without a manual override duration, it cancels a running timed preset without restoring its previous request. Window and protection priorities remain unchanged. While OFF, the request is saved without turning the thermostat on or clearing a forced OFF.
-
-The tracking budget is a single counter per _VTherm_. It counts each underlying mode or target-temperature change that _VTherm_ actually adopts, as well as each tracking-induced outgoing `climate` attempt. An adoption and a resulting outgoing command can therefore use two units; merely observing or waiting on a candidate does not count. `number` service calls used for direct valve regulation are not included.
-
-Tracking is suspended when the counter reaches three. If the third debit is an outgoing attempt, that attempt is sent and the next one is blocked. If an adoption brings the counter to three, the adoption is retained but subsequent tracking-induced commands are blocked. Direct control from _VTherm_ remains available. A new command received through the _VTherm_ interface or an HA service rearms the counter. Physical actions on the underlying device and normal regulation cycles do not reset it; there is no timed reset. An automation that sends a new command to _VTherm_ can rearm the counter on every turn, so the limit applies between received commands, not to the whole loop. After a Home Assistant restart or integration reload, the counter starts at zero and tracking is rearmed. A restored TRV value without a newly observed change is not adopted; once the TRV reports a new setpoint, it can be tracked without waiting for an order from _VTherm_. Without a sent-setpoint reference, an old distinct echo can be mistaken for an action.
-
-An old return that differs from the last command can still be mistaken for a manual action; an ambiguous return can instead be rejected. The five-second wait does not prove where a change came from and does not guarantee that every action is captured or that an external automation cannot sustain a loop.
-
-Some TRVs (for example the Sonoff TRVZB) change their own setpoint when _VTherm_ turns them OFF. So a setpoint reported less than 15 seconds after _VTherm_ sent OFF to the equipment is ignored.
-
-Some equipment (like Daikin, for example) changes state by itself. If the checkbox is checked, it may turn off the _VTherm_ when that's not what you intended.
-That's why it's better not to use it. It generates a lot of confusion and many support requests.
-
-These limits are a deliberate compromise between safety and usability. They are intentionally restrictive and non-configurable by design. They will not be changed; you will have to live with these limits.
+> [!IMPORTANT]
+> The [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes) plugin follows temperature changes on the underlying device. It adds a switch to each `over_climate` thermostat with dedicated plugin settings or covered by the plugin’s global settings. Global settings provide defaults; they do not have a master switch.
 
 > ![Tip](images/tips.png) _*Physical remote control*_
 > If you want to use a separate physical thermostat (a wall thermostat for example) as a remote control for a _VTherm_, see the [VTherm climate replication](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_climate_replication) plugin.

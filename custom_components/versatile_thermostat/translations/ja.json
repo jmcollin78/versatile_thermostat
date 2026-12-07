@@ -103,7 +103,7 @@
             },
             "type": {
                 "title": "リンクされたエンティティ",
-                "description": "リンクされたエンティティの属性{follow_underlying_note}",
+                "description": "リンクされたエンティティの属性",
                 "data": {
                     "underlying_entity_ids": "制御するデバイス",
                     "heater_keep_alive": "スイッチのキープアライブ間隔（秒）",
@@ -492,7 +492,7 @@
             },
             "type": {
                 "title": "エンティティ - {name}",
-                "description": "リンクされたエンティティの属性{follow_underlying_note}",
+                "description": "リンクされたエンティティの属性",
                 "data": {
                     "underlying_entity_ids": "制御するデバイス",
                     "heater_keep_alive": "スイッチのキープアライブ間隔（秒）",

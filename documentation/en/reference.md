@@ -243,20 +243,19 @@ With the thermostat, sensors are available to visualize alerts and the internal 
 In order, there are:
 1. the main ``climate`` entity for thermostat control,
 2. the entity allowing the auto-start/stop feature,
-3. the entity allowing _VTherm_ to follow changes in the underlying device,
-4. the energy consumed by the thermostat (value that increments continuously),
-5. the time of receipt of the last external temperature,
-6. the time of receipt of the last internal temperature,
-7. the average power of the device during the cycle (for TPI only),
-8. the time spent in the off state during the cycle (TPI only),
-9. the time spent in the on state during the cycle (TPI only),
-10. the load shedding state,
-11. the power percentage during the cycle (TPI only),
-12. the presence state (if presence management is configured),
-13. the security state,
-14. the window state (if window management is configured),
-15. the motion state (if motion management is configured),
-16. the valve opening percentage (for `over_valve` type),
+3. the energy consumed by the thermostat (value that increments continuously),
+4. the time of receipt of the last external temperature,
+5. the time of receipt of the last internal temperature,
+6. the average power of the device during the cycle (for TPI only),
+7. the time spent in the off state during the cycle (TPI only),
+8. the time spent in the on state during the cycle (TPI only),
+9. the load shedding state,
+10. the power percentage during the cycle (TPI only),
+11. the presence state (if presence management is configured),
+12. the security state,
+13. the window state (if window management is configured),
+14. the motion state (if motion management is configured),
+15. the valve opening percentage (for `over_valve` type),
 
 The presence of these entities depends on whether the associated feature is enabled.
 
@@ -544,7 +543,6 @@ The custom attributes are as follows:
 | ``current_auto_fan_mode``                       | The current auto-fan mode. Can be `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo`                                                                                         |
 | ``auto_activated_fan_mode``                     | The activated auto-fan mode. Can be `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo`                                                                                       |
 | ``auto_deactivated_fan_mode``                   | The deactivated auto-fan mode. Can be `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo`                                                                                     |
-| ``follow_underlying_temp_change``               | `true` if VTherm should follow changes made directly on the underlying                                                                                                                                          |
 | ``auto_regulation_use_device_temp``             | `true` if VTherm should use the underlying temperature for regulation calculation (should not be used in normal cases)                                                                                          |
 | **SUB-SECTION `regulation`**                    | ------ only if `is_regulated`                                                                                                                                                                                   |
 | ``regulated_target_temperature``                | The target temperature calculated by auto-regulation                                                                                                                                                            |

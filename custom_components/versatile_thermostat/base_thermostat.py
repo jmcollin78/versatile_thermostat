@@ -4,11 +4,12 @@
 """Implements the VersatileThermostat climate component"""
 
 import math
+from functools import partial
 from typing import Optional, Any, Generic
 from datetime import datetime
 from collections.abc import Callable
 
-from vtherm_api import ValveDiagnosticState
+from vtherm_api import ExternalCommandKind, ExternalCommandSource, ExternalDemand, ExternalDemandResult, UnderlyingDiagnosticState, ValveDiagnosticState
 from vtherm_api.log_collector import get_vtherm_logger
 from homeassistant.util import dt as dt_util
 
@@ -61,12 +62,14 @@ from .commons_type import ConfigData
 from .config_schema import *  # pylint: disable=wildcard-import, unused-wildcard-import
 
 from .vtherm_central_api import VersatileThermostatAPI
-from .underlyings import UnderlyingEntity, UnderlyingValve, T
+from .underlyings import UnderlyingClimate, UnderlyingEntity, UnderlyingValve, T
+from .underlying_facts import build_underlying_diagnostic
 
 from .ema import ExponentialMovingAverage
 
 from .base_manager import BaseFeatureManager
 from .external_manager import ExternalManager
+from .external_demand import async_apply_external_demand, async_notify_external_command
 from .feature_presence_manager import FeaturePresenceManager
 from .feature_power_manager import FeaturePowerManager
 from .feature_motion_manager import FeatureMotionManager
@@ -278,18 +281,22 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
                 return manager
         return None
 
-    def _load_external_feature_managers(self):
-        """Instantiate the feature managers provided by external plugins and register them with the thermostat lifecycle.
-
-        Managers whose plugin registers after this thermostat has been built are picked up later during ``async_startup``.
-        """
-        for manager in self._external_managers.load_feature_managers(self._entry_infos):
+    def _load_external_feature_managers(self) -> list[BaseFeatureManager]:
+        """Register any missing external managers with the thermostat lifecycle."""
+        managers = self._external_managers.load_feature_managers(self._entry_infos)
+        for manager in managers:
             self.register_manager(manager)
         # An external auto-start/stop manager owns the feature: the core one becomes a no-op
         if self._external_managers.has_manager(CONF_AUTO_START_STOP_STABLE_NAME) and self._auto_start_stop_manager is not None:
             if not getattr(self._auto_start_stop_manager, "_is_inert", False):
                 _LOGGER.debug("%s - Core auto-start/stop manager set inert because an external manager '%s' was attached", self, CONF_AUTO_START_STOP_STABLE_NAME)
             self._auto_start_stop_manager.set_inert(True)
+        return managers
+
+    async def async_start_new_external_managers(self) -> None:
+        """Start managers registered after startup began, without restarting existing ones."""
+        if self._is_startup_done and not self._is_removed:
+            await self._external_managers.async_start_new_managers(self._load_external_feature_managers())
 
     def clean_central_config_doublon(self, config_entry: ConfigData, central_config: ConfigEntry | None) -> dict[str, Any]:
         """Removes all values from config with are concerned by central_config"""
@@ -408,6 +415,10 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
 
         # Will be restored if possible
         self._state_manager = StateManager()
+        self.requested_state.set_revision_listener(self._timed_preset_manager.release_expiration_holds_on_intention_change)
+        self._timed_preset_manager.set_expiration_notifier(
+            partial(async_notify_external_command, self, ExternalCommandKind.TIMED_PRESET, ExternalCommandSource.INTERNAL)
+        )
 
         self._support_flags = SUPPORT_FLAGS
 
@@ -621,6 +632,7 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
                 self,
             )
         self._is_startup_done = True
+        await self.async_start_new_external_managers()
 
         if self.is_ready:
             await self.init_underlyings_completed()
@@ -1043,6 +1055,27 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         return self._state_manager.requested_state.hvac_mode
 
     @property
+    def requested_target_temperature(self) -> float | None:
+        """Return the target temperature requested by the user before feature overrides."""
+        return self._state_manager.requested_state.target_temperature
+
+    @property
+    def requested_preset(self) -> str | None:
+        """Return the preset requested by the user before feature overrides."""
+        preset = self._state_manager.requested_state.preset
+        return None if preset is None else str(preset)
+
+    @property
+    def intention_revision(self) -> int:
+        """Return the revision of the requested state, increased by each real change of it."""
+        return self._state_manager.requested_state.revision
+
+    @property
+    def underlying_diagnostics(self) -> tuple[UnderlyingDiagnosticState, ...]:
+        """Expose copied facts about each underlying climate, empty without one."""
+        return tuple(build_underlying_diagnostic(under, self) for under in self._underlyings if isinstance(under, UnderlyingClimate))
+
+    @property
     def valve_diagnostics(self) -> tuple[ValveDiagnosticState, ...]:
         """Expose valve commanded and observed states without leaking underlyings."""
         return tuple(
@@ -1113,6 +1146,23 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
 
         self.requested_state.force_changed()
         await self.update_states(force=True)
+
+    async def async_hold_preset_expiration(self, origin: str, max_hold_sec: float) -> str:
+        """Suspend expiration processing on a bounded token without moving its date."""
+        return await self._timed_preset_manager.async_hold_preset_expiration(origin, max_hold_sec)
+
+    @property
+    def accepts_external_demands(self) -> bool:
+        """Return whether no exclusive core operation prevents applying a demand."""
+        return True
+
+    async def async_request_external_demand(self, demand: ExternalDemand) -> ExternalDemandResult:
+        """Apply a plugin demand with normal admission, protection and manual-gesture semantics."""
+        return await async_apply_external_demand(self, demand)
+
+    async def async_release_preset_expiration(self, token: str) -> None:
+        """Release an expiration hold, applying an overdue expiration if it is the last."""
+        await self._timed_preset_manager.async_release_preset_expiration(token)
 
     @property
     def supported_features(self) -> ClimateEntityFeature:
@@ -1662,6 +1712,7 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
 
         if _external_command:
             self._on_external_command_received()
+            await async_notify_external_command(self, ExternalCommandKind.HVAC_MODE)
 
         # Change the requested state
         self._state_manager.requested_state.set_hvac_mode(hvac_mode)
@@ -1705,6 +1756,7 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         self._check_preset_mode(vtherm_preset_mode)
 
         self._on_external_command_received()
+        await async_notify_external_command(self, ExternalCommandKind.PRESET)
 
         # A preset selected during a manual override cancels it: the selected preset applies
         self._timed_preset_manager.cancel_manual_override_without_revert(vtherm_preset_mode)
@@ -1728,12 +1780,14 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
     async def async_set_fan_mode(self, fan_mode: str):
         """Set new target fan mode."""
         self._on_external_command_received()
+        await async_notify_external_command(self, ExternalCommandKind.FAN_MODE)
         _LOGGER.info("%s - Set fan mode: %s", self, fan_mode)
         return
 
     async def async_set_humidity(self, humidity: int):
         """Set new target humidity."""
         self._on_external_command_received()
+        await async_notify_external_command(self, ExternalCommandKind.HUMIDITY)
         write_event_log(_LOGGER, self, f"Set humidity: {humidity}")
         return
 
@@ -1757,6 +1811,7 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
             self._valid_mode_or_raise("hvac", str(hvac_mode), self.hvac_modes)
 
         self._on_external_command_received()
+        await async_notify_external_command(self, ExternalCommandKind.TEMPERATURE)
 
         # The previous preset must be read before the requested state is changed
         previous_preset = self._state_manager.requested_state.preset
@@ -1789,6 +1844,7 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
 
         if preset in self._presets:
             self._on_external_command_received()
+            await async_notify_external_command(self, ExternalCommandKind.PRESET_TEMPERATURE)
             if temperature is not None:
                 self._presets[preset] = temperature
             if self._presence_manager.is_configured and temperature_away is not None:
@@ -1838,7 +1894,6 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         self,
         force=False,
         _command_cause: str | None = None,
-        _preserve_underlying_temperature_candidates: bool = False,
         *,
         _control_heating: bool = True,
     ):
@@ -1846,11 +1901,6 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         if not self.is_ready:
             _LOGGER.debug("%s - update_states is called but the entity is not initialized yet. Skip the update", self)
             return False
-
-        if _command_cause != COMMAND_CAUSE_UNDERLYING_TRACKING and not _preserve_underlying_temperature_candidates and self._state_manager.requested_state.is_changed:
-            cancel_candidates = getattr(self, "_cancel_all_underlying_temperature_candidates", None)
-            if callable(cancel_candidates):
-                cancel_candidates()
 
         changed = False
         if self._state_manager.requested_state.is_changed:
@@ -2603,6 +2653,7 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
             raise ServiceValidationError(f"{self} - The duration must be a positive number, got {duration_minutes}")
 
         self._on_external_command_received()
+        await async_notify_external_command(self, ExternalCommandKind.TIMED_PRESET)
 
         # Set the timed preset
         success = await self._timed_preset_manager.set_timed_preset(preset_enum, duration_minutes)
@@ -2621,6 +2672,7 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
             return
 
         self._on_external_command_received()
+        await async_notify_external_command(self, ExternalCommandKind.TIMED_PRESET)
 
         write_event_log(_LOGGER, self, "Calling SERVICE_CANCEL_TIMED_PRESET")
 

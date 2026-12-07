@@ -275,9 +275,9 @@ async def test_before_hvac_mode_cause_underlying_tracking(hass: HomeAssistant, f
     events.clear()
 
     with record_services(events):
-        await under.set_hvac_mode(VThermHvacMode_OFF, command_cause=COMMAND_CAUSE_UNDERLYING_TRACKING)
+        await under.set_hvac_mode(VThermHvacMode_OFF, command_cause="underlying_tracking")
 
-    assert ("before_hvac_mode", CLIMATE, "off", "heat", COMMAND_CAUSE_UNDERLYING_TRACKING) in events
+    assert ("before_hvac_mode", CLIMATE, "off", "heat", "underlying_tracking") in events
 
 
 ##

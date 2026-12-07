@@ -307,7 +307,7 @@ async def test_modifier_not_called_before_mode_for_underlying_tracking(hass: Hom
     with patch.object(UnderlyingClimate, "set_temperature") as mock_set_temperature:
         # The mode change comes from the device
         entity.requested_state.set_hvac_mode(VThermHvacMode_HEAT)
-        await entity._before_underlying_hvac_mode_change(COMMAND_CAUSE_UNDERLYING_TRACKING)
+        await entity._before_underlying_hvac_mode_change("underlying_tracking")
 
     mock_set_temperature.assert_not_called()
 

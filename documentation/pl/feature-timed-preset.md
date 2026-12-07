@@ -122,7 +122,7 @@ Gdy ręcznie zmienisz temperaturę docelową, _VTherm_ zwykle przełącza się n
 Czas ustawia się w konfiguracji zaawansowanej (`manual_override_duration_min`, w minutach). Można go zdefiniować w konfiguracji centralnej i nadpisać dla każdego _VTherm_. Zobacz [konfiguracja zaawansowana](feature-advanced.md#czas-ręcznego-nadpisania). Wartość domyślna `0` wyłącza funkcję i zachowanie pozostaje bez zmian.
 
 Jak to działa:
-1. Ręczna zmiana temperatury docelowej (z interfejsu, z automatyzacji wywołującej `climate.set_temperature` lub z urządzenia bazowego, gdy włączono `Follow underlying temperature change`) uruchamia ręczne nadpisanie. Ręczna temperatura obowiązuje natychmiast.
+1. Ręczna zmiana temperatury docelowej (z interfejsu, z automatyzacji wywołującej `climate.set_temperature` lub z urządzenia bazowego przez wtyczkę [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes)) uruchamia ręczne nadpisanie. Ręczna temperatura obowiązuje natychmiast.
 2. Kolejna ręczna zmiana w trakcie nadpisania uruchamia licznik od nowa z pełnym czasem.
 3. Po upływie czasu przywracany jest preset aktywny przed ręczną zmianą.
 4. Jeśli w chwili ręcznej zmiany aktywny był preset czasowy, po zakończeniu nadpisania zostaje on wznowiony aż do własnego czasu zakończenia. Jeśli ten czas już minął, przywracany jest preset aktywny przed presetem czasowym.

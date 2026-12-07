@@ -30,6 +30,11 @@ Le composant Versatile Thermostat UI Card (Disponible sur [Github](https://githu
 
 ![Nouveau](images/new-icon.png)
 
+## Release 12.0
+
+- **Le suivi du sous-jacent quitte le cœur** : l'interrupteur `Follow underlying temp change` des thermostats `over_climate` et la logique de suivi qu'il pilotait sont supprimés. La fonctionnalité est assurée par le plugin [vtherm_follow_device_changes](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_follow_device_changes), qui ajoute un interrupteur à chaque thermostat `over_climate` qui dispose de réglages spécifiques ou auquel s'appliquent les réglages globaux du plugin. Les réglages globaux fournissent les valeurs par défaut, sans interrupteur d'activation globale.
+- **Les automatisations existantes continuent de fonctionner** : le plugin reprend l'identifiant d'entité de l'interrupteur publié auparavant par le cœur, si bien que les automatisations et les scripts qui l'utilisent n'ont pas à être modifiés.
+
 ## Release 11.0
 
 - **Auto TPI réécrit** (voir [Auto TPI](documentation/fr/feature-autotpi.md)) :

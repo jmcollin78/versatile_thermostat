@@ -72,7 +72,6 @@ Aby zintegrować urządzenie z VTherm, należy wykonać następujące kroki:
 
 ### Ważne uwagi
 - Stopień zamknięcia (`closing_degree`) musi być ustawiony na maksimum (`100%`).  
-- Nie włączaj od razu opcji `Podążaj za zmianą temperatury`, dopóki nie zweryfikujesz, że podstawowa konfiguracja działa poprawnie.  
 
 Po wykonaniu tych pięciu kroków będziesz mieć w pełni funkcjonalny termostat _VTherm_, który będzie sterował Twoim **Sonoff TRVZB** lub podobny urządzeniem.
 
@@ -98,7 +97,6 @@ Niektóre wbudowane funkcje TRV kolidują z _VTherm_. Są to ustawienia urządze
 
 > ![Tip](images/tips.png) _*Uwagi*_
 > - Funkcja [auto-start/stop](feature-auto-start-stop.md) jest przeznaczona dla urządzeń, które pobierają energię także w stanie spoczynku, takich jak pompy ciepła. W przypadku TRV zasilanego bateryjnie jest zwykle mało przydatna.
-> - Nie włączaj od razu opcji `Podążaj za zmianą temperatury`, dopóki nie zweryfikujesz, że podstawowa konfiguracja działa poprawnie. Zobacz: [śledzenie zmian temperatury bazowej](over-climate.md#śledzenie-zmian-temperatury-bazowej).
 
 Po wykonaniu tych pięciu kroków i sprawdzeniu ustawień TRV będziesz mieć w pełni funkcjonalny termostat _VTherm_, który steruje Twoim zwykłym TRV.
 

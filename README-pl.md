@@ -34,6 +34,11 @@ Karta integracji VTherm UI (dostępna na [Github](https://github.com/jmcollin78/
 # Co nowego?
 ![New](images/new-icon.png)
 
+## Wydanie 12.0
+
+- **Śledzenie urządzenia bazowego opuszcza rdzeń**: przełącznik `Follow underlying temp change` termostatów `over_climate` oraz sterowana przez niego logika śledzenia są usuwane. Funkcję zapewnia wtyczka [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes). Dodaje przełącznik do każdego termostatu `over_climate`, który ma własne ustawienia wtyczki lub korzysta z jej ustawień globalnych. Ustawienia globalne określają wartości domyślne i nie mają wspólnego przełącznika.
+- **Istniejące automatyzacje działają dalej**: wtyczka przejmuje identyfikator encji przełącznika publikowanego wcześniej przez rdzeń, więc automatyzacje i skrypty, które go używają, nie wymagają zmian.
+
 ## Wydanie 11.0
 
 - **Auto TPI napisane od nowa** (zobacz [Auto TPI](documentation/pl/feature-autotpi.md)):

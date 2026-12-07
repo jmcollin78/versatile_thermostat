@@ -1,6 +1,7 @@
 # pylint: disable=wildcard-import, unused-wildcard-import, protected-access, unused-argument, line-too-long, too-many-lines
 
 """ Test the over_climate with valve regulation """
+from types import MethodType, SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch, call, PropertyMock
 from datetime import datetime, timedelta, timezone
 
@@ -9,7 +10,6 @@ import logging
 from homeassistant.core import HomeAssistant, State
 from homeassistant.components.climate import SERVICE_SET_TEMPERATURE
 from homeassistant.components.number import SERVICE_SET_VALUE
-from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from vtherm_api.command_receipt import AppliedCommandReceipt, CommandAlteration, CommandReceiptKind
 
 from custom_components.versatile_thermostat.thermostat_climate_valve import (
@@ -1837,55 +1837,25 @@ async def test_over_climate_valve_period_keeps_deferred_recalculate(hass: HomeAs
     await hass.async_block_till_done()
 
 
-@pytest.mark.parametrize("central_mode", [CENTRAL_MODE_AUTO, CENTRAL_MODE_HEAT_ONLY])
-async def test_over_climate_valve_ignores_hvac_mode_not_offered(
-    hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, skip_hass_states_is_state, skip_turn_on_off_heater, skip_send_event, init_central_config, central_mode
-):
-    """A TRV in its own schedule mode can report heat_cool although it lists only off and heat.
+async def test_valve_sends_the_previous_setpoint_when_forced():
+    """A forced regulation cycle resends the setpoint even when it was already sent."""
+    under = SimpleNamespace(
+        entity_id="climate.trv",
+        _last_sent_temperature=19.0,
+        underlying_target_temperature=20.5,
+        set_temperature=AsyncMock(),
+    )
+    under.mark_temperature_as_sent = MethodType(UnderlyingClimate.mark_temperature_as_sent, under)
+    under.mark_temperature_as_sent(20.5)
+    under.last_sent_temperature = under._last_sent_temperature
+    vtherm = MagicMock()
+    vtherm.target_temperature = 19.0
+    vtherm.vtherm_hvac_mode = VThermHvacMode_HEAT
+    vtherm._underlyings = [under]
+    vtherm._underlyings_valve_regulation = []
+    vtherm._attr_max_temp = 30
+    vtherm._attr_min_temp = 7
 
-    The VTherm follows the underlying HVAC mode, but must not adopt a mode it does not offer.
-    The central mode "heat only" keeps the effective mode on heat while the requested mode could differ.
-    """
-    await create_and_register_mock_climate(hass, "mock_climate", "MockClimateName", {}, hvac_mode=VThermHvacMode_HEAT, hvac_modes=[VThermHvacMode_OFF, VThermHvacMode_HEAT])
-    await create_and_register_mock_number(hass, "mock_opening", "MockOpening", value=0, min=0, max=100)
-    await create_and_register_mock_number(hass, "mock_closing", "MockClosing", value=100, min=0, max=100)
-    config = PARTIAL_CLIMATE_NOT_REGULATED_CONFIG | {
-        CONF_USE_CENTRAL_MODE: True,
-        CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
-        CONF_OPENING_DEGREE_LIST: ["number.mock_opening"],
-        CONF_CLOSING_DEGREE_LIST: ["number.mock_closing"],
-        CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
-        CONF_TPI_COEF_INT: 0.3,
-        CONF_TPI_COEF_EXT: 0.1,
-    }
-    entry = MockConfigEntry(domain=DOMAIN, title="TheOverClimateMockName", unique_id="uniqueId", data=config)
-    vtherm: ThermostatOverClimateValve = await create_thermostat(hass, entry, "climate.theoverclimatemockname")
-    assert vtherm.hvac_modes == [VThermHvacMode_HEAT, VThermHvacMode_SLEEP, VThermHvacMode_OFF]
-    await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
-    vtherm.set_follow_underlying_temp_change(True)
-    select_entity = search_entity(hass, "select.central_configuration_central_mode", SELECT_DOMAIN)
-    await select_entity.async_select_option(central_mode)
-    await hass.async_block_till_done()
-    assert vtherm.is_controlled_by_central_mode
-    assert select_entity.current_option == central_mode
-    under = vtherm.underlying_entity(0)
+    await ThermostatOverClimateValve._send_regulated_temperature(vtherm, force=True)
 
-    # the TRV switches to its own schedule mode, reported as heat_cool without setpoint
-    hass.states.async_set(under.entity_id, "heat_cool", {"hvac_action": HVACAction.OFF})
-    await hass.async_block_till_done()
-    assert vtherm.requested_state.hvac_mode == VThermHvacMode_HEAT
-    assert vtherm.vtherm_hvac_mode == VThermHvacMode_HEAT
-
-    # the TRV goes back to heat with the setpoint of its own schedule
-    hass.states.async_set(under.entity_id, "heat", {"hvac_action": HVACAction.OFF, "temperature": 19.0})
-    await hass.async_block_till_done()
-    assert vtherm.requested_state.hvac_mode == VThermHvacMode_HEAT
-    assert vtherm.vtherm_hvac_mode == VThermHvacMode_HEAT
-
-    # a mode the VTherm offers is still followed
-    hass.states.async_set(under.entity_id, "off", {"hvac_action": HVACAction.OFF, "temperature": 19.0})
-    await hass.async_block_till_done()
-    assert vtherm.requested_state.hvac_mode == VThermHvacMode_OFF
-
-    vtherm.remove_thermostat()
-    await hass.async_block_till_done()
+    under.set_temperature.assert_awaited_once_with(19.0, 30, 7, command_cause=None)

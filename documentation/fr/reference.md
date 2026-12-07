@@ -242,20 +242,19 @@ Avec le thermostat sont disponibles des capteurs qui permettent de visualiser le
 Dans l'ordre, il y a :
 1. l'entité principale climate de commande du thermostat,
 2. l'entité permettant d'autoriser la fonction auto-start/stop
-3. l'entité permettant d'indiquer au _VTherm_ de suivre les changement du sous-jacents,
-4. l'énergie consommée par le thermostat (valeur qui s'incrémente en permanence),
-5. l'heure de réception de la dernière température extérieure,
-6. l'heure de réception de la dernière température intérieure,
-7. la puissance moyenne de l'appareil sur le cycle (pour les TPI seulement),
-8. le temps passé à l'état éteint dans le cycle (TPI seulement),
-9. le temps passé à l'état allumé dans le cycle (TPI seulement),
-10. l'état de délestage,
-11. le pourcentage de puissance sur le cycle (TPI seulement),
-12. l'état de présence (si la gestion de la présence est configurée),
-13. l'état de sécurité,
-14. l'état de l'ouverture (si la gestion des ouvertures est configurée),
-15. l'état du mouvement (si la gestion du mouvements est configurée)
-16. le pourcentage d'ouverture de la vanne (pour le type `over_valve`),
+3. l'énergie consommée par le thermostat (valeur qui s'incrémente en permanence),
+4. l'heure de réception de la dernière température extérieure,
+5. l'heure de réception de la dernière température intérieure,
+6. la puissance moyenne de l'appareil sur le cycle (pour les TPI seulement),
+7. le temps passé à l'état éteint dans le cycle (TPI seulement),
+8. le temps passé à l'état allumé dans le cycle (TPI seulement),
+9. l'état de délestage,
+10. le pourcentage de puissance sur le cycle (TPI seulement),
+11. l'état de présence (si la gestion de la présence est configurée),
+12. l'état de sécurité,
+13. l'état de l'ouverture (si la gestion des ouvertures est configurée),
+14. l'état du mouvement (si la gestion du mouvements est configurée)
+15. le pourcentage d'ouverture de la vanne (pour le type `over_valve`),
 
 La présence de ces entités est conditionnée au fait que la fonction associée soit présente.
 
@@ -542,7 +541,6 @@ Les attributs personnalisés sont les suivants :
 | ``current_auto_fan_mode``                       | Le mode courant d'auto-fan. Peut être `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo`                                                                                         |
 | ``auto_activated_fan_mode``                     | Le mode activé d'auto-fan. Peut être `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo`                                                                                          |
 | ``auto_deactivated_fan_mode``                   | Le mode désactivé d'auto-fan. Peut être `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo`                                                                                       |
-| ``follow_underlying_temp_change``               | `true` sie le VTherm doit suivre les modifications faites sur le sous-jacent directement                                                                                                                            |
 | ``auto_regulation_use_device_temp``             | `true` sie le VTherm doit utiliser la température du sous-jacents pour le calcul de régulation (ne devrait pas être utilisé dans les cas normaux)                                                                   |
 | **SOUS-SECTION `regulation`**                   | ------ uniquement si `is_regulated`                                                                                                                                                                                 |
 | ``regulated_target_temperature``                | La température de consigne calculée par l'auto-régulation                                                                                                                                                           |

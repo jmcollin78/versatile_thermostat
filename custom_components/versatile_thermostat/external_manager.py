@@ -7,9 +7,12 @@ import dataclasses
 import inspect
 from typing import TYPE_CHECKING
 
+from homeassistant.core import State
 from vtherm_api import (
     UNDERLYING_HOOK_TIMEOUT_SEC,
     CalibrationOffsetRequest,
+    ExternalCommandInfo,
+    UnderlyingCommandReport,
     UnderlyingPowerCommand,
     ValveCommand,
     ValveWriteDecision,
@@ -20,10 +23,12 @@ from vtherm_api.log_collector import get_vtherm_logger
 from .base_manager import BaseFeatureManager
 from .commons import is_finite_number, round_to_nearest
 from .commons_type import ConfigData
+from .underlying_facts import build_underlying_observations
 from .vtherm_central_api import VersatileThermostatAPI
 
 if TYPE_CHECKING:
     from .base_thermostat import BaseThermostat
+    from .underlyings import UnderlyingClimate
     from .vtherm_hvac_mode import VThermHvacMode
 
 _LOGGER = get_vtherm_logger(__name__)
@@ -101,6 +106,17 @@ class ExternalManager:
             _LOGGER.info("%s - Registered external feature manager '%s'", self._vtherm, name)
 
         return new_managers
+
+    async def async_start_new_managers(self, managers: list[BaseFeatureManager]) -> None:
+        """Start newly attached managers without restoring the thermostat itself."""
+        for manager in managers:
+            await manager.start_listening()
+            if self._vtherm.is_removed:
+                manager.stop_listening()
+                return
+            state = self._vtherm.hass.states.get(self._vtherm.entity_id)
+            if state is not None:
+                manager.restore_state(state)
 
     def _is_configured(self, manager) -> bool:
         """Read is_configured of an external manager. A failing manager is considered not configured."""
@@ -267,3 +283,22 @@ class ExternalManager:
         if not self._managers:
             return
         await self._call_hook("async_on_underlying_power", command)
+
+    async def async_on_underlying_changed(self, under: "UnderlyingClimate", old_state: State | None, new_state: State | None) -> None:
+        """Notify external managers of each attribute an initialized underlying climate delivered differently."""
+        if not self._configured_managers("async_on_underlying_observed"):
+            return
+        for observation in build_underlying_observations(under, self._vtherm, old_state, new_state):
+            await self._call_hook("async_on_underlying_observed", observation)
+
+    async def async_on_external_command(self, info: ExternalCommandInfo) -> None:
+        """Notify external managers of a command accepted by the thermostat, before it is applied."""
+        if not self._managers:
+            return
+        await self._call_hook("async_on_external_command", info)
+
+    async def async_on_underlying_command_sent(self, report: UnderlyingCommandReport) -> None:
+        """Notify external managers of the outcome of a command induced by an origin."""
+        if not self._managers:
+            return
+        await self._call_hook("async_on_underlying_command_sent", report)

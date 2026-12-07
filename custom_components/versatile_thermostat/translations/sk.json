@@ -99,7 +99,7 @@
       },
       "type": {
         "title": "Prepojené entity",
-        "description": "Atribúty prepojených entít{follow_underlying_note}",
+        "description": "Atribúty prepojených entít",
         "data": {
           "heater_entity_id": "1. spínač ohrievača",
           "heater_entity2_id": "2. spínač ohrievača",
@@ -456,7 +456,7 @@
       },
       "type": {
         "title": "Prepojené entity - {name}",
-        "description": "Atribúty prepojených entít{follow_underlying_note}",
+        "description": "Atribúty prepojených entít",
         "data": {
           "heater_entity_id": "Spínač ohrievača",
           "heater_entity2_id": "2. spínač ohrievača",

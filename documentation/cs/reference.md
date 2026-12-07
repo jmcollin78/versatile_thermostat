@@ -243,20 +243,19 @@ Termostat poskytuje senzory pro vizualizaci alertů a interního stavu termostat
 V pořadí jde o:
 1. hlavní entitu ``climate`` pro ovládání termostatu,
 2. entitu umožňující funkci auto-start/stop,
-3. entitu, která umožňuje _VTherm_ sledovat změny na podřízeném zařízení,
-4. energii spotřebovanou termostatem (hodnota se průběžně navyšuje),
-5. čas přijetí poslední externí teploty,
-6. čas přijetí poslední interní teploty,
-7. průměrný výkon zařízení během cyklu (jen pro TPI),
-8. čas strávený ve stavu off během cyklu (jen TPI),
-9. čas strávený ve stavu on během cyklu (jen TPI),
-10. stav odlehčení zátěže,
-11. procento výkonu během cyklu (jen TPI),
-12. stav přítomnosti (pokud je nakonfigurovaná správa přítomnosti),
-13. stav bezpečnosti,
-14. stav okna (pokud je nakonfigurovaná správa oken),
-15. stav pohybu (pokud je nakonfigurovaná správa pohybu),
-16. procento otevření ventilu (pro typ `over_valve`),
+3. energii spotřebovanou termostatem (hodnota se průběžně navyšuje),
+4. čas přijetí poslední externí teploty,
+5. čas přijetí poslední interní teploty,
+6. průměrný výkon zařízení během cyklu (jen pro TPI),
+7. čas strávený ve stavu off během cyklu (jen TPI),
+8. čas strávený ve stavu on během cyklu (jen TPI),
+9. stav odlehčení zátěže,
+10. procento výkonu během cyklu (jen TPI),
+11. stav přítomnosti (pokud je nakonfigurovaná správa přítomnosti),
+12. stav bezpečnosti,
+13. stav okna (pokud je nakonfigurovaná správa oken),
+14. stav pohybu (pokud je nakonfigurovaná správa pohybu),
+15. procento otevření ventilu (pro typ `over_valve`),
 
 Přítomnost těchto entit závisí na tom, zda je příslušná funkce zapnutá.
 
@@ -544,7 +543,6 @@ Vlastní atributy jsou následující:
 | ``current_auto_fan_mode``                       | Aktuální režim auto-fan. Může být `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo`                                                                                      |
 | ``auto_activated_fan_mode``                     | Aktivovaný režim auto-fan. Může být `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo`                                                                                    |
 | ``auto_deactivated_fan_mode``                   | Deaktivovaný režim auto-fan. Může být `auto_fan_none`, `auto_fan_low`, `auto_fan_medium`, `auto_fan_high`, `auto_fan_turbo`                                                                                  |
-| ``follow_underlying_temp_change``               | `true`, pokud má VTherm sledovat změny provedené přímo na podřízeném zařízení                                                                                                                                |
 | ``auto_regulation_use_device_temp``             | `true`, pokud má VTherm při výpočtu regulace používat teplotu podřízeného zařízení (v běžných případech se nemá používat)                                                                                    |
 | **SUB-SECTION `regulation`**                    | ------ pouze pokud `is_regulated`                                                                                                                                                                            |
 | ``regulated_target_temperature``                | Cílová teplota vypočtená auto-regulací                                                                                                                                                                       |

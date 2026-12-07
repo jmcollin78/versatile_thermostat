@@ -27,6 +27,11 @@ Versatile Thermostat UI Card (Verfügbar auf [Github](https://github.com/jmcolli
 # Was ist neu?
 ![Neu](images/new-icon.png)
 
+## Release 12.0
+
+- **Die Verfolgung des verknüpften Geräts verlässt den Kern**: Der Schalter `Follow underlying temp change` der `over_climate`-Thermostate und die zugehörige Verfolgungslogik entfallen. Die Funktion übernimmt das Plugin [vtherm_follow_device_changes](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_follow_device_changes). Es fügt jedem `over_climate`-Thermostat mit eigenen oder globalen Plugin-Einstellungen einen Schalter hinzu. Die globalen Einstellungen liefern Standardwerte, aber keinen gemeinsamen Schalter.
+- **Bestehende Automatisierungen funktionieren weiter**: Das Plugin übernimmt die Entitätskennung des zuvor vom Kern bereitgestellten Schalters, sodass Automatisierungen und Skripte, die ihn verwenden, unverändert bleiben.
+
 ## Release 11.0
 
 - **Auto TPI neu geschrieben** (siehe [Auto TPI](documentation/de/feature-autotpi.md)):

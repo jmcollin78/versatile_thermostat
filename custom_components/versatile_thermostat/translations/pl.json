@@ -102,7 +102,7 @@
       },
       "type": {
         "title": "Encje powiązane",
-        "description": "Atrybuty encji powiązanych{follow_underlying_note}",
+        "description": "Atrybuty encji powiązanych",
         "data": {
           "underlying_entity_ids": "Sterowane urządzenia",
           "heater_keep_alive": "Czas podtrzymania (w sek.)",
@@ -484,7 +484,7 @@
       },
       "type": {
         "title": "Encje - {name}",
-        "description": "Atrybuty encji powiązanych{follow_underlying_note}",
+        "description": "Atrybuty encji powiązanych",
         "data": {
           "underlying_entity_ids": "Sterowane urządzenie(-a)",
           "heater_keep_alive": "Czas podtrzymania (w sek.)",

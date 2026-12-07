@@ -119,7 +119,7 @@ Když ručně změníte cílovou teplotu, _VTherm_ obvykle přepne na preset `no
 Doba se nastavuje v pokročilé konfiguraci (`manual_override_duration_min`, v minutách). Lze ji definovat v centrální konfiguraci a přepsat pro jednotlivý _VTherm_. Viz [pokročilá konfigurace](feature-advanced.md#doba-ručního-přepsání). Výchozí hodnota `0` funkci vypíná a chování zůstává beze změny.
 
 Jak to funguje:
-1. Ruční změna cílové teploty (z UI, z automatizace volající `climate.set_temperature` nebo z podkladového zařízení, když je zapnuto `Follow underlying temperature change`) spustí ruční přepsání. Ruční teplota platí okamžitě.
+1. Ruční změna cílové teploty (z UI, z automatizace volající `climate.set_temperature` nebo z podkladového zařízení prostřednictvím pluginu [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes)) spustí ruční přepsání. Ruční teplota platí okamžitě.
 2. Další ruční změna během přepsání spustí časovač znovu s plnou dobou.
 3. Po vypršení časovače se obnoví preset, který byl aktivní před ruční změnou.
 4. Pokud byl v okamžiku ruční změny aktivní timed preset, po skončení přepsání se obnoví až do svého vlastního času ukončení. Pokud tento čas již uplynul, obnoví se preset, který byl aktivní před timed presetem.

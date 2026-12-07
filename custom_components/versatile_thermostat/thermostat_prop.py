@@ -248,7 +248,6 @@ class ThermostatProp(BaseThermostat[T], Generic[T]):
         self,
         force=False,
         _command_cause: str | None = None,
-        _preserve_underlying_temperature_candidates: bool = False,
         *,
         _control_heating: bool = True,
     ):
@@ -256,7 +255,6 @@ class ThermostatProp(BaseThermostat[T], Generic[T]):
         changed = await super().update_states(
             force,
             _command_cause,
-            _preserve_underlying_temperature_candidates,
             _control_heating=_control_heating,
         )
         if self._algo_handler:

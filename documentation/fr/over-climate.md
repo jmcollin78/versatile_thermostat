@@ -11,7 +11,6 @@
     - [L'auto-ventilation (auto-fan)](#lauto-ventilation-auto-fan)
     - [Compenser la température interne du sous-jacent](#compenser-la-température-interne-du-sous-jacent)
   - [Fonctions spécifiques](#fonctions-spécifiques)
-  - [Suivre les changements de température du sous-jacent](#suivre-les-changements-de-température-du-sous-jacent)
   - [Étape suivante](#étape-suivante)
 
 ## Pré-requis
@@ -127,30 +126,8 @@ Les fonctions spécifiques qui nécessite un paramétrage à ce type de VTherm s
 
 ## Suivre les changements de température du sous-jacent
 
-Certains utilisateurs veulent continuer à utiliser leur équipement comme avant (sans _VTherm_). Par exemple vous pouvez vouloir utiliser la télécommande de votre _PAC_ ou tourner le bouton de votre _TRV_.
-Si vous êtes dans ce cas, une entité a été ajoutée dans l'appareil _VTherm_ nommée `Follow underlying temp changes`. Elle apparaît sous la forme du commutateur de configuration `switch.<nom>_follow_underlying_temp_change` :
-
-![Suivre les changements de température](images/entity-follow-under-temp-change.png)
-
-Lorsque cette entité est 'On', les changements de mode HVAC sont suivis si _VTherm_ propose le nouveau mode. Le suivi des consignes est actif dès le démarrage, même si _VTherm_ n'a encore rien envoyé au TRV. Une nouvelle consigne observée est retenue comme candidate puis appliquée si elle reste stable pendant 5 secondes ; chaque nouvelle valeur distincte relance ce délai. Les doublons ne le prolongent pas. Si _VTherm_ a déjà envoyé une consigne, les valeurs égales ou trop proches de cette dernière sont considérées comme ambiguës et ne sont pas adoptées automatiquement. Sans consigne envoyée de référence, un ancien écho distinct peut être pris pour un geste manuel.
-
-Attention, si vous utilisez cette fonction, votre équipement est contrôlé par deux moyens : _VTherm_ et vous-même directement. Les ordres peuvent être contradictoires. Une consigne TRV admissible est traitée comme un changement manuel de la température cible : _VTherm_ passe en consigne manuelle (`NONE`) et, si une [durée de dérogation manuelle](feature-timed-preset.md#dérogation-manuelle-avec-retour-automatique) est configurée, démarre une dérogation manuelle qui revient au preset précédent à son expiration. Sans durée de dérogation manuelle, il annule le preset temporisé en cours sans restaurer l'ancienne demande. Cela ne modifie pas les priorités des fenêtres ou protections. Sous OFF, la consigne demandée est mémorisée sans rallumer le thermostat ni lever un OFF forcé.
-
-Le budget de suivi est un compteur unique par _VTherm_. Il compte chaque changement de mode ou de consigne effectivement adopté depuis un sous-jacent, ainsi que chaque tentative de commande `climate` sortante induite par le suivi. Une adoption suivie d'une commande peut donc consommer deux unités ; observer une candidate ou attendre qu'elle se stabilise n'en consomme pas. Les appels aux entités `number` de la régulation directe par vanne ne sont pas inclus.
-
-Le suivi est suspendu lorsque le compteur atteint trois. Si la troisième unité correspond à une tentative sortante, cette commande est envoyée et la suivante est bloquée. Si une adoption porte le compteur à trois, elle est conservée, mais les commandes de suivi suivantes sont bloquées. Les commandes directes depuis _VTherm_ restent possibles. Une nouvelle commande reçue par l'interface de _VTherm_ ou par un service Home Assistant réarme le compteur. Les gestes physiques sur le sous-jacent et les cycles normaux de régulation ne le réinitialisent pas : il n'y a pas de remise à zéro temporisée. Une automatisation qui envoie une nouvelle commande à _VTherm_ peut réarmer le compteur à chaque tour ; la limite s'applique donc entre commandes reçues, pas à toute la boucle. Après un redémarrage de Home Assistant ou un rechargement de l'intégration, le compteur repart à zéro et le suivi est réarmé. Une valeur TRV restaurée sans nouveau changement observé n'est pas adoptée ; dès qu'une nouvelle consigne est rapportée, elle peut être suivie sans attendre un ordre de _VTherm_. Sans référence d'envoi, un ancien écho distinct peut être pris à tort pour un geste.
-
-Un retour ancien, différent de la dernière commande, peut encore être pris à tort pour un geste manuel ; un retour ambigu peut au contraire être écarté. Le délai de 5 secondes n'établit pas l'origine d'un changement et ne garantit ni la capture de tous les gestes ni l'absence de toute boucle entretenue par une automatisation externe.
-
-Certaines vannes (par exemple la Sonoff TRVZB) changent leur propre consigne quand _VTherm_ les éteint. Une consigne remontée moins de 15 secondes après que _VTherm_ a envoyé OFF à l'équipement est donc ignorée.
-
-Certains équipements (Daikin par exemple), changent d'état tout seul. Si la case est cochée, cela peut éteindre le _VTherm_ alors que ce n'est pas ce que vous souhaitiez.
-C'est pour ça qu'il est préférable de ne pas l'utiliser. Cela génère beaucoup d'incompréhensions et de nombreuses demandes de support.
-
-Ces limites résultent d'un compromis délibéré entre sécurité et facilité d'utilisation. Elles sont volontairement restrictives et non paramétrables par conception. Elles ne seront pas modifiées ; il faudra faire avec ces limites.
-
-> ![Astuce](images/tips.png) _*Télécommande physique*_
-> Si vous souhaitez utiliser un thermostat physique distinct (un thermostat mural par exemple) comme télécommande d'un _VTherm_, consultez le plugin [VTherm climate replication](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_climate_replication).
+> [!IMPORTANT]
+> Le plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_follow_device_changes) assure le suivi des changements de température du sous-jacent. Il ajoute un interrupteur à chaque thermostat `over_climate` qui dispose de réglages spécifiques ou auquel s’appliquent les réglages globaux du plugin. Les réglages globaux fournissent les valeurs par défaut, sans interrupteur d’activation globale.
 
 ## Étape suivante
 

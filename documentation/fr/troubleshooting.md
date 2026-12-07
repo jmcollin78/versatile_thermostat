@@ -235,7 +235,7 @@ Le fichier `home-assistant.log` ainsi obtenu peut aussi être ouvert dans l'[ana
 
 ## VTherm ne suit pas les changements de consigne faits directement depuis le sous-jacents (`over_climate`)
 
-Voir le détail de cette fonction [ici](over-climate.md#suivre-les-changements-de-température-du-sous-jacent).
+Ce comportement n'est pas assuré par le cœur de _VTherm_. Il est fourni par le plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_follow_device_changes), qui reporte sur le thermostat les changements de consigne effectués sur l'équipement sous-jacent.
 
 ## VTherm passe tout seul en mode 'clim' ou en mode 'chauffage'
 

@@ -256,7 +256,7 @@ Pozor, v debug režimu je Versatile Thermostat velmi podrobný a může rychle z
 
 ## VTherm nesleduje změny setpointu provedené přímo na podkladovém zařízení (`over_climate`)
 
-Viz podrobnosti této funkce [zde](over-climate.md#track-underlying-temperature-changes).
+Toto chování není součástí jádra _VTherm_. Zajišťuje jej plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes), který přenáší změny žádané teploty provedené na podkladovém zařízení zpět do termostatu.
 
 ## VTherm automaticky přepíná do režimu 'Chlazení' nebo 'Vytápění'
 

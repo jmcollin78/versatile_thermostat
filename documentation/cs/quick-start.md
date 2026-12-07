@@ -68,7 +68,7 @@ Pro integraci do _VTherm_ musíte:
 4. Specifikovat typ regulace pouze jako `Přímé ovládání ventilu`. Nechte možnost `Kompenzovat podkladovou teplotu` nezaškrtnutou. Viz [auto-regulace](over-climate.md#auto-regulation),
 5. Poskytnout entity `number` pojmenované `opening_degree`, `closing_degree` a `calibration_offset`. Viz [podkladová zařízení](over-switch.md).
 
-Aby to fungovalo, `closing degree` musí být nastaven na maximum (100%). Nepovolujte okamžitě možnost `Sledovat změnu podkladové teploty`, dokud neověříte, že tato základní konfigurace funguje správně.
+Aby to fungovalo, `closing degree` musí být nastaven na maximum (100%).
 
 Po dokončení těchto pěti kroků budete mít plně funkční _VTherm_, který ovládá váš Sonoff TRVZB nebo podobné zařízení.
 
@@ -93,7 +93,6 @@ Některé vestavěné funkce TRV jsou v konfliktu s _VTherm_. Jsou to nastavení
 
 > ![Tip](images/tips.png) _*Poznámky*_
 > - Funkce [auto-start/stop](feature-auto-start-stop.md) je určena pro zařízení, která spotřebovávají energii i v klidu, jako jsou tepelná čerpadla. U TRV na baterie je obvykle málo užitečná.
-> - Nepovolujte okamžitě možnost `Sledovat změnu podkladové teploty`, dokud neověříte, že tato základní konfigurace funguje správně. Viz [sledování změn podkladové teploty](over-climate.md#sledování-změn-podkladové-teploty).
 
 Po dokončení těchto pěti kroků a kontrole nastavení TRV budete mít plně funkční _VTherm_, který ovládá vaše jednoduché TRV.
 

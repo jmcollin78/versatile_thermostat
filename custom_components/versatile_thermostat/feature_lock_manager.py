@@ -74,10 +74,11 @@ class FeatureLockManager(BaseFeatureManager):
         """Return the overall state of the feature manager based on failure states"""
         return self.is_locked
 
-    def check_is_locked(self, function_name: str) -> bool:
-        """Check if the thermostat is locked."""
-        context = getattr(self._vtherm, "_context", None)
-        source_is_user = context and context.user_id is not None
+    def check_is_locked(self, function_name: str, *, source_is_user: bool | None = None) -> bool:
+        """Check the source-specific lock, deriving the source from HA only when unspecified."""
+        if source_is_user is None:
+            context = getattr(self._vtherm, "_context", None)
+            source_is_user = bool(context and context.user_id is not None)
         source_is_automation = not source_is_user
 
         if self._is_locked and (
