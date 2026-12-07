@@ -72,6 +72,8 @@ T_cl = 2 × (heating_time + cycle / 2)     bornée à [30 min, 180 min]
 
 Un émetteur lent (temps de chauffe long) donne un `T_cl` plus grand, donc une régulation plus douce qui ne dépasse pas la consigne.
 
+Le facteur 2 est une marge de sécurité : le temps de chauffe déclaré est souvent plus court que la réponse réelle de l'émetteur (une chape ou un radiateur à eau continue de diffuser de la chaleur après la coupure). Quand le temps de chauffe correspond à la réponse d'un émetteur rapide, le Kint appris reste du côté doux : les montées prennent un peu plus de temps que nécessaire, sans dépassement.
+
 Ni `a` ni `b` n'ont besoin d'être connus : les deux coefficients sont appris à partir des observations, par petits pas, vers ces cibles.
 
 ---

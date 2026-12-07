@@ -72,6 +72,8 @@ T_cl = 2 × (heating_time + cycle / 2)     ograniczone do [30 min, 180 min]
 
 Wolne źródło ciepła (długi czas nagrzewania) daje dłuższe `T_cl`, a więc łagodniejszą regulację bez przekroczenia nastawy.
 
+Współczynnik 2 to margines bezpieczeństwa: podany czas nagrzewania jest często krótszy niż rzeczywista odpowiedź źródła ciepła (wylewka lub grzejnik wodny oddaje ciepło jeszcze po wyłączeniu). Gdy czas nagrzewania odpowiada odpowiedzi szybkiego źródła ciepła, wyuczone Kint pozostaje po łagodniejszej stronie: wzrosty trwają nieco dłużej niż to konieczne, bez przekroczenia nastawy.
+
 Nie trzeba znać ani `a`, ani `b`: oba współczynniki są uczone z obserwacji, małymi krokami, w kierunku tych celów.
 
 ---

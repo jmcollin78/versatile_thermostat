@@ -72,6 +72,8 @@ T_cl = 2 × (heating_time + cycle / 2)     begrenzt auf [30 min, 180 min]
 
 Ein träger Heizkörper (lange Heizzeit) ergibt ein größeres `T_cl`, also eine sanftere Regelung ohne Overshoot.
 
+Der Faktor 2 ist eine Sicherheitsmarge: Die angegebene Heizzeit ist oft kürzer als die tatsächliche Reaktion des Heizkörpers (ein Estrich oder ein Wasserheizkörper gibt nach dem Abschalten weiter Wärme ab). Entspricht die Heizzeit der Reaktion eines schnellen Heizkörpers, bleibt das gelernte Kint auf der sanften Seite: Anstiege dauern etwas länger als nötig, ohne Overshoot.
+
 Weder `a` noch `b` muss bekannt sein: Beide Koeffizienten werden aus Beobachtungen in kleinen Schritten in Richtung dieser Ziele gelernt.
 
 ---

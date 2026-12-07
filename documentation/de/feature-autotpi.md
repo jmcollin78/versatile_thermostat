@@ -75,6 +75,8 @@ Richtwerte für die Heizzeit:
 | Wasserheizkörper | 15 Min. |
 | Fußbodenheizung | 30 Min. |
 
+Die Heizzeit legt fest, wie schnell die Regelung eine Abweichung zu schließen versucht: Ein kürzerer Wert ergibt ein größeres Kint und schnellere Anstiege, ein längerer Wert eine sanftere Regelung. Rechnen Sie die gesamte Reaktion des Heizkörpers ein, auch ihren langsamen Teil: Ein Estrich oder ein träger Heizkörper gibt noch lange nach dem Abschalten Wärme ab, und eine Fußbodenheizung in einem dicken Estrich kann 60 Min. oder mehr benötigen. Ein Wert unter der tatsächlichen Reaktion lässt den Raum nach jedem Anstieg überschwingen; ein längerer Wert macht die Anstiege nur langsamer.
+
 ---
 
 ## 💡 Best Practices

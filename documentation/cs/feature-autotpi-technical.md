@@ -72,6 +72,8 @@ T_cl = 2 × (heating_time + cycle / 2)     omezeno na [30 min, 180 min]
 
 Pomalé topné těleso (dlouhá doba ohřevu) dává delší `T_cl`, tedy jemnější regulaci bez překmitu.
 
+Faktor 2 je bezpečnostní rezerva: zadaná doba ohřevu bývá kratší než skutečná odezva topného tělesa (potěr nebo vodní radiátor vydává teplo i po vypnutí). Když doba ohřevu odpovídá odezvě rychlého topného tělesa, naučený Kint zůstává na jemnější straně: náběhy trvají o něco déle, než je nutné, bez překmitu.
+
 Ani `a` ani `b` není třeba znát: oba koeficienty se učí z pozorování malými kroky směrem k těmto cílům.
 
 ---

@@ -72,6 +72,8 @@ T_cl = 2 × (heating_time + cycle / 2)     bounded to [30 min, 180 min]
 
 A slow emitter (long heating time) gives a longer `T_cl`, hence a gentler regulation that does not overshoot.
 
+The factor 2 is a safety margin: the declared heating time is often shorter than the real response of the emitter (a screed or a water radiator keeps releasing heat after the power stops). When the heating time matches the response of a fast emitter, the learned Kint stays on the gentle side: rises take a little longer than needed, without overshoot.
+
 Neither `a` nor `b` needs to be known: both coefficients are learned from observations, by small steps, toward these targets.
 
 ---

@@ -75,6 +75,8 @@ Referenční hodnoty doby ohřevu:
 | Vodní radiátor | 15 min |
 | Podlahové vytápění | 30 min |
 
+Doba ohřevu určuje, jak rychle se regulace snaží odchylku uzavřít: kratší hodnota dává vyšší Kint a rychlejší náběhy, delší hodnota jemnější regulaci. Započítejte celou odezvu topného tělesa včetně její pomalé části: potěr nebo radiátor s velkou setrvačností vydává teplo ještě dlouho po vypnutí a podlahové vytápění v silném potěru může potřebovat 60 min nebo více. Hodnota kratší než skutečná odezva vede k překmitu po každém náběhu; delší hodnota jen zpomalí náběhy.
+
 ---
 
 ## 💡 Osvědčené postupy
