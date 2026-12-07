@@ -72,6 +72,8 @@ T_cl = 2 × (heating_time + cycle / 2)     begrenzt auf [30 min, 180 min]
 
 Ein träger Heizkörper (lange Heizzeit) ergibt ein größeres `T_cl`, also eine sanftere Regelung ohne Overshoot.
 
+Der Faktor 2 ist eine Sicherheitsmarge: Die angegebene Heizzeit ist oft kürzer als die tatsächliche Reaktion des Heizkörpers (ein Estrich oder ein Wasserheizkörper gibt nach dem Abschalten weiter Wärme ab). Entspricht die Heizzeit der Reaktion eines schnellen Heizkörpers, bleibt das gelernte Kint auf der sanften Seite: Anstiege dauern etwas länger als nötig, ohne Overshoot.
+
 Weder `a` noch `b` muss bekannt sein: Beide Koeffizienten werden aus Beobachtungen in kleinen Schritten in Richtung dieser Ziele gelernt.
 
 ---
@@ -122,13 +124,27 @@ Kint wird über **Fenster** aus mehreren aufeinanderfolgenden Zyklen gelernt, ni
 mean_gap    = Setpoint − (T_start + T_end) / 2
 target_rate = mean_gap / T_cl
 rate        = (T_end − T_start) / duration
-ratio       = target_rate / rate          (1.15 if rate ≤ 0)
-Kint_new    = Kint × clamp(ratio, 1/1.15, 1.15)
+ratio       = clamp(target_rate / rate, 1/2, 2)          (2 if rate ≤ 0)
+w           = n + 2, begrenzt auf 50                   n = bereits gelernte Fenster
+Kint_new    = Kint × ratio^(1 / (w + 1))
 ```
 
-Kint ändert sich pro Fenster um höchstens ±15 % und bleibt im Bereich [0.01, 3.0]. Ein begrenzter Schritt konvergiert zum Median des Verhältnisses: Ein einzelnes Fenster, das durch Rauschen oder Sonne gestört ist, kann Kint nicht stark verschieben.
+Das Fenster schätzt den Kint, der die Zielrate ergäbe, `Kint × ratio`, begrenzt auf einen Faktor 2 des aktuellen Kint. Kint ist das gewichtete geometrische Mittel dieser Schätzungen, wobei der Kint zu Beginn der Sitzung wie 2 Fenster zählt: Jedes neue Fenster wiegt weniger als das vorherige, das Rauschen der Fenster mittelt sich heraus, und ein einzelnes Fenster, das durch Rauschen oder Sonne gestört ist, kann Kint nicht stark verschieben. Kint bleibt im Bereich [0.01, 3.0].
 
 Hat der Raum während des Fensters den Sollwert überschritten (`mean_gap ≤ 0`), wird das Fenster nicht verwendet.
+
+### Sollwert ohne Fenster erreicht
+
+Bei einem viel zu hohen Kint bleibt die Leistung hoch, bis der Raum weniger als 0,3 °C vom Sollwert entfernt ist: Kein Fenster kann sich öffnen, und die Fenster allein könnten Kint nie senken. Erreicht der Raum einen neuen Sollwert, ohne dass seit der Änderung ein Kint-Fenster gelernt wurde, liefert die gesamte Annäherung eine Kint-Schätzung:
+
+```
+P          = mittlere Leistung von der Sollwertänderung bis zum Sollwert
+L          = Kext × ((T_start + T_end) / 2 − T_outdoor)
+rate       = (T_end − T_start) / duration
+estimate   = (P − L) / (rate × T_cl)
+```
+
+Der Raum ändert sich mit einer Geschwindigkeit, die proportional zur Leistung ist, die nach Ausgleich der Verluste übrig bleibt (`P − L`): Die Schätzung ist der Kint, der die angestrebte Regelkreis-Zeitkonstante ergäbe. Sie wird nur verwendet, wenn sie niedriger als Kint ist, als ein weiteres Fenster im gewichteten Mittel (gleiche Grenzen und gleiches Gewicht). Sobald Kint niedrig genug ist, öffnen sich wieder Fenster und lernen ihn. Eine Annäherung von weniger als 20 Minuten oder mit weniger als 0,3 °C Temperaturänderung wird nicht verwendet.
 
 ---
 
@@ -157,10 +173,10 @@ Proben über dem Sollwert werden bei sehr niedriger Leistung ignoriert (der Raum
 Die Proben werden mit einem **gewichteten Mittelwert** kombiniert:
 
 ```
-Kext_new = (Kext × n + Kext_target) / (n + 1)       n = Anzahl der Proben, begrenzt auf 50
+Kext_new = (Kext × w + Kext_target) / (w + 1)       w = n + 2, begrenzt auf 50    n = Anzahl der Proben
 ```
 
-Der konfigurierte Kext hat kein Gewicht: Die erste Probe ersetzt ihn, dann zählt jede Probe mit 1/(n+1). Für eine feste Größe liefert der Mittelwert die am wenigsten verrauschte Schätzung.
+Der Kext zu Beginn der Sitzung zählt wie 2 Proben, damit eine einzelne Probe unter ungewöhnlichen Bedingungen ihn nicht ersetzen kann. Für eine feste Größe liefert der Mittelwert die am wenigsten verrauschte Schätzung.
 
 ---
 
@@ -197,7 +213,8 @@ Ein fester Gewichtungsfaktor lässt Kext einer langsam driftenden Größe folgen
 |----------|------|-------|
 | Mindestabweichung für ein Kint-Fenster | 0.3 °C | Kint wird nur gelernt, wenn der Raum eine Abweichung zu schließen hat |
 | Fensterdauer | 10 Min. bis max(30 Min., T_cl), anhand der vorherigen Anstiegsgeschwindigkeit festgelegt | Etwa 0.3 °C Änderung pro Fenster |
-| Maximaler Kint-Schritt | ×1.15 / ÷1.15 | Begrenzter Schritt pro Fenster |
+| Grenzen der Kint-Schätzung eines Fensters | ×2 / ÷2 des aktuellen Kint | Begrenzt ein Ausreißerfenster |
+| Gewicht des Start-Kint | 2 Fenster | Gewichtetes geometrisches Mittel der Schätzungen |
 | Grenzen für Kint | 0.01 – 3.0 | |
 | Kint-Fenster bis zum Ende der Sitzung | 15 | |
 | Kint-Schritte in dieselbe Richtung, die das Ende verhindern | 5 | |
@@ -274,7 +291,6 @@ Zustand: `active` während einer Sitzung, sonst `off`.
 | Overshoot nach jedem Anstieg | Heizzeit zu kurz für den Heizkörper | Heizzeit erhöhen, dann eine Sitzung neu starten |
 | Langsamer Anstieg, kein Overshoot | Heizzeit zu lang | Heizzeit verringern, dann eine Sitzung neu starten |
 | Raum liegt immer unter oder über dem Sollwert | Kext noch nicht gelernt oder Verluste haben sich geändert | Sitzung enden lassen oder kontinuierliches Kext-Lernen aktivieren |
-| Reparatur „Kint zu hoch, um gelernt zu werden“ | Der Start-Kint ist zu hoch: Die Heizung bleibt bei 100 %, bis der Raum nahe am Sollwert ist | Den vorgeschlagenen Kint in den TPI-Einstellungen setzen und dann eine Sitzung mit Zurücksetzen neu starten |
 | Lernen kommt überhaupt nicht voran | Heizung immer bei 100 % (extreme Kälte) | Auf milderes Wetter warten |
 
 ### Persistenzdatei

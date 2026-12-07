@@ -72,6 +72,8 @@ T_cl = 2 × (heating_time + cycle / 2)     omezeno na [30 min, 180 min]
 
 Pomalé topné těleso (dlouhá doba ohřevu) dává delší `T_cl`, tedy jemnější regulaci bez překmitu.
 
+Faktor 2 je bezpečnostní rezerva: zadaná doba ohřevu bývá kratší než skutečná odezva topného tělesa (potěr nebo vodní radiátor vydává teplo i po vypnutí). Když doba ohřevu odpovídá odezvě rychlého topného tělesa, naučený Kint zůstává na jemnější straně: náběhy trvají o něco déle, než je nutné, bez překmitu.
+
 Ani `a` ani `b` není třeba znát: oba koeficienty se učí z pozorování malými kroky směrem k těmto cílům.
 
 ---
@@ -122,13 +124,27 @@ Kint se učí v **oknech** několika po sobě jdoucích cyklů, nikdy ne z jedin
 mean_gap    = Setpoint − (T_start + T_end) / 2
 target_rate = mean_gap / T_cl
 rate        = (T_end − T_start) / duration
-ratio       = target_rate / rate          (1.15 if rate ≤ 0)
-Kint_new    = Kint × clamp(ratio, 1/1.15, 1.15)
+ratio       = clamp(target_rate / rate, 1/2, 2)          (2 if rate ≤ 0)
+w           = n + 2, omezeno na 50                     n = již naučená okna
+Kint_new    = Kint × ratio^(1 / (w + 1))
 ```
 
-Kint se mění nejvýše o ±15 % na okno a zůstává v rozsahu [0.01, 3.0]. Omezený krok konverguje k mediánu poměru: izolované okno narušené šumem nebo sluncem nemůže Kint výrazně posunout.
+Okno odhaduje Kint, který by dal cílovou rychlost, `Kint × ratio`, omezený na dvojnásobek nebo polovinu aktuálního Kint. Kint je vážený geometrický průměr těchto odhadů, přičemž Kint na začátku relace má váhu 2 oken: každé nové okno váží méně než předchozí, šum oken se zprůměruje a izolované okno narušené šumem nebo sluncem nemůže Kint výrazně posunout. Kint zůstává v rozsahu [0.01, 3.0].
 
 Pokud místnost během okna překročila požadovanou hodnotu (`mean_gap ≤ 0`), okno se nepoužije.
+
+### Požadovaná hodnota dosažená bez okna
+
+Při příliš vysokém Kint zůstává výkon vysoký, dokud se místnost nepřiblíží k požadované hodnotě na méně než 0,3 °C: žádné okno se nemůže otevřít a samotná okna by Kint nikdy nesnížila. Když místnost dosáhne nové požadované hodnoty, aniž by se od změny naučilo jakékoli okno Kint, celé přiblížení dá odhad Kint:
+
+```
+P          = průměrný výkon od změny požadované hodnoty po její dosažení
+L          = Kext × ((T_start + T_end) / 2 − T_outdoor)
+rate       = (T_end − T_start) / duration
+estimate   = (P − L) / (rate × T_cl)
+```
+
+Místnost se mění rychlostí úměrnou výkonu, který zbývá po vyrovnání ztrát (`P − L`): odhad je Kint, který by dal cílovou časovou konstantu uzavřené smyčky. Použije se jen tehdy, když je nižší než Kint, jako další okno ve váženém průměru (stejné meze a stejná váha). Jakmile je Kint dost nízký, okna se znovu otevírají a učí ho. Přiblížení kratší než 20 minut nebo se změnou teploty menší než 0,3 °C se nepoužije.
 
 ---
 
@@ -157,10 +173,10 @@ Vzorky nad požadovanou hodnotou se ignorují při velmi nízkém výkonu (míst
 Vzorky se kombinují **váženým průměrem**:
 
 ```
-Kext_new = (Kext × n + Kext_target) / (n + 1)       n = počet vzorků, omezeno na 50
+Kext_new = (Kext × w + Kext_target) / (w + 1)       w = n + 2, omezeno na 50      n = počet vzorků
 ```
 
-Nakonfigurovaný Kext nemá váhu: první vzorek jej nahradí, pak každý vzorek váží 1/(n+1). Pro pevnou veličinu dává průměr nejméně zašuměný odhad.
+Kext na začátku relace má váhu 2 vzorků, aby ho jediný vzorek pořízený za neobvyklých podmínek nemohl nahradit. Pro pevnou veličinu dává průměr nejméně zašuměný odhad.
 
 ---
 
@@ -197,7 +213,8 @@ Pevná váha umožňuje, aby Kext sledoval veličinu, která se pomalu mění. N
 |----------|-------|------|
 | Minimální odchylka pro okno Kint | 0,3 °C | Kint se učí pouze tehdy, když má místnost odchylku, kterou je třeba uzavřít |
 | Délka okna | 10 min až max(30 min, T_cl), podle předchozí rychlosti nárůstu | Asi 0,3 °C změny na okno |
-| Maximální krok Kint | ×1.15 / ÷1.15 | Omezený krok na okno |
+| Meze odhadu Kint jednoho okna | ×2 / ÷2 aktuálního Kint | Omezuje odlehlé okno |
+| Váha počátečního Kint | 2 okna | Vážený geometrický průměr odhadů |
 | Meze Kint | 0.01 – 3.0 | |
 | Počet oken Kint do konce relace | 15 | |
 | Kroky Kint stejným směrem, které brání ukončení | 5 | |
@@ -274,7 +291,6 @@ Stav: `active` během relace, jinak `off`.
 | Překmit po každém náběhu | Doba ohřevu je pro topné těleso příliš krátká | Zvyšte dobu ohřevu a poté restartujte relaci |
 | Pomalý náběh, bez překmitu | Doba ohřevu je příliš dlouhá | Snižte dobu ohřevu a poté restartujte relaci |
 | Místnost je trvale pod nebo nad požadovanou hodnotou | Kext ještě není naučen, nebo se změnily ztráty | Nechte relaci doběhnout nebo zapněte průběžné učení Kext |
-| Oprava „Kint je příliš vysoký na naučení“ | Počáteční Kint je příliš vysoký: topení zůstává na 100 %, dokud se místnost nepřiblíží požadované hodnotě | Nastavte navržený Kint v nastavení TPI a poté restartujte relaci s resetem |
 | Učení vůbec nepostupuje | Topení trvale na 100 % (extrémní mráz) | Počkejte na mírnější počasí |
 
 ### Soubor s perzistencí

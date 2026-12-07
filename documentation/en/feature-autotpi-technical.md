@@ -72,6 +72,8 @@ T_cl = 2 × (heating_time + cycle / 2)     bounded to [30 min, 180 min]
 
 A slow emitter (long heating time) gives a longer `T_cl`, hence a gentler regulation that does not overshoot.
 
+The factor 2 is a safety margin: the declared heating time is often shorter than the real response of the emitter (a screed or a water radiator keeps releasing heat after the power stops). When the heating time matches the response of a fast emitter, the learned Kint stays on the gentle side: rises take a little longer than needed, without overshoot.
+
 Neither `a` nor `b` needs to be known: both coefficients are learned from observations, by small steps, toward these targets.
 
 ---
@@ -122,13 +124,27 @@ Kint is learned over **windows** of several consecutive cycles, never over a sin
 mean_gap    = Setpoint − (T_start + T_end) / 2
 target_rate = mean_gap / T_cl
 rate        = (T_end − T_start) / duration
-ratio       = target_rate / rate          (1.15 if rate ≤ 0)
-Kint_new    = Kint × clamp(ratio, 1/1.15, 1.15)
+ratio       = clamp(target_rate / rate, 1/2, 2)          (2 if rate ≤ 0)
+w           = n + 2, capped at 50                      n = windows already learned
+Kint_new    = Kint × ratio^(1 / (w + 1))
 ```
 
-Kint moves by at most ±15% per window and stays within [0.01, 3.0]. A bounded step converges toward the median of the ratio: an isolated window disturbed by noise or by the sun cannot move Kint much.
+The window estimates the Kint that would give the target rate, `Kint × ratio`, bounded to a factor 2 of the current Kint. Kint is the weighted geometric mean of these estimates, the Kint of the session start counting for 2 windows: each new window weighs less than the previous one, the noise of the windows averages out, and an isolated window disturbed by noise or by the sun cannot move Kint much. Kint stays within [0.01, 3.0].
 
 If the room crossed the setpoint during the window (`mean_gap ≤ 0`), the window is not used.
+
+### Setpoint Reached Without a Window
+
+With a Kint far too high, the power stays high until the room is closer than 0.3°C to the setpoint: no window can open and the windows alone could never lower Kint. When the room reaches a new setpoint without any Kint window learned since the change, the whole approach gives a Kint estimate:
+
+```
+P          = mean power from the setpoint change to the setpoint
+L          = Kext × ((T_start + T_end) / 2 − T_outdoor)
+rate       = (T_end − T_start) / duration
+estimate   = (P − L) / (rate × T_cl)
+```
+
+The room moves at a speed proportional to the power left once the losses are compensated (`P − L`), so the estimate is the Kint that would give the target closed-loop time. It is used only when it is lower than Kint, as one more window in the weighted mean (same bounds and weight). Once Kint is low enough, windows open again and learn it. An approach that lasts less than 20 minutes or changes the temperature by less than 0.3°C is not used.
 
 ---
 
@@ -157,10 +173,10 @@ Samples above the setpoint are ignored when the power is very low (the room is c
 The samples are combined with a **weighted average**:
 
 ```
-Kext_new = (Kext × n + Kext_target) / (n + 1)       n = number of samples, capped at 50
+Kext_new = (Kext × w + Kext_target) / (w + 1)       w = n + 2, capped at 50       n = number of samples
 ```
 
-The configured Kext has no weight: the first sample replaces it, then each sample weighs 1/(n+1). For a fixed quantity, the average gives the least noisy estimate.
+The Kext of the session start counts for 2 samples, so that a single sample taken in unusual conditions cannot replace it. For a fixed quantity, the average gives the least noisy estimate.
 
 ---
 
@@ -197,7 +213,8 @@ A fixed weight lets Kext follow a quantity that drifts slowly. The new value is 
 |----------|-------|------|
 | Minimum gap for a Kint window | 0.3°C | Kint is learned only when the room has a gap to close |
 | Window duration | 10 min to max(30 min, T_cl), set from the previous rise speed | About 0.3°C of change per window |
-| Maximum Kint step | ×1.15 / ÷1.15 | Bounded step per window |
+| Bounds of a window's Kint estimate | ×2 / ÷2 of the current Kint | Limits an outlier window |
+| Weight of the starting Kint | 2 windows | Weighted geometric mean of the window estimates |
 | Kint bounds | 0.01 – 3.0 | |
 | Kint windows to end the session | 15 | |
 | Kint steps in the same direction that prevent the end | 5 | |
@@ -274,7 +291,6 @@ State: `active` during a session, `off` otherwise.
 | Overshoot after each rise | Heating time too short for the emitter | Increase the heating time, then restart a session |
 | Slow rise, no overshoot | Heating time too long | Decrease the heating time, then restart a session |
 | Room always below or above the setpoint | Kext not learned yet, or losses changed | Let the session end, or enable continuous Kext learning |
-| Repair "Kint too high to be learned" | The starting Kint is too high: heating stays at 100% until the room is close to the setpoint | Set the suggested Kint in the TPI settings, then restart a session with reset |
 | Learning makes no progress at all | Heating always at 100% (extreme cold) | Wait for milder weather |
 
 ### Persistence File

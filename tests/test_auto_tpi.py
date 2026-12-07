@@ -12,8 +12,10 @@ from homeassistant.util import dt as dt_util
 from custom_components.versatile_thermostat.auto_tpi_manager import (
     AutoTpiManager,
     AutoTpiState,
-    KINT_MAX_STEP,
+    KINT_ESTIMATE_MAX_RATIO,
+    KINT_START_WEIGHT,
     KINT_WINDOW_MIN_MINUTES,
+    SetpointApproach,
     STORAGE_VERSION,
     STORAGE_KEY_PREFIX,
 )
@@ -280,24 +282,40 @@ def _run_kint_window(manager, start_temp, end_temp, power=0.5, end_cycle_valid=T
 
 
 async def test_kint_window_slow_rise_increases_kint(manager):
-    """A rise slower than the target rate increases Kint by at most one bounded step."""
+    """A rise far slower than the target rate gives the bounded estimate, averaged with the starting Kint."""
     manager.state.coeff_indoor_heat = 0.5
 
     opened = _run_kint_window(manager, start_temp=19.0, end_temp=19.05)
 
     assert opened is not None
-    assert manager.state.coeff_indoor_heat == pytest.approx(0.5 * KINT_MAX_STEP)
+    # The starting Kint counts for KINT_START_WEIGHT windows in the geometric mean
+    assert manager.state.coeff_indoor_heat == pytest.approx(0.5 * KINT_ESTIMATE_MAX_RATIO ** (1.0 / (KINT_START_WEIGHT + 1)))
     assert manager.state.last_learning_status == "learned_indoor_heat"
     assert manager.state.coeff_indoor_autolearn == 2
 
 
+async def test_each_kint_window_weighs_less_than_the_previous_one(manager):
+    """Kint is the weighted geometric mean of the window estimates: the n-th window weighs 1 / (n + KINT_START_WEIGHT)."""
+    manager.state.coeff_indoor_heat = 0.5
+    manager.state.coeff_indoor_autolearn = 1
+
+    _run_kint_window(manager, start_temp=19.0, end_temp=19.05)
+    first = manager.state.coeff_indoor_heat
+    manager._kint_window_start = None  # the next window opens on the same test clock
+    _run_kint_window(manager, start_temp=19.0, end_temp=19.05)
+
+    assert first == pytest.approx(0.5 * KINT_ESTIMATE_MAX_RATIO ** (1.0 / 3.0))
+    assert manager.state.coeff_indoor_heat == pytest.approx(first * KINT_ESTIMATE_MAX_RATIO ** (1.0 / 4.0))
+
+
 async def test_kint_window_fast_rise_decreases_kint(manager):
-    """A rise faster than the target rate decreases Kint by at most one bounded step."""
+    """A rise faster than the target rate decreases Kint toward the estimate of the window."""
     manager.state.coeff_indoor_heat = 0.5
 
     _run_kint_window(manager, start_temp=19.0, end_temp=19.9)
 
-    assert manager.state.coeff_indoor_heat == pytest.approx(0.5 / KINT_MAX_STEP)
+    # Mean gap 0.55 over T_cl 30 min: target 1.1 °C/h; measured 0.9 °C in 30 min: 1.8 °C/h
+    assert manager.state.coeff_indoor_heat == pytest.approx(0.5 * (1.1 / 1.8) ** (1.0 / (KINT_START_WEIGHT + 1)))
 
 
 async def test_kint_window_not_opened_near_setpoint(manager):
@@ -753,6 +771,40 @@ async def test_written_coefficients_are_reported_to_the_regulation(manager):
     assert applied == [(None, 0.0162), (0.7, 0.02)]
 
 
+def _kext_weight_manager(mock_hass, mock_config_entry) -> AutoTpiManager:
+    """Manager with Kint 0.6 and a starting Kext of 0.01."""
+    return AutoTpiManager(
+        hass=mock_hass,
+        config_entry=mock_config_entry,
+        unique_id="test_kext_weight",
+        name="test_kext_weight",
+        cycle_min=5,
+        coef_int=0.6,
+        coef_ext=0.01,
+        heater_heating_time=10,
+    )
+
+
+def _learn_kext_sample(manager: AutoTpiManager) -> None:
+    """One Kext sample 0.5 below a 19 setpoint and 10 above the outdoor temperature: current Kext + 0.6 * 0.5 / 10."""
+    manager.state.last_order = 19.0
+    manager.state.last_power = 0.5
+    manager._current_target_temp = 19.0
+    assert manager._learn_outdoor(18.5, 9.0)
+
+
+async def test_starting_kext_counts_for_two_samples(mock_hass, mock_store, mock_config_entry):
+    """The Kext of the session start counts for 2 samples, so one sample cannot replace it."""
+    manager = _kext_weight_manager(mock_hass, mock_config_entry)
+    await manager.start_learning(reset_data=True)
+
+    for count, expected in enumerate([0.02, 0.0275], start=1):
+        _learn_kext_sample(manager)
+        assert manager.state.coeff_outdoor_heat == pytest.approx(expected)
+        # The counter keeps counting the samples only (end of session, continuous Kext bootstrap)
+        assert manager.state.coeff_outdoor_autolearn == count
+
+
 @pytest.mark.parametrize("learning_active, expected_kext", [(False, 0.034), (True, 0.0162)])
 async def test_load_aligns_stored_coefficients_with_configuration_outside_sessions(mock_hass, mock_store, mock_config_entry, learning_active, expected_kext):
     """Outside a learning session, a coefficient changed in the configuration replaces the stored one."""
@@ -943,7 +995,8 @@ async def test_kint_window_delays_tolerate_cycle_end_drift(manager):
         manager._process_kint_window(True)
 
     assert manager.state.last_learning_status == "learned_indoor_heat"
-    assert manager.state.coeff_indoor_heat == pytest.approx(1.0 / KINT_MAX_STEP)
+    # Mean gap 0.25 over T_cl 30 min: target 0.5 °C/h; measured 0.3 °C in 30 min: 0.6 °C/h
+    assert manager.state.coeff_indoor_heat == pytest.approx((0.5 / 0.6) ** (1.0 / (KINT_START_WEIGHT + 1)), rel=1e-3)
 
 
 @pytest.mark.parametrize("previous_rise, expected_min", [(0.0, 30.0), (0.05, 30.0), (0.4, 15.0), (2.0, 10.0)])
@@ -1063,28 +1116,79 @@ async def test_learning_does_not_end_while_kint_keeps_moving(manager, trend, fin
     assert manager.learning_active is not finished
 
 
-@pytest.mark.parametrize("kint, expect_issue", [(2.0, True), (0.6, False)])
-async def test_fast_rises_at_full_power_report_a_kint_too_high(manager, mock_issue_registry, kint, expect_issue):
-    """Rises at full power that reach the setpoint area quickly show a starting Kint too high to be learned."""
+def _run_setpoint_approach(manager, kint, window_after_cycle=None, invalid_cycle=None):
+    """Six 5-minute cycles at 100 % after a setpoint change: 18 -> 20 °C in 30 min (4 °C/h), outdoor 5 °C.
+
+    The room reaches the setpoint at the end of the last cycle. A Kint window can be learned
+    (ratio 1) after a given cycle, and a given cycle can be invalid.
+    """
+    start = datetime(2026, 1, 5, 6, 0, tzinfo=timezone.utc)
     manager.state.autolearn_enabled = True
     manager.state.coeff_indoor_heat = kint
-    start = datetime(2026, 1, 5, 6, 0, tzinfo=timezone.utc)
-    for rise in range(2):
-        day = start + timedelta(days=rise)
-        # 6 cycles of 5 min at 100 %, 18 °C -> 20 °C: 4 °C/h
+    manager.state.coeff_outdoor_heat = 0.01
+    manager.state.last_state = "heat"
+    manager.state.last_power = 1.0
+    manager._current_temp_out = 5.0
+    manager._last_setpoint_change = start
+    manager._setpoint_reached = False
+    with patch("custom_components.versatile_thermostat.auto_tpi_manager.dt_util") as mock_dt:
         for cycle in range(6):
-            manager.state.cycle_start_date = day + timedelta(minutes=5 * cycle)
-            manager.state.last_order = 21.0
+            manager.state.cycle_start_date = start + timedelta(minutes=5 * cycle)
             manager.state.last_temp_in = 18.0 + cycle / 3
             manager._current_temp_in = 18.0 + (cycle + 1) / 3
-            manager._track_saturated_rise(day + timedelta(minutes=5 * (cycle + 1)), False)
-        manager._end_saturated_rise()
+            manager._setpoint_reached = cycle == 5
+            mock_dt.now.return_value = start + timedelta(minutes=5 * (cycle + 1))
+            if cycle == window_after_cycle:
+                manager._average_kint(1.0, False)
+            manager._track_setpoint_approach(cycle != invalid_cycle)
 
-    calls = [c for c in mock_issue_registry.async_create_issue.call_args_list if c.kwargs.get("translation_key") == "auto_tpi_kint_too_high"]
-    assert bool(calls) is expect_issue
-    if expect_issue:
-        # T_cl 30 min and 4 °C/h at full power: Kint 0.5
-        assert calls[-1].kwargs["translation_placeholders"] == {"name": "test_name", "kint": "2.00", "suggested": "0.50"}
+
+@pytest.mark.parametrize("kint, expected", [(2.0, 2.0 * (1.0 / KINT_ESTIMATE_MAX_RATIO) ** (1.0 / (KINT_START_WEIGHT + 1))), (0.3, 0.3)])
+async def test_setpoint_reached_without_kint_window_brings_kint_down(manager, kint, expected):
+    """An approach without Kint window gives a Kint estimate, averaged into Kint only when lower.
+
+    T_cl 30 min, mean power 100 %, loss share 0.01 x (19 - 5) = 0.14, 4 °C/h: estimate
+    (1 - 0.14) / (4 x 0.5) = 0.43. From Kint 2.0 it is bounded to half Kint, then averaged
+    with the starting Kint; Kint 0.3 is left to the windows.
+    """
+    _run_setpoint_approach(manager, kint)
+
+    assert manager.state.coeff_indoor_heat == pytest.approx(expected)
+    assert manager.state.coeff_indoor_autolearn == (2 if kint == 2.0 else 1)
+    assert manager._approach is None
+
+
+async def test_setpoint_approach_with_a_kint_window_leaves_kint_to_the_windows(manager):
+    """Once a Kint window was learned during the approach, the approach gives no estimate."""
+    _run_setpoint_approach(manager, 2.0, window_after_cycle=2)
+
+    assert manager.state.coeff_indoor_heat == pytest.approx(2.0)
+    assert manager.state.coeff_indoor_autolearn == 2
+
+
+async def test_invalid_cycle_drops_the_setpoint_approach(manager):
+    """An invalid cycle ends the approach: the rest of the rise is not an approach from a setpoint change."""
+    _run_setpoint_approach(manager, 2.0, invalid_cycle=3)
+
+    assert manager.state.coeff_indoor_heat == pytest.approx(2.0)
+    assert manager.state.coeff_indoor_autolearn == 1
+
+
+async def test_setpoint_change_drops_the_setpoint_approach(manager):
+    """A new setpoint starts a new approach."""
+    manager._last_target_seen = 20.0
+    manager._last_hvac_mode_seen = "heat"
+    manager._approach = SetpointApproach(datetime(2026, 1, 5, 6, 0, tzinfo=timezone.utc), 18.0, False)
+    await manager.update(room_temp=18.5, ext_temp=5.0, hvac_mode="heat", target_temp=21.0)
+
+    assert manager._approach is None
+
+
+async def test_kint_too_high_issue_of_earlier_versions_is_removed(manager, mock_issue_registry):
+    """Loading the manager removes the "Kint too high" repair issue that earlier versions raised."""
+    await manager.async_load_data()
+
+    mock_issue_registry.async_delete_issue.assert_any_call(manager._hass, DOMAIN, "auto_tpi_kint_too_high_test_id")
 
 
 async def test_auto_tpi_receives_the_core_heating_failure(hass: HomeAssistant, skip_hass_states_is_state):

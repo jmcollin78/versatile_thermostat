@@ -72,6 +72,8 @@ T_cl = 2 × (heating_time + cycle / 2)     ograniczone do [30 min, 180 min]
 
 Wolne źródło ciepła (długi czas nagrzewania) daje dłuższe `T_cl`, a więc łagodniejszą regulację bez przekroczenia nastawy.
 
+Współczynnik 2 to margines bezpieczeństwa: podany czas nagrzewania jest często krótszy niż rzeczywista odpowiedź źródła ciepła (wylewka lub grzejnik wodny oddaje ciepło jeszcze po wyłączeniu). Gdy czas nagrzewania odpowiada odpowiedzi szybkiego źródła ciepła, wyuczone Kint pozostaje po łagodniejszej stronie: wzrosty trwają nieco dłużej niż to konieczne, bez przekroczenia nastawy.
+
 Nie trzeba znać ani `a`, ani `b`: oba współczynniki są uczone z obserwacji, małymi krokami, w kierunku tych celów.
 
 ---
@@ -122,13 +124,27 @@ Kint uczy się w **oknach** kilku kolejnych cykli, nigdy na podstawie pojedyncze
 mean_gap    = Setpoint − (T_start + T_end) / 2
 target_rate = mean_gap / T_cl
 rate        = (T_end − T_start) / duration
-ratio       = target_rate / rate          (1.15 if rate ≤ 0)
-Kint_new    = Kint × clamp(ratio, 1/1.15, 1.15)
+ratio       = clamp(target_rate / rate, 1/2, 2)          (2 if rate ≤ 0)
+w           = n + 2, ograniczone do 50                 n = już wyuczone okna
+Kint_new    = Kint × ratio^(1 / (w + 1))
 ```
 
-Kint zmienia się najwyżej o ±15% na okno i pozostaje w przedziale [0.01, 3.0]. Ograniczony krok zbiega do mediany stosunku: pojedyncze okno zakłócone szumem lub słońcem nie może mocno przesunąć Kint.
+Okno szacuje Kint, który dałby docelową prędkość, `Kint × ratio`, ograniczony do dwukrotności lub połowy bieżącego Kint. Kint jest ważoną średnią geometryczną tych oszacowań, przy czym Kint z początku sesji liczy się jak 2 okna: każde nowe okno waży mniej niż poprzednie, szum okien się uśrednia, a pojedyncze okno zakłócone szumem lub słońcem nie może mocno przesunąć Kint. Kint pozostaje w przedziale [0.01, 3.0].
 
 Jeśli pomieszczenie przekroczyło nastawę w trakcie okna (`mean_gap ≤ 0`), okno nie jest wykorzystywane.
+
+### Nastawa osiągnięta bez okna
+
+Przy zdecydowanie za wysokim Kint moc pozostaje wysoka, aż pomieszczenie znajdzie się bliżej niż 0,3°C od nastawy: żadne okno nie może się otworzyć, a same okna nigdy nie obniżyłyby Kint. Gdy pomieszczenie osiąga nową nastawę bez żadnego okna Kint nauczonego od zmiany, całe dojście daje oszacowanie Kint:
+
+```
+P          = średnia moc od zmiany nastawy do jej osiągnięcia
+L          = Kext × ((T_start + T_end) / 2 − T_outdoor)
+rate       = (T_end − T_start) / duration
+estimate   = (P − L) / (rate × T_cl)
+```
+
+Pomieszczenie zmienia temperaturę z prędkością proporcjonalną do mocy pozostałej po pokryciu strat (`P − L`): oszacowanie to Kint, który dałby docelową stałą czasową pętli zamkniętej. Jest używane tylko wtedy, gdy jest niższe niż Kint, jako kolejne okno w średniej ważonej (te same granice i ta sama waga). Gdy Kint jest wystarczająco niski, okna znów się otwierają i go uczą. Dojście krótsze niż 20 minut lub zmieniające temperaturę o mniej niż 0,3°C nie jest używane.
 
 ---
 
@@ -157,10 +173,10 @@ Próbki powyżej nastawy są ignorowane, gdy moc jest bardzo niska (pomieszczeni
 Próbki są łączone za pomocą **średniej ważonej**:
 
 ```
-Kext_new = (Kext × n + Kext_target) / (n + 1)       n = liczba próbek, ograniczona do 50
+Kext_new = (Kext × w + Kext_target) / (w + 1)       w = n + 2, ograniczone do 50  n = liczba próbek
 ```
 
-Skonfigurowany Kext nie ma wagi: pierwsza próbka go zastępuje, a każda kolejna waży 1/(n+1). Dla stałej wielkości średnia daje najmniej zaszumiony szacunek.
+Kext z początku sesji liczy się jak 2 próbki, aby pojedyncza próbka pobrana w nietypowych warunkach nie mogła go zastąpić. Dla stałej wielkości średnia daje najmniej zaszumiony szacunek.
 
 ---
 
@@ -197,7 +213,8 @@ Stała waga pozwala Kext podążać za wielkością, która powoli się zmienia.
 |----------|-------|------|
 | Minimalne odchylenie dla okna Kint | 0.3°C | Kint jest uczony tylko wtedy, gdy pomieszczenie ma odchylenie do zmniejszenia |
 | Czas trwania okna | 10 min do max(30 min, T_cl), ustalany na podstawie poprzedniej szybkości wzrostu | Około 0.3°C zmiany na okno |
-| Maksymalny krok Kint | ×1.15 / ÷1.15 | Ograniczony krok na okno |
+| Granice oszacowania Kint jednego okna | ×2 / ÷2 bieżącego Kint | Ogranicza odstające okno |
+| Waga początkowego Kint | 2 okna | Ważona średnia geometryczna oszacowań |
 | Granice Kint | 0.01 – 3.0 | |
 | Okna Kint do zakończenia sesji | 15 | |
 | Kroki Kint w tym samym kierunku, które blokują zakończenie | 5 | |
@@ -274,7 +291,6 @@ Stan: `active` podczas sesji, w przeciwnym razie `off`.
 | Przekroczenie po każdym wzroście | Czas nagrzewania za krótki dla źródła ciepła | Zwiększ czas nagrzewania, a następnie uruchom sesję ponownie |
 | Wolny wzrost, brak przekroczenia | Czas nagrzewania za długi | Zmniejsz czas nagrzewania, a następnie uruchom sesję ponownie |
 | Pomieszczenie zawsze poniżej lub powyżej nastawy | Kext jeszcze nie nauczony lub straty się zmieniły | Pozwól sesji się zakończyć lub włącz ciągłe uczenie Kext |
-| Naprawa „Kint zbyt wysoki, by go nauczyć” | Początkowy Kint jest zbyt wysoki: ogrzewanie pozostaje na 100%, aż pomieszczenie zbliży się do nastawy | Ustaw sugerowany Kint w ustawieniach TPI, a następnie uruchom sesję ponownie z resetem |
 | Uczenie w ogóle nie postępuje | Ogrzewanie stale na 100% (ekstremalny mróz) | Poczekaj na łagodniejszą pogodę |
 
 ### Plik trwałości

@@ -1069,5 +1069,11 @@
       }
     }
   },
-  "exceptions": {}
+  "exceptions": {},
+  "issues": {
+    "auto_tpi_relearn": {
+      "title": "Auto TPI: Koeffizienten von {name} erneut lernen",
+      "description": "Das Auto-TPI-Lernen von {name} wurde verbessert. Die zuvor gelernten Koeffizienten (Kint {kint}, Kext {kext}) sind möglicherweise falsch, Kint oft deutlich zu niedrig. Starten Sie eine neue Lernsitzung über die Auto-TPI-Karte, das Equinox-Dashboard oder die Aktion `versatile_thermostat.set_auto_tpi_mode`. Die Sitzung beginnt erneut mit Kint 0.6. Diese Meldung verschwindet, wenn sie beginnt."
+    }
+  }
 }

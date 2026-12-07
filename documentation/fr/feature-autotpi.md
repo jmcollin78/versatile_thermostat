@@ -75,6 +75,8 @@ Valeurs de référence pour le temps de chauffe :
 | Radiateur à eau | 15 min |
 | Chauffage par le sol | 30 min |
 
+Le temps de chauffe fixe la vitesse à laquelle la régulation cherche à combler un écart : une valeur plus courte donne un Kint plus grand et des montées plus rapides, une valeur plus longue une régulation plus douce. Comptez toute la réponse de l'émetteur, y compris sa partie lente : une chape ou un radiateur à forte inertie continue de diffuser de la chaleur longtemps après la coupure, et un plancher chauffant dans une chape épaisse peut demander 60 min ou plus. Une valeur plus courte que la réponse réelle fait dépasser la consigne après chaque montée ; une valeur plus longue rend seulement les montées plus lentes.
+
 ---
 
 ## 💡 Bonnes pratiques

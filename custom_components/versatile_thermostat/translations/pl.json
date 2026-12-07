@@ -35,7 +35,8 @@
           "lock": "Zarządzanie blokadą",
           "finalize": "Wszystko zrobione",
           "configuration_not_complete": "Konfiguracja niekompletna",
-          "heating_failure_detection": "Wykrywanie awarii ogrzewania (przestarzałe)"
+          "heating_failure_detection": "Wykrywanie awarii ogrzewania (przestarzałe)",
+          "auto_tpi_configuration": "Auto TPI - Konfiguracja"
         }
       },
       "lock": {
@@ -332,8 +333,16 @@
         }
       },
       "auto_tpi_configuration": {
-        "data": {},
-        "data_description": {}
+        "title": "Auto TPI - Konfiguracja",
+        "description": "Ogólne ustawienia uczenia Auto TPI.",
+        "data": {
+          "heater_heating_time": "Czas nagrzewania (min)",
+          "auto_tpi_continuous_kext": "Ciągłe uczenie Kext"
+        },
+        "data_description": {
+          "heater_heating_time": "Czas, w jakim grzałka osiąga pełną moc po włączeniu (w minutach). Auto TPI używa go do ustawienia docelowej szybkości reakcji regulacji.\n\n| Typ | Czas nagrzewania |\n| :--- | :--- |\n| Grzejnik elektryczny | 5mn |\n| Grzejnik wodny | 15mn |\n| Ogrzewanie podłogowe | 30mn |",
+          "auto_tpi_continuous_kext": "Zaznacz, aby włączyć ciągłe uczenie zewnętrznego współczynnika (Kext) poza sesjami Auto TPI."
+        }
       },
       "heating_failure_detection": {
         "title": "Wykrywanie awarii ogrzewania",
@@ -416,7 +425,6 @@
           "sync_device_internal_temp": "Synchronizacja temperatury urządzenia",
           "humidity": "Wilgotność",
           "lock": "Blokada",
-          "auto_tpi_configuration": "Auto TPI - Ogólne",
           "finalize": "Wszystko zrobione",
           "configuration_not_complete": "Konfiguracja niekompletna",
           "heating_failure_detection": "Wykrywanie awarii ogrzewania (przestarzałe)"
@@ -707,20 +715,12 @@
         "title": "Auto TPI - Ogólne - {name}",
         "description": "Ogólne parametry nauki Auto TPI.",
         "data": {
-          "auto_tpi_enable_update_config": "Aktualizuj konfigurację",
-          "auto_tpi_enable_notification": "Powiadomienia",
-          "auto_tpi_keep_ext_learning": "Kontynuuj naukę współczynnika zewnętrznego",
-          "auto_tpi_continuous_learning": "Ciągłe uczenie",
-          "heater_heating_time": "Czas nagrzewania się grzejnika (w min.)",
-          "auto_tpi_max_coef_int": "Maksymalna wartość współczynnika wewnętrznego"
+          "heater_heating_time": "Czas nagrzewania (min)",
+          "auto_tpi_continuous_kext": "Ciągłe uczenie Kext"
         },
         "data_description": {
-          "auto_tpi_enable_update_config": "Automatycznie aktualizuj konfigurację o wyuczone współczynniki",
-          "auto_tpi_enable_notification": "Wyślij powiadomienie, gdy nauka zostanie zakończona",
-          "auto_tpi_keep_ext_learning": "Nauka wpółczynnika zewnętrznego będzie kontynuowana nawet po osiągnieciu 50 cykli, dopóki współczynnik wewnętrzny nie ustabilizuje się.",
-          "auto_tpi_continuous_learning": "Po zakończeniu procesu nauki system będzie obliczał i aplikował w tle nowe wartości współczynników (zalecana metoda EMA).",
-          "heater_heating_time": "Czas osiągnięcia pełnej mocy (w min.)",
-          "auto_tpi_max_coef_int": "Maksymalna dopuszczalna wartość współczynnika wewnętrznego"
+          "heater_heating_time": "Czas, w jakim grzałka osiąga pełną moc po włączeniu (w minutach). Auto TPI używa go do ustawienia docelowej szybkości reakcji regulacji.\n\n| Typ | Czas nagrzewania |\n| :--- | :--- |\n| Grzejnik elektryczny | 5mn |\n| Grzejnik wodny | 15mn |\n| Ogrzewanie podłogowe | 30mn |",
+          "auto_tpi_continuous_kext": "Zaznacz, aby włączyć ciągłe uczenie zewnętrznego współczynnika (Kext) poza sesjami Auto TPI."
         }
       },
       "heating_failure_detection": {
@@ -853,6 +853,16 @@
         }
       }
     },
+    "sensor": {
+      "auto_tpi_learning": {
+        "name": "Stan uczenia Auto TPI",
+        "state": {
+          "disabled": "Wyłączone",
+          "active": "Aktywne",
+          "off": "Nieaktywne"
+        }
+      }
+    },
     "number": {
       "frost_temp": {
         "name": "Ochrona przed mrozem"
@@ -963,5 +973,11 @@
       }
     }
   },
-  "exceptions": {}
+  "exceptions": {},
+  "issues": {
+    "auto_tpi_relearn": {
+      "title": "Auto TPI: ponownie naucz się współczynników termostatu {name}",
+      "description": "Uczenie Auto TPI dla {name} zostało ulepszone. Współczynniki nauczone wcześniej (Kint {kint}, Kext {kext}) mogą być błędne, a Kint często jest zbyt niski. Rozpocznij nową sesję uczenia z karty Auto TPI, z panelu Equinox lub za pomocą akcji `versatile_thermostat.set_auto_tpi_mode`. Sesja zacznie się od nowa od Kint 0.6. Ten komunikat znika po jej rozpoczęciu."
+    }
+  }
 }

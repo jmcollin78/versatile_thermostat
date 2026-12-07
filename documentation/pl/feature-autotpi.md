@@ -75,6 +75,8 @@ Wartości referencyjne czasu nagrzewania:
 | Grzejnik wodny | 15 min |
 | Ogrzewanie podłogowe | 30 min |
 
+Czas nagrzewania określa, jak szybko regulacja stara się zmniejszyć odchylenie: krótsza wartość daje większe Kint i szybsze wzrosty temperatury, dłuższa – łagodniejszą regulację. Uwzględnij całą odpowiedź źródła ciepła, łącznie z jej wolną częścią: wylewka lub grzejnik o dużej bezwładności oddaje ciepło jeszcze długo po wyłączeniu, a ogrzewanie podłogowe w grubej wylewce może wymagać 60 min lub więcej. Wartość krótsza niż rzeczywista odpowiedź powoduje przekroczenie nastawy po każdym wzroście; dłuższa jedynie spowalnia wzrosty.
+
 ---
 
 ## 💡 Dobre praktyki

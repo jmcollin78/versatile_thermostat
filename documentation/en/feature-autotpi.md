@@ -75,6 +75,8 @@ Reference values for the heating time:
 | Water radiator | 15 min |
 | Underfloor heating | 30 min |
 
+The heating time sets how fast the regulation tries to close a gap: a shorter value gives a higher Kint and quicker rises, a longer value a gentler regulation. Count the whole response of the emitter, its slow part included: a screed or a heavy radiator keeps releasing heat long after the power stops, and underfloor heating in a thick screed may need 60 min or more. A value shorter than the real response makes the room overshoot after each rise; a longer value only makes the rises slower.
+
 ---
 
 ## 💡 Best Practices

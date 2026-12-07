@@ -48,18 +48,31 @@ KINT_WINDOW_MIN_MINUTES = 30.0  # Max duration of a Kint window when the rise is
 KINT_WINDOW_SHORTEST_MINUTES = 10.0  # Shortest Kint window (and at least 2 cycles)
 KINT_WINDOW_RISE = 0.3  # Expected temperature change over a window (°C), used to size it from the previous rise
 KINT_RATE_LOOKBACK_MINUTES = 20.0  # Span used to measure the rise before a window
-KINT_MAX_STEP = 1.15  # Max multiplicative Kint change per window
+KINT_ESTIMATE_MAX_RATIO = 2.0  # Bounds of the Kint estimate of one window, as a factor of the current Kint
+KINT_START_WEIGHT = 2  # Number of windows the Kint of the session start counts for in the Kint average
+KINT_MAX_WEIGHT = 50  # Max weight of the current Kint in the Kint average
 KINT_WINDOWS_TO_FINISH = 15  # Kint windows needed to end the learning
 KINT_TREND_TO_FINISH = 5  # The learning does not end while this many Kint steps in a row went the same way
-KINT_TOO_HIGH_FACTOR = 1.5  # Kint above this factor of the Kint suggested by a rise at full power is too high
-KINT_TOO_HIGH_RISES = 2  # Rises at full power, without Kint window, that show a Kint too high
 CLOSED_LOOP_TIME_MIN_MINUTES = 30.0  # Bounds of the target closed-loop time constant
 CLOSED_LOOP_TIME_MAX_MINUTES = 180.0
 KEXT_SETTLE_FACTOR = 3.0  # Kext is learned only after KEXT_SETTLE_FACTOR closed-loop times since the last setpoint change
 KEXT_FORCE_SETTLE_FACTOR = 12.0  # ... and once the room came near the setpoint, or after this many closed-loop times
 CONTINUOUS_KEXT_ALPHA = 0.04  # Fixed smoothing of the continuous Kext learning
 KINT_COUNT_START = 1  # Initial value of the Kint window counter
+KEXT_START_WEIGHT = 2  # Number of samples the Kext of the session start counts for in the Kext weighted average
+KEXT_MAX_WEIGHT = 50  # Max weight of the current Kext in the Kext weighted average
 CONFIG_COEF_TOLERANCE = 0.0015  # Coefficients are written to the configuration with 3 decimals
+
+
+@dataclass
+class SetpointApproach:
+    """Approach of the room to a new setpoint, followed cycle by cycle (transient)."""
+
+    start_time: datetime
+    start_temp: float
+    is_cool: bool
+    power_minutes: float = 0.0  # sum of power x cycle duration (min)
+    window_learned: bool = False
 
 
 @dataclass
@@ -212,8 +225,7 @@ class AutoTpiManager:
         # Kint learning window (transient)
         self._kint_window_start: tuple[datetime, float, float] | None = None  # (time, room temperature, duration min)
         self._recent_temps: list[tuple[datetime, float]] = []  # room temperature at the last cycle ends
-        self._saturated_rise: list | None = None  # [start time, start temp, end time, end temp, is_cool]
-        self._fast_saturated_rises = 0
+        self._approach: SetpointApproach | None = None  # approach to the last setpoint, followed for Kint
         self._kint_window_hold_since: datetime | None = None  # last setpoint change or window reset
         self._last_setpoint_change: datetime | None = None
         self._setpoint_reached: bool = True  # room came within KINT_MIN_GAP of the setpoint since the last change
@@ -267,11 +279,6 @@ class AutoTpiManager:
     def _relearn_issue_id(self) -> str:
         """Repair issue id asking to learn the coefficients again."""
         return f"auto_tpi_relearn_{self._unique_id}"
-
-    @property
-    def _kint_too_high_issue_id(self) -> str:
-        """Repair issue id telling that the starting Kint is too high to be learned."""
-        return f"auto_tpi_kint_too_high_{self._unique_id}"
 
     def _report_previous_learning(self, data: dict) -> None:
         """Raise a repair issue when the stored state comes from the per-cycle learning.
@@ -507,6 +514,9 @@ class AutoTpiManager:
                 except Exception as e:
                     _LOGGER.error("%s - Auto TPI: Migration error: %s", self._name, e)
 
+        # Remove the "Kint too high" repair issue raised by earlier versions
+        ir.async_delete_issue(self._hass, DOMAIN, f"auto_tpi_kint_too_high_{self._unique_id}")
+
         if data:
             self._report_previous_learning(data)
             self.state = AutoTpiState.from_dict(data)
@@ -588,6 +598,7 @@ class AutoTpiManager:
             now = dt_util.now()
             self._last_setpoint_change = now
             self._setpoint_reached = False
+            self._approach = None
             self._reset_kint_window(now)
         self._last_target_seen = self._current_target_temp
         self._last_hvac_mode_seen = hvac_mode
@@ -809,58 +820,66 @@ class AutoTpiManager:
         """Timing tolerance (min) of a cycle end: cycle ends drift by a few milliseconds to seconds."""
         return max(self._cycle_min * 0.1, 1.0)
 
-    def _track_saturated_rise(self, now: datetime, is_cool: bool) -> None:
-        """Extend the rise at full power with the completed cycle when the room was far from the setpoint."""
-        start_temp = self.state.last_temp_in
-        gap = (start_temp - self.state.last_order) if is_cool else (self.state.last_order - start_temp)
-        if gap < KINT_MIN_GAP or self.state.cycle_start_date is None:
-            self._end_saturated_rise()
-            return
-        if self._saturated_rise is None or self._saturated_rise[4] != is_cool:
-            self._saturated_rise = [self.state.cycle_start_date, start_temp, now, self._current_temp_in, is_cool]
-        else:
-            self._saturated_rise[2:4] = [now, self._current_temp_in]
+    def _track_setpoint_approach(self, cycle_valid: bool) -> None:
+        """Follow the approach to a new setpoint cycle by cycle, and learn Kint from it when no window could.
 
-    def _end_saturated_rise(self) -> None:
-        """Check a finished rise at full power: a fast rise shows a Kint too high to be learned.
-
-        With a Kint too high, the power stays at 100 % until the room is too close to the
-        setpoint for a Kint window, so Kint never moves. The rise speed at full power gives
-        the Kint that the target closed-loop time needs; a repair issue suggests it.
+        A Kint too high keeps the power high until the room is too close to the setpoint for a
+        Kint window: no window opens, so Kint cannot come down. The whole approach still shows
+        the room's speed. Called after the Kint window of the cycle end has been processed.
         """
-        rise, self._saturated_rise = self._saturated_rise, None
-        if rise is None or not self.learning_active:
+        is_cool = self.state.last_state == "cool"
+        if (
+            not (self.state.autolearn_enabled and cycle_valid and self.state.last_state in ("heat", "cool"))
+            or self.state.cycle_start_date is None
+        ):
+            self._approach = None
             return
-        start_time, start_temp, end_time, end_temp, is_cool = rise
-        hours = (end_time - start_time).total_seconds() / 3600.0
-        delta = (start_temp - end_temp) if is_cool else (end_temp - start_temp)
-        if hours * 60.0 < KINT_RATE_LOOKBACK_MINUTES or delta < KINT_WINDOW_RISE:
+        approach = self._approach
+        if approach is None:
+            # An approach starts with the first cycle after a setpoint change, while the room is far from it
+            if self._setpoint_reached or self._last_setpoint_change is None or self.state.cycle_start_date < self._last_setpoint_change:
+                return
+            approach = self._approach = SetpointApproach(self.state.cycle_start_date, self.state.last_temp_in, is_cool)
+        elif approach.is_cool != is_cool:
+            self._approach = None
             return
-        suggested = min(self._max_coef_int, max(MIN_KINT, 1.0 / (delta / hours * self.closed_loop_time_min / 60.0)))
+        now = dt_util.now()
+        approach.power_minutes += self.state.last_power * (now - self.state.cycle_start_date).total_seconds() / 60.0
+        if not self._setpoint_reached:
+            return
+        self._approach = None
+        if not approach.window_learned:
+            self._learn_kint_from_approach(approach, now)
+
+    def _learn_kint_from_approach(self, approach: SetpointApproach, now: datetime) -> None:
+        """Average the Kint estimate of an approach without Kint window into Kint, when it is lower.
+
+        With the mean power P over the approach and the loss share L = Kext * (mean room
+        temperature - outdoor), the room moves at rate = capacity * (P - L), so the Kint of the
+        target closed-loop time is (P - L) / (rate * T_cl). It is only used to bring Kint down:
+        a Kint too low leaves room for windows, which learn it.
+        """
+        is_cool = approach.is_cool
+        elapsed_min = (now - approach.start_time).total_seconds() / 60.0
+        end_temp = self._current_temp_in
+        delta = (approach.start_temp - end_temp) if is_cool else (end_temp - approach.start_temp)
+        if elapsed_min < KINT_RATE_LOOKBACK_MINUTES or delta < KINT_WINDOW_RISE:
+            return
+        mean_temp = (approach.start_temp + end_temp) / 2.0
+        kext = self.state.coeff_outdoor_cool if is_cool else self.state.coeff_outdoor_heat
+        loss = kext * ((self._current_temp_out - mean_temp) if is_cool else (mean_temp - self._current_temp_out))
+        mean_power = approach.power_minutes / elapsed_min
+        if mean_power <= loss:
+            return
+        rate = delta / (elapsed_min / 60.0)
+        estimate = (mean_power - loss) / (rate * self.closed_loop_time_min / 60.0)
         kint = self.state.coeff_indoor_cool if is_cool else self.state.coeff_indoor_heat
-        if kint <= KINT_TOO_HIGH_FACTOR * suggested:
-            self._fast_saturated_rises = 0
-            return
-        self._fast_saturated_rises += 1
         _LOGGER.info(
-            "%s - Auto TPI: rise at full power of %.2f° in %.0f min, Kint %.3f looks too high (about %.2f expected)",
-            self._name, delta, hours * 60.0, kint / self._unit_factor, suggested / self._unit_factor,
+            "%s - Auto TPI: setpoint reached without Kint window (%.2f° in %.0f min, mean power %.0f%%), Kint estimate %.3f, Kint %.3f",
+            self._name, delta, elapsed_min, mean_power * 100, estimate, kint,
         )
-        if self._fast_saturated_rises >= KINT_TOO_HIGH_RISES:
-            ir.async_create_issue(
-                self._hass,
-                DOMAIN,
-                self._kint_too_high_issue_id,
-                is_fixable=False,
-                is_persistent=True,
-                severity=ir.IssueSeverity.WARNING,
-                translation_key="auto_tpi_kint_too_high",
-                translation_placeholders={
-                    "name": self._name,
-                    "kint": f"{kint / self._unit_factor:.2f}",
-                    "suggested": f"{suggested / self._unit_factor:.2f}",
-                },
-            )
+        if estimate < kint:
+            self._average_kint(estimate / kint, is_cool)
 
     def _reset_kint_window(self, now: datetime | None = None) -> None:
         """Close the current Kint window without learning and hold the next start."""
@@ -906,10 +925,7 @@ class AutoTpiManager:
             if self._kint_window_start is not None:
                 _LOGGER.debug("%s - Auto TPI: Kint window closed without learning (saturated cycle)", self._name)
             self._kint_window_start = None
-            self._track_saturated_rise(now, is_cool)
             return
-
-        self._end_saturated_rise()
 
         if not (cycle_valid and (is_heat or is_cool) and 0 < self.state.last_power < self.saturation_threshold):
             if self._kint_window_start is not None:
@@ -978,12 +994,14 @@ class AutoTpiManager:
         return min(longest, max(shortest, 60.0 * KINT_WINDOW_RISE / rate))
 
     def _learn_kint_from_window(self, start_temp: float, end_temp: float, elapsed_min: float, is_cool: bool) -> None:
-        """Move Kint one bounded step toward the target closing rate of the gap.
+        """Average the Kint estimate of the window into Kint.
 
         Target rate r* = mean gap / T_cl. Observed rate r = room temperature change / duration.
-        With Kext compensating the losses, r = capacity * Kint * gap, so the fixed point is
-        Kint = 1 / (capacity * T_cl). The bounded multiplicative step converges toward the
-        median ratio, which keeps isolated noisy windows from driving Kint.
+        With Kext compensating the losses, r = capacity * Kint * gap, so the window estimates
+        the Kint that gives the target rate as Kint * r* / r, bounded to a factor
+        KINT_ESTIMATE_MAX_RATIO of the current Kint. Kint is the weighted geometric mean of the
+        estimates, the Kint of the session start counting for KINT_START_WEIGHT windows: the
+        noise of the windows averages out, and a single window cannot replace the learned value.
         """
         target = self._current_target_temp
         elapsed_h = elapsed_min / 60.0
@@ -1000,11 +1018,33 @@ class AutoTpiManager:
             return
 
         target_rate = mean_gap / (self.closed_loop_time_min / 60.0)
-        ratio = target_rate / rate if rate > 0 else KINT_MAX_STEP
-        ratio = min(KINT_MAX_STEP, max(1.0 / KINT_MAX_STEP, ratio))
+        ratio = target_rate / rate if rate > 0 else KINT_ESTIMATE_MAX_RATIO
+        old_coeff, new_coeff, count = self._average_kint(ratio, is_cool)
+        _LOGGER.info(
+            "%s - Auto TPI: Learn indoor (%s) over %.0f min. Rate %.3f °C/h, target rate %.3f °C/h (mean gap %.2f). Kint %.3f -> %.3f (count: %d)",
+            self._name,
+            "cool" if is_cool else "heat",
+            elapsed_min,
+            rate,
+            target_rate,
+            mean_gap,
+            old_coeff,
+            new_coeff,
+            count,
+        )
 
+    def _average_kint(self, ratio: float, is_cool: bool) -> tuple[float, float, int]:
+        """Average the Kint estimate Kint * ratio into Kint; return the old and new Kint and the window count."""
+        ratio = min(KINT_ESTIMATE_MAX_RATIO, max(1.0 / KINT_ESTIMATE_MAX_RATIO, ratio))
+        if self._approach is not None:
+            self._approach.window_learned = True
+
+        # Weighted geometric mean: the estimate old_coeff * ratio weighs 1 against the weight of
+        # the current Kint (the windows already learned plus the starting weight)
         old_coeff = self.state.coeff_indoor_cool if is_cool else self.state.coeff_indoor_heat
-        new_coeff = min(self._max_coef_int, max(MIN_KINT, old_coeff * ratio))
+        learned = (self.state.coeff_indoor_cool_autolearn if is_cool else self.state.coeff_indoor_autolearn) - self._avg_initial_weight
+        weight_old = min(max(0, learned) + KINT_START_WEIGHT, KINT_MAX_WEIGHT)
+        new_coeff = min(self._max_coef_int, max(MIN_KINT, old_coeff * ratio ** (1.0 / (weight_old + 1))))
 
         # Steps that keep going the same way mean Kint is still far from its value
         direction = (new_coeff > old_coeff) - (new_coeff < old_coeff)
@@ -1022,24 +1062,9 @@ class AutoTpiManager:
             self.state.kint_trend_heat = trend
             count = self.state.coeff_indoor_autolearn
 
-        # A learned window shows that Kint can be learned
-        self._fast_saturated_rises = 0
-        ir.async_delete_issue(self._hass, DOMAIN, self._kint_too_high_issue_id)
-
         self.state.last_learning_status = f"learned_indoor_{'cool' if is_cool else 'heat'}"
         self._learning_just_completed = True
-        _LOGGER.info(
-            "%s - Auto TPI: Learn indoor (%s) over %.0f min. Rate %.3f °C/h, target rate %.3f °C/h (mean gap %.2f). Kint %.3f -> %.3f (count: %d)",
-            self._name,
-            "cool" if is_cool else "heat",
-            elapsed_min,
-            rate,
-            target_rate,
-            mean_gap,
-            old_coeff,
-            new_coeff,
-            count,
-        )
+        return old_coeff, new_coeff, count
 
     def _learn_outdoor(self, current_temp_in: float, current_temp_out: float, is_cool: bool = False) -> bool:
         """Learn outdoor coefficient."""
@@ -1154,9 +1179,9 @@ class AutoTpiManager:
         count = self.state.coeff_outdoor_cool_autolearn if is_cool else self.state.coeff_outdoor_autolearn
         old_coeff = current_outdoor
 
-        # Weighted average: the configured Kext has no weight (the Kext counter starts at 0),
-        # then each sample weighs 1 / (count + 1), with the count capped at 50.
-        weight_old = min(count, 50)
+        # Weighted average: the Kext of the session start counts for KEXT_START_WEIGHT samples,
+        # so that a single sample taken in unusual conditions cannot replace it.
+        weight_old = min(count + KEXT_START_WEIGHT, KEXT_MAX_WEIGHT)
         avg_coeff = ((old_coeff * weight_old) + coeff_new) / (weight_old + 1)
         _LOGGER.debug("%s - Auto TPI: Outdoor Weighted Average: old=%.3f (weight=%d, real_count=%d), new=%.3f, result=%.3f", self._name, old_coeff, weight_old, count, coeff_new, avg_coeff)
 
@@ -1486,12 +1511,14 @@ class AutoTpiManager:
             self.state.last_learning_status = reason
 
         # PHASE 3: Kint Learning over multi-cycle windows
-        self._process_kint_window(
+        cycle_valid = (
             not cycle_gap_detected
             and not self._current_cycle_interrupted
             and not self._central_boiler_off
             and not self._current_is_heating_failure
         )
+        self._process_kint_window(cycle_valid)
+        self._track_setpoint_approach(cycle_valid)
         self._record_cycle_temperature(now)
 
         # The interruption flag applies to the completed cycle only
@@ -1634,9 +1661,7 @@ class AutoTpiManager:
 
         # Always enable learning when activating
         self.state.autolearn_enabled = True
-        self._saturated_rise = None
-        self._fast_saturated_rises = 0
-        ir.async_delete_issue(self._hass, DOMAIN, self._kint_too_high_issue_id)
+        self._approach = None
 
         # Set start date only if it's a new session (reset) or if it wasn't set (first start)
         if reset_data or self.state.learning_start_date is None:

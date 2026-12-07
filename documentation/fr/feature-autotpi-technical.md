@@ -72,6 +72,8 @@ T_cl = 2 × (heating_time + cycle / 2)     bornée à [30 min, 180 min]
 
 Un émetteur lent (temps de chauffe long) donne un `T_cl` plus grand, donc une régulation plus douce qui ne dépasse pas la consigne.
 
+Le facteur 2 est une marge de sécurité : le temps de chauffe déclaré est souvent plus court que la réponse réelle de l'émetteur (une chape ou un radiateur à eau continue de diffuser de la chaleur après la coupure). Quand le temps de chauffe correspond à la réponse d'un émetteur rapide, le Kint appris reste du côté doux : les montées prennent un peu plus de temps que nécessaire, sans dépassement.
+
 Ni `a` ni `b` n'ont besoin d'être connus : les deux coefficients sont appris à partir des observations, par petits pas, vers ces cibles.
 
 ---
@@ -122,13 +124,27 @@ Kint est appris sur des **fenêtres** de plusieurs cycles consécutifs, jamais s
 mean_gap    = Setpoint − (T_start + T_end) / 2
 target_rate = mean_gap / T_cl
 rate        = (T_end − T_start) / duration
-ratio       = target_rate / rate          (1.15 if rate ≤ 0)
-Kint_new    = Kint × clamp(ratio, 1/1.15, 1.15)
+ratio       = clamp(target_rate / rate, 1/2, 2)          (2 if rate ≤ 0)
+w           = n + 2, plafonné à 50                    n = fenêtres déjà apprises
+Kint_new    = Kint × ratio^(1 / (w + 1))
 ```
 
-Kint varie d'au plus ±15 % par fenêtre et reste dans [0,01 ; 3,0]. Un pas borné converge vers la médiane du ratio : une fenêtre isolée perturbée par le bruit ou par le soleil ne peut pas beaucoup déplacer Kint.
+La fenêtre estime le Kint qui donnerait la vitesse visée, `Kint × ratio`, borné à un facteur 2 du Kint courant. Kint est la moyenne géométrique pondérée de ces estimations, le Kint du début de session valant 2 fenêtres : chaque nouvelle fenêtre pèse moins que la précédente, le bruit des fenêtres se moyenne, et une fenêtre isolée perturbée par le bruit ou par le soleil ne peut pas beaucoup déplacer Kint. Kint reste dans [0,01 ; 3,0].
 
 Si la pièce a franchi la consigne pendant la fenêtre (`mean_gap ≤ 0`), la fenêtre n'est pas utilisée.
+
+### Consigne atteinte sans fenêtre
+
+Avec un Kint beaucoup trop haut, la puissance reste élevée jusqu'à ce que la pièce soit à moins de 0,3°C de la consigne : aucune fenêtre ne peut s'ouvrir et les fenêtres seules ne pourraient jamais baisser Kint. Quand la pièce atteint une nouvelle consigne sans qu'aucune fenêtre de Kint n'ait été apprise depuis le changement, toute l'approche donne une estimation de Kint :
+
+```
+P          = puissance moyenne du changement de consigne à la consigne
+L          = Kext × ((T_start + T_end) / 2 − T_outdoor)
+rate       = (T_end − T_start) / duration
+estimate   = (P − L) / (rate × T_cl)
+```
+
+La pièce évolue à une vitesse proportionnelle à la puissance qui reste une fois les pertes compensées (`P − L`) : l'estimation est le Kint qui donnerait le temps de boucle fermée visé. Elle n'est utilisée que si elle est plus basse que Kint, comme une fenêtre de plus dans la moyenne pondérée (mêmes bornes et même poids). Une fois Kint assez bas, les fenêtres s'ouvrent à nouveau et l'apprennent. Une approche de moins de 20 minutes ou qui change la température de moins de 0,3°C n'est pas utilisée.
 
 ---
 
@@ -157,10 +173,10 @@ Les échantillons au-dessus de la consigne sont ignorés lorsque la puissance es
 Les échantillons sont combinés par une **moyenne pondérée** :
 
 ```
-Kext_new = (Kext × n + Kext_target) / (n + 1)       n = number of samples, capped at 50
+Kext_new = (Kext × w + Kext_target) / (w + 1)       w = n + 2, plafonné à 50      n = nombre d'échantillons
 ```
 
-Le Kext configuré n'a pas de poids : le premier échantillon le remplace, puis chaque échantillon pèse 1/(n+1). Pour une grandeur fixe, la moyenne donne l'estimation la moins bruitée.
+Le Kext du début de session vaut 2 échantillons, pour qu'un échantillon isolé pris dans des conditions inhabituelles ne puisse pas le remplacer. Pour une grandeur fixe, la moyenne donne l'estimation la moins bruitée.
 
 ---
 
@@ -197,7 +213,8 @@ Un poids fixe permet à Kext de suivre une grandeur qui dérive lentement. La no
 |-----------|--------|------|
 | Écart minimum pour une fenêtre de Kint | 0,3°C | Kint n'est appris que lorsque la pièce a un écart à combler |
 | Durée d'une fenêtre | 10 min à max(30 min, T_cl), d'après la vitesse de montée précédente | Environ 0,3°C de variation par fenêtre |
-| Pas maximum de Kint | ×1,15 / ÷1,15 | Pas borné par fenêtre |
+| Bornes de l'estimation de Kint d'une fenêtre | ×2 / ÷2 du Kint courant | Limite une fenêtre aberrante |
+| Poids du Kint de départ | 2 fenêtres | Moyenne géométrique pondérée des estimations |
 | Bornes de Kint | 0,01 – 3,0 | |
 | Fenêtres de Kint pour terminer la session | 15 | |
 | Pas de Kint dans le même sens qui empêchent la fin | 5 | |
@@ -274,7 +291,6 @@ Entité : `sensor.<name>_auto_tpi_learning_state`
 | Dépassement après chaque montée | Temps de chauffe trop court pour l'émetteur | Augmenter le temps de chauffe, puis relancer une session |
 | Montée lente, sans dépassement | Temps de chauffe trop long | Diminuer le temps de chauffe, puis relancer une session |
 | Pièce toujours sous ou au-dessus de la consigne | Kext pas encore appris, ou pertes modifiées | Laisser la session se terminer, ou activer l'apprentissage continu du Kext |
-| Réparation « Kint trop haut pour être appris » | Le Kint de départ est trop haut : le chauffage reste à 100 % jusqu'à ce que la pièce soit proche de la consigne | Régler le Kint suggéré dans les réglages TPI, puis relancer une session avec réinitialisation |
 | Aucun progrès d'apprentissage | Chauffage toujours à 100 % (grand froid) | Attendre un temps plus doux |
 
 ### Fichier de persistance

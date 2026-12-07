@@ -1079,5 +1079,11 @@
             }
         }
     },
-    "exceptions": {}
+    "exceptions": {},
+    "issues": {
+        "auto_tpi_relearn": {
+            "title": "Auto TPI：重新學習 {name} 的係數",
+            "description": "{name} 的 Auto TPI 學習功能已改進。先前學到的係數（Kint {kint}，Kext {kext}）可能有誤，Kint 通常過低。請從 Auto TPI 卡片、Equinox 儀表板或 `versatile_thermostat.set_auto_tpi_mode` 動作開始新的學習過程。學習過程將從 Kint 0.6 重新開始。學習開始時，此訊息會消失。"
+        }
+    }
 }
