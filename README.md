@@ -27,6 +27,11 @@ Versatile Thermostat UI Card (Available on [Github](https://github.com/jmcollin7
 # What's New?
 ![New](images/new-icon.png)
 
+## Release 12.0
+
+- **Underlying tracking leaves the core**: the `Follow underlying temp change` switch of `over_climate` thermostats and the tracking logic it drove are removed. The feature is provided by the [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes) plugin, which adds a switch to each `over_climate` thermostat with dedicated plugin settings or covered by the plugin's global settings. Global settings provide defaults; they do not have a master switch.
+- **Existing automations keep working**: the plugin takes over the entity identifier of the switch previously published by the core, so the automations and scripts that use it need no change.
+
 ## Release 11.0
 
 - **Auto TPI rewritten** (see [Auto TPI](documentation/en/feature-autotpi.md)):

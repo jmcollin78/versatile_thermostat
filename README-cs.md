@@ -31,6 +31,11 @@ Versatile Thermostat UI Card (K dispozici na [Github](https://github.com/jmcolli
 # Co je nového?
 ![Nové](images/new-icon.png)
 
+## Verze 12.0
+
+- **Sledování podkladového zařízení opouští jádro**: přepínač `Follow underlying temp change` u termostatů `over_climate` a logika sledování, kterou řídil, se odstraňují. Funkci zajišťuje plugin [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes). Přidává přepínač ke každému termostatu `over_climate`, který má vlastní nastavení pluginu nebo používá jeho globální nastavení. Globální nastavení poskytuje výchozí hodnoty, nikoli společný přepínač.
+- **Stávající automatizace fungují dál**: plugin přebírá identifikátor entity přepínače, který dříve vytvářelo jádro, takže automatizace a skripty, které jej používají, není třeba měnit.
+
 ## Verze 11.0
 
 - **Auto TPI přepsáno** (viz [Auto TPI](documentation/cs/feature-autotpi.md)):
