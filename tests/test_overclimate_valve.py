@@ -1917,3 +1917,83 @@ async def test_valve_sends_the_previous_setpoint_when_forced():
     await ThermostatOverClimateValve._send_regulated_temperature(vtherm, force=True)
 
     under.set_temperature.assert_awaited_once_with(19.0, 30, 7, command_cause=None)
+
+
+@pytest.mark.parametrize("with_closing_degree", [True, False])
+async def test_over_climate_valve_device_active_follows_the_valve_position(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, fake_underlying_climate: MockClimate, with_closing_degree):
+    """An open valve makes the VTherm active even when the TRV reports idle, provided its closing degree is driven too.
+
+    With a closing degree entity VTherm writes closing = 100 - opening, so the valve stands at the same position
+    whether the TRV heats by its own logic or not. Without it, the TRV applies the opening degree only while it heats.
+    """
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="TheOverClimateMockName",
+        unique_id="uniqueId",
+        data={
+            CONF_NAME: "TheOverClimateMockName",
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_CYCLE_MIN: 5,
+            CONF_DEVICE_POWER: 1,
+            CONF_USE_MAIN_CENTRAL_CONFIG: False,
+            CONF_USE_CENTRAL_MODE: False,
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CLIMATE,
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_STEP_TEMPERATURE: 0.1,
+            CONF_UNDERLYING_LIST: ["climate.mock_climate"],
+            CONF_AC_MODE: False,
+            CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
+            CONF_AUTO_REGULATION_DTEMP: 0.5,
+            CONF_AUTO_REGULATION_PERIOD_MIN: 2,
+            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
+            CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_TPI_COEF_INT: 0.3,
+            CONF_TPI_COEF_EXT: 0.1,
+            CONF_OPENING_DEGREE_LIST: ["number.mock_opening_degree"],
+            CONF_CLOSING_DEGREE_LIST: ["number.mock_closing_degree"] if with_closing_degree else [],
+        }
+        | MOCK_DEFAULT_FEATURE_CONFIG
+        | MOCK_DEFAULT_CENTRAL_CONFIG
+        | MOCK_ADVANCED_CONFIG,
+    )
+
+    fake_opening_degree = await create_and_register_mock_number(hass, "mock_opening_degree", "MockOpeningDegree", value=0, min=0, max=100)
+    if with_closing_degree:
+        await create_and_register_mock_number(hass, "mock_closing_degree", "MockClosingDegree", value=100, min=0, max=100)
+
+    now: datetime = datetime.now(tz=get_tz(hass))
+    vtherm: ThermostatOverClimateValve = await create_thermostat(hass, entry, "climate.theoverclimatemockname")
+    vtherm._set_now(now)
+    await set_all_climate_preset_temp(hass, vtherm, None, "theoverclimatemockname")
+    await send_temperature_change_event(vtherm, 18, now, True)
+    await send_ext_temperature_change_event(vtherm, 18, now, True)
+
+    now = now + timedelta(minutes=3)
+    vtherm._set_now(now)
+    await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
+    await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
+    await hass.async_block_till_done()
+    await wait_for_local_condition(lambda: fake_opening_degree.native_value == 40)
+
+    # The TRV heats by its own logic: the open valve is active in both setups
+    fake_underlying_climate.set_hvac_action(HVACAction.HEATING)
+    await hass.async_block_till_done()
+    assert vtherm.is_device_active is True
+
+    # The TRV reports idle while the valve stays open at 40
+    fake_underlying_climate.set_hvac_action(HVACAction.IDLE)
+    await hass.async_block_till_done()
+    assert fake_opening_degree.native_value == 40
+    assert vtherm.hvac_action is HVACAction.HEATING
+    assert vtherm.nb_device_actives == 1
+    assert vtherm.is_device_active is with_closing_degree
+
+    # A TRV which is off does not drive its valve
+    fake_underlying_climate.set_hvac_mode(HVACMode.OFF)
+    await hass.async_block_till_done()
+    assert vtherm.is_device_active is False
+
+    vtherm.remove_thermostat()

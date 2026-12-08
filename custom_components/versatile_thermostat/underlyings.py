@@ -2073,6 +2073,19 @@ class UnderlyingValveRegulation(UnderlyingValve):
         return self._closing_degree_entity_id is not None
 
     @property
+    def is_opening_applied(self) -> bool:
+        """True if the valve is open and its climate lets that opening apply.
+
+        With a closing degree entity VTherm writes closing = 100 - opening, so the valve stands at the same
+        position whether the climate heats by its own logic or not: the climate only has to be on.
+        Without it the climate uses the opening degree only while it heats, so its own activity decides."""
+        if not self.is_device_active:
+            return False
+        if self.has_closing_degree_entity:
+            return self._climate_underlying.hvac_mode not in (None, HVACMode.OFF, STATE_UNAVAILABLE, STATE_UNKNOWN)
+        return self._climate_underlying.is_device_active is True
+
+    @property
     def hvac_modes(self) -> list[VThermHvacMode]:
         """Get the hvac_modes"""
         if not self.is_initialized:
