@@ -1569,6 +1569,36 @@ async def test_bug_339(
     entity.remove_thermostat()
 
 
+async def test_central_boiler_restarts_activation_delay_after_demand_drops(hass: HomeAssistant):
+    """A new heating demand must wait for the full activation delay."""
+    manager = _build_template_boiler_manager(hass, "switch.boiler/switch.turn_on", "switch.boiler/switch.turn_off")
+    manager._activation_delay_sec = 60
+    manager._is_on = False
+    manager.call_service = AsyncMock()
+    first_timer = MagicMock()
+    second_timer = MagicMock()
+
+    with (
+        patch.object(type(manager), "is_nb_active_active_for_boiler_exceeded", new_callable=PropertyMock) as demand,
+        patch.object(type(manager), "is_total_power_active_for_boiler_exceeded", new_callable=PropertyMock, return_value=False),
+        patch("custom_components.versatile_thermostat.feature_central_boiler_manager.async_call_later", side_effect=[first_timer, second_timer]) as schedule,
+    ):
+        demand.return_value = True
+        await manager.calculate_central_boiler_state(None)
+        assert manager._call_later_handle is first_timer
+
+        demand.return_value = False
+        await manager.calculate_central_boiler_state(None)
+        first_timer.assert_called_once_with()
+        assert manager._call_later_handle is None
+
+        demand.return_value = True
+        await manager.calculate_central_boiler_state(None)
+        assert schedule.call_count == 2
+        assert manager._call_later_handle is second_timer
+        manager.call_service.assert_not_called()
+
+
 async def test_central_boiler_cancel_delayed_activation(hass: HomeAssistant):
     """Test that call_service is NOT called when _activate_later finds the condition is no longer met.
 
