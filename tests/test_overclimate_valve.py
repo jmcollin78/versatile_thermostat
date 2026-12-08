@@ -1644,6 +1644,61 @@ async def _create_heating_valve_vtherm(hass: HomeAssistant, dtemp: float, now: d
     return vtherm, fake_opening_degree, now
 
 
+@pytest.mark.parametrize(
+    "target, sent",
+    [
+        (19.3, 19.5),  # a target finer than the device step
+        (21.900000000000002, 22.0),  # 21.9 as sent by the dashboard tile with a 0.1 step
+    ],
+)
+async def test_over_climate_valve_target_adapted_to_device_step_is_not_resent(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, target, sent):
+    """The device receives the target adapted to its step, so the next regulations must not send the same value again"""
+    fake_temp_sensor.set_native_value(18)
+    fake_ext_temp_sensor.set_native_value(18)
+    now: datetime = datetime.now(tz=get_tz(hass))
+
+    await create_and_register_mock_climate(hass, "mock_climate", "MockClimateName", step=0.5)
+    await create_and_register_mock_number(hass, "mock_opening_degree", "MockOpeningDegree", value=40, min=0, max=100, step=1)
+    await create_and_register_mock_number(hass, "mock_closing_degree", "MockClosingDegree", value=60, min=0, max=100, step=1)
+    await create_and_register_mock_number(hass, "mock_offset_calibration", "MockOffsetCalibration", value=0, min=-12, max=12, step=0.1)
+
+    with patch("custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"):
+        vtherm: ThermostatOverClimateValve = await create_thermostat(hass, _valve_command_entry(5), "climate.theoverclimatemockname")
+        assert isinstance(vtherm, ThermostatOverClimateValve)
+        vtherm._set_now(now)
+        await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
+        await hass.async_block_till_done()
+
+        now = now + timedelta(minutes=3)
+        vtherm._set_now(now)
+        await vtherm.async_set_temperature(temperature=target)
+        await hass.async_block_till_done()
+
+    under: UnderlyingClimate = vtherm._underlyings[0]
+    assert under.last_sent_temperature == sent
+
+    # 1. the regulation periods that follow do not send the same setpoint again
+    with patch.object(UnderlyingClimate, "set_temperature") as mock_set_temperature:
+        for _ in range(3):
+            now = now + timedelta(minutes=3)
+            vtherm._set_now(now)
+            await vtherm._send_regulated_temperature()
+
+        mock_set_temperature.assert_not_called()
+
+    # 2. a target that changes the value received by the device is still sent
+    with patch("custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"):
+        now = now + timedelta(minutes=3)
+        vtherm._set_now(now)
+        await vtherm.async_set_temperature(temperature=sent + 1)
+        await hass.async_block_till_done()
+
+    assert under.last_sent_temperature == sent + 1
+
+    vtherm.remove_thermostat()
+    await hass.async_block_till_done()
+
+
 async def test_over_climate_valve_follows_cycle_command(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
     """The valve follows the command given to start_cycle (e.g. by a plugin algorithm),
     without any recalculate, and the cycle callbacks report the retained value."""
@@ -1841,8 +1896,11 @@ async def test_valve_sends_the_previous_setpoint_when_forced():
     """A forced regulation cycle resends the setpoint even when it was already sent."""
     under = SimpleNamespace(
         entity_id="climate.trv",
+        is_initialized=True,
         _last_sent_temperature=19.0,
         underlying_target_temperature=20.5,
+        # the device accepts the target as it is, without step adaptation
+        clamp_sent_value=lambda value: value,
         set_temperature=AsyncMock(),
     )
     under.mark_temperature_as_sent = MethodType(UnderlyingClimate.mark_temperature_as_sent, under)
