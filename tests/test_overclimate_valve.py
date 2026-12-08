@@ -1921,10 +1921,9 @@ async def test_valve_sends_the_previous_setpoint_when_forced():
 
 @pytest.mark.parametrize("with_closing_degree", [True, False])
 async def test_over_climate_valve_device_active_follows_the_valve_position(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, fake_underlying_climate: MockClimate, with_closing_degree):
-    """An open valve makes the VTherm active even when the TRV reports idle, provided its closing degree is driven too.
+    """An open valve makes the VTherm active whatever the TRV reports as hvac_action, with or without a closing degree entity.
 
-    With a closing degree entity VTherm writes closing = 100 - opening, so the valve stands at the same position
-    whether the TRV heats by its own logic or not. Without it, the TRV applies the opening degree only while it heats.
+    A TRV regulated by its valve often reports idle while VTherm keeps the valve open. Only a TRV which is off stops it.
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -1978,7 +1977,7 @@ async def test_over_climate_valve_device_active_follows_the_valve_position(hass:
     await hass.async_block_till_done()
     await wait_for_local_condition(lambda: fake_opening_degree.native_value == 40)
 
-    # The TRV heats by its own logic: the open valve is active in both setups
+    # The TRV heats by its own logic
     fake_underlying_climate.set_hvac_action(HVACAction.HEATING)
     await hass.async_block_till_done()
     assert vtherm.is_device_active is True
@@ -1989,7 +1988,7 @@ async def test_over_climate_valve_device_active_follows_the_valve_position(hass:
     assert fake_opening_degree.native_value == 40
     assert vtherm.hvac_action is HVACAction.HEATING
     assert vtherm.nb_device_actives == 1
-    assert vtherm.is_device_active is with_closing_degree
+    assert vtherm.is_device_active is True
 
     # A TRV which is off does not drive its valve
     fake_underlying_climate.set_hvac_mode(HVACMode.OFF)
