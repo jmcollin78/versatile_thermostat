@@ -166,6 +166,97 @@ async def test_keep_regulating_when_stopped(hass: HomeAssistant, skip_send_event
         api.unregister_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
 
 
+async def test_restart_sends_at_once_without_a_forced_cycle(hass: HomeAssistant, skip_send_event):
+    """A restart through a non-forced cycle, within the regulation period of the last calculation,
+    sends the target calculated while stopped at once and doesn't defer it"""
+
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    api.register_feature_manager(FakeAutoStartStopFactory(keep_regulating=True))
+
+    try:
+        now: datetime = datetime.now(tz=get_tz(hass))
+        entity, manager, fake_underlying_climate = await _start_heating(hass, now)
+        await _stop(entity, manager, fake_underlying_climate)
+
+        now = now + timedelta(minutes=10)
+        entity._set_now(now)
+        await send_temperature_change_event(entity, 14, now)
+        await entity.async_control_heating(force=True)
+        regulated_while_stopped = entity.regulated_target_temp
+
+        # 1 minute later (the regulation period is 2 minutes) the plugin restarts out of cycle
+        now = now + timedelta(minutes=1)
+        entity._set_now(now)
+        manager.want_stop = False
+        await manager.refresh_state()
+        entity.requested_state.force_changed()
+        with patch("homeassistant.core.ServiceRegistry.async_call") as mock_service_call:
+            await entity.update_states(force=False)
+            assert entity.vtherm_hvac_mode == VThermHvacMode_HEAT
+            sent = [c.args[2]["temperature"] for c in _set_temperature_calls(mock_service_call)]
+        assert sent == [round_to_nearest(regulated_while_stopped + 6, 0.5)]  # device offset 20 - 14
+
+        entity.remove_thermostat()
+    finally:
+        api.unregister_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
+
+
+async def test_first_send_after_regulating_stopped_is_forced(hass: HomeAssistant, skip_send_event):
+    """Even when the restart doesn't force it (a device which reports no mode change), the first send
+    after regulating stopped is not deferred by the regulation period"""
+
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    api.register_feature_manager(FakeAutoStartStopFactory(keep_regulating=True))
+
+    try:
+        now: datetime = datetime.now(tz=get_tz(hass))
+        entity, manager, fake_underlying_climate = await _start_heating(hass, now)
+        await _stop(entity, manager, fake_underlying_climate)
+
+        now = now + timedelta(minutes=10)
+        entity._set_now(now)
+        await send_temperature_change_event(entity, 14, now)
+        await entity.async_control_heating(force=True)
+        regulated_while_stopped = entity.regulated_target_temp
+
+        now = now + timedelta(minutes=1)
+        entity._set_now(now)
+        with patch.object(ThermostatOverClimate, "vtherm_hvac_mode", VThermHvacMode_HEAT), patch.object(ThermostatOverClimate, "hvac_off_reason", None), patch(
+            "homeassistant.core.ServiceRegistry.async_call"
+        ) as mock_service_call:
+            await entity._send_regulated_temperature(force=False)
+            sent = [c.args[2]["temperature"] for c in _set_temperature_calls(mock_service_call)]
+        assert sent == [round_to_nearest(regulated_while_stopped + 6, 0.5)]
+        assert entity._regulated_while_stopped is False
+
+        entity.remove_thermostat()
+    finally:
+        api.unregister_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
+
+
+async def test_setpoint_modifiers_not_called_while_stopped(hass: HomeAssistant, skip_send_event):
+    """Setpoint modifiers only see values which are sent: no call while regulating stopped"""
+
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    api.register_feature_manager(FakeAutoStartStopFactory(keep_regulating=True))
+
+    try:
+        now: datetime = datetime.now(tz=get_tz(hass))
+        entity, manager, fake_underlying_climate = await _start_heating(hass, now)
+        await _stop(entity, manager, fake_underlying_climate)
+
+        now = now + timedelta(minutes=10)
+        entity._set_now(now)
+        with patch.object(ThermostatOverClimate, "_setpoint_modifiers", [MagicMock()]), patch.object(ThermostatOverClimate, "_adjust_regulated_temperature") as mock_adjust:
+            await send_temperature_change_event(entity, 14, now)
+            await entity.async_control_heating(force=True)
+            mock_adjust.assert_not_called()
+
+        entity.remove_thermostat()
+    finally:
+        api.unregister_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
+
+
 async def test_regulation_frozen_when_stopped_without_the_flag(hass: HomeAssistant, skip_send_event):
     """Without keep_regulating_when_stopped, a stopped VTherm keeps today's behaviour: no regulation"""
 

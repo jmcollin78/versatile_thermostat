@@ -70,6 +70,8 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         self._auto_regulation_dtemp: float | None = None
         self._auto_regulation_period_min: int | None = None
         self._last_regulation_change: datetime | None = None
+        # True after a regulation calculated (not sent) while auto-stopped: the next send is forced
+        self._regulated_while_stopped: bool = False
         # The fan mode configured in configEntry
         self._auto_fan_mode: str | None = None
         # The current fan mode (could be change by service call)
@@ -228,6 +230,12 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
                 self._last_regulation_change = self.now
                 return
             compute_only = True
+            self._regulated_while_stopped = True
+        elif self._regulated_while_stopped:
+            # First send after a stop which kept regulating: send the up-to-date target at once,
+            # without waiting for the regulation period (the last calculation reset its timer)
+            self._regulated_while_stopped = False
+            force = True
 
         if self.target_temperature is None:
             _LOGGER.warning(
@@ -301,7 +309,8 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         else:
             new_regulated_temp = self.target_temperature
 
-        if self._setpoint_modifiers:
+        # Setpoint modifiers may keep state about what was sent: they only see values which are sent
+        if self._setpoint_modifiers and not compute_only:
             new_regulated_temp = self._adjust_regulated_temperature(new_regulated_temp, regulation_step, _command_cause)
 
         _LOGGER.info(
@@ -1067,6 +1076,11 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         The owner (the core manager or a plugin registered under the stable name
         ``auto_start_stop``) opts in with a ``keep_regulating_when_stopped`` attribute
         which is True. A missing attribute means False.
+
+        Only an ``off`` stop mode keeps regulating. With a ``fan_only`` or ``dry`` stop
+        mode the device stays active and receives the raw target, as before.
+        Setpoint modifiers are not called while regulating stopped (nothing is sent),
+        and the first send after the restart is forced.
         """
         if self.vtherm_hvac_mode != VThermHvacMode_OFF or self.hvac_off_reason != HVAC_OFF_REASON_AUTO_START_STOP:
             return False
