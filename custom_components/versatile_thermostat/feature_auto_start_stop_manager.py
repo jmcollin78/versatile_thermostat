@@ -328,6 +328,13 @@ class FeatureAutoStartStopManager(BaseFeatureManager):
         return VThermHvacMode(self._stop_mode)
 
     @property
+    def keep_regulating_when_stopped(self) -> bool:
+        """Return True to keep the over_climate regulation calculated (not sent) while
+        auto-stopped. The core feature doesn't use it; a plugin owning the
+        auto_start_stop slot can expose this attribute to opt in."""
+        return False
+
+    @property
     def is_auto_stopped(self) -> bool:
         """Returns the is vtherm is stopped and reason is AUTO_START_STOP"""
         return self._vtherm.hvac_mode == VThermHvacMode_OFF and self._vtherm.hvac_off_reason == HVAC_OFF_REASON_AUTO_START_STOP
