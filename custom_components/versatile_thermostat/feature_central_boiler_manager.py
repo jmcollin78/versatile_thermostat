@@ -235,6 +235,10 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
 
         if not active:
             self._activation_delay_elapsed = False
+            # A subsequent demand must start a fresh activation delay.
+            if self._call_later_handle:
+                self._call_later_handle()
+                self._call_later_handle = None
 
         if self._is_on == active:
             # Nothing to send anymore, even if a command was waiting for the boiler command entity
@@ -260,11 +264,6 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
                     else:
                         await _activate_later(None)
                 else:
-                    # Cancel any pending activation
-                    if self._call_later_handle:
-                        self._call_later_handle()
-                        self._call_later_handle = None
-
                     if not self._is_boiler_command_entity_available(self._service_deactivate):
                         self._wait_for_boiler_command_entity(self._service_deactivate)
                         return
