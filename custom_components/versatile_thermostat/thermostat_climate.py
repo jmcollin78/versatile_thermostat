@@ -223,19 +223,12 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         compute_only = False
         if self.vtherm_hvac_mode == VThermHvacMode_OFF:
             if not self.keeps_regulating_when_stopped:
-                _LOGGER.debug(
-                    "%s - don't send regulated temperature cause VTherm is off ", self
-                )
+                _LOGGER.debug("%s - don't send regulated temperature cause VTherm is off ", self)
                 # In this case, reset the timer of last regulation change to avoid time delta too high
                 self._last_regulation_change = self.now
                 return
             compute_only = True
             self._regulated_while_stopped = True
-        elif self._regulated_while_stopped:
-            # First send after a stop which kept regulating: send the up-to-date target at once,
-            # without waiting for the regulation period (the last calculation reset its timer)
-            self._regulated_while_stopped = False
-            force = True
 
         if self.target_temperature is None:
             _LOGGER.warning(
@@ -271,6 +264,12 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             # Reset the timer of last regulation change to avoid time delta too high
             self._last_regulation_change = self.now
             return
+
+        if not compute_only and self._regulated_while_stopped:
+            # First regulated send after a stop which kept regulating: send the up-to-date target at once,
+            # without waiting for the regulation period (the last calculation reset its timer)
+            self._regulated_while_stopped = False
+            force = True
 
         _LOGGER.info(
             "%s - Calling ThermostatClimate._send_regulated_temperature force=%s",
@@ -1080,7 +1079,9 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         Only an ``off`` stop mode keeps regulating. With a ``fan_only`` or ``dry`` stop
         mode the device stays active and receives the raw target, as before.
         Setpoint modifiers are not called while regulating stopped (nothing is sent),
-        and the first send after the restart is forced.
+        and the first regulated send after the restart is forced. The PI integral keeps
+        following the room while stopped (bounded by its threshold as usual): opting in
+        accepts that the restart setpoint reflects the drift during the stop.
         """
         if self.vtherm_hvac_mode != VThermHvacMode_OFF or self.hvac_off_reason != HVAC_OFF_REASON_AUTO_START_STOP:
             return False
