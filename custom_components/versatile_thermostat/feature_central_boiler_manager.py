@@ -1,6 +1,6 @@
 """This module manages the central boiler feature of the Versatile Thermostat integration."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.const import STATE_UNAVAILABLE
@@ -16,6 +16,7 @@ from homeassistant.helpers.event import (
     async_track_time_interval,
 )
 from homeassistant.helpers.template import Template
+from homeassistant.util import dt as dt_util
 
 from .base_manager import BaseFeatureManager
 from .commons import check_and_extract_service_configuration, write_event_log
@@ -24,6 +25,10 @@ from vtherm_api.log_collector import get_vtherm_logger
 
 
 _LOGGER = get_vtherm_logger(__name__)
+
+# How long the periods when the boiler was on are kept. Longer than the longest VTherm cycle,
+# so that a VTherm can tell at the end of a cycle whether the boiler ran while it was heating.
+ON_PERIODS_RETENTION = timedelta(days=1)
 
 
 class FeatureCentralBoilerManager(BaseFeatureManager):
@@ -36,6 +41,8 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
         self._is_configured: bool = False
         self._is_ready: bool = False
         self._is_on: bool | None = None
+        # Periods when the boiler was on, as (start, end); end is None while the boiler is on
+        self._on_periods: list[tuple[datetime, datetime | None]] = []
         self._service_activate: dict | None = None
         self._service_deactivate: dict | None = None
 
@@ -202,7 +209,7 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
             try:
                 await self.call_service(self._service_activate)
                 _LOGGER.info("%s - central boiler have been turned on after delay", self)
-                self._is_on = True
+                self._set_is_on(True)
                 self._activation_delay_elapsed = False
                 self._stop_waiting_for_boiler_command_entity()
                 if self._keep_alive_boiler_state_enabled:
@@ -278,7 +285,7 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
                     # call deactivation service
                     await self.call_service(self._service_deactivate)
                     _LOGGER.info("%s - central boiler have been turned off", self)
-                    self._is_on = active
+                    self._set_is_on(active)
                     self._stop_waiting_for_boiler_command_entity()
                     if self._keep_alive_boiler_state_enabled:
                         self._last_activated_service = self._service_deactivate
@@ -293,6 +300,23 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
                     self,
                     err,
                 )
+
+    def _set_is_on(self, is_on: bool) -> None:
+        """Set the boiler state and record when it was on"""
+        self._is_on = is_on
+        now = dt_util.now()
+        is_period_open = bool(self._on_periods) and self._on_periods[-1][1] is None
+        if is_on and not is_period_open:
+            self._on_periods.append((now, None))
+        elif not is_on and is_period_open:
+            self._on_periods[-1] = (self._on_periods[-1][0], now)
+        oldest_end = now - ON_PERIODS_RETENTION
+        self._on_periods = [period for period in self._on_periods if period[1] is None or period[1] >= oldest_end]
+
+    def was_on_between(self, start: datetime, end: datetime) -> bool:
+        """True if the boiler was on at some time between start and end.
+        Only the periods of the last ON_PERIODS_RETENTION are known."""
+        return any(on_start < end and (on_end is None or on_end > start) for on_start, on_end in self._on_periods)
 
     def _is_demand_known(self) -> bool:
         """True if the demand can be trusted: all VTherms have started and both sensors have been calculated"""

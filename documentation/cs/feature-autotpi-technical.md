@@ -95,7 +95,7 @@ Cyklus se pro učení ignoruje, pokud:
 | Výkon ≤ 0 % nebo ≥ 100 % | Nasycený cyklus nic neříká o tom, jaký výkon použít |
 | Cyklus kratší nebo delší, než se očekávalo | Přerušený cyklus nebo mezera v datech |
 | Omezení výkonu během cyklu | Topení bylo omezeno jinou funkcí |
-| Centrální kotel vypnut | Topné těleso netopilo |
+| Centrální kotel vypnut po celou fázi ON | Topné těleso netopilo |
 | Zjištěna porucha vytápění | Topné těleso netopilo podle požadavku |
 | První cyklus po zastavení | Chybí předchozí stav |
 | Požadovaná hodnota změněna během cyklu | Cyklus mísí dva cíle |

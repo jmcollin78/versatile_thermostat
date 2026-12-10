@@ -95,7 +95,7 @@ Ein Zyklus wird für das Lernen ignoriert, wenn:
 | Leistung ≤ 0 % oder ≥ 100 % | Ein gesättigter Zyklus sagt nichts über die anzuwendende Leistung aus |
 | Zyklus kürzer oder länger als erwartet | Unterbrochener Zyklus oder Lücke in den Daten |
 | Leistungsabschaltung während des Zyklus | Die Heizung wurde durch ein anderes Feature begrenzt |
-| Zentralkessel aus | Der Heizkörper hat nicht geheizt |
+| Zentralkessel während der gesamten EIN-Phase aus | Der Heizkörper hat nicht geheizt |
 | Heizungsausfall erkannt | Der Heizkörper hat nicht wie angefordert geheizt |
 | Erster Zyklus nach einem Stopp | Kein vorheriger Zustand vorhanden |
 | Sollwert während des Zyklus geändert | Der Zyklus vermischt zwei Ziele |

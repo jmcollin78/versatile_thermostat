@@ -6,7 +6,7 @@
 import asyncio
 import logging
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from unittest.mock import patch, AsyncMock, MagicMock, PropertyMock
 
@@ -1597,6 +1597,37 @@ async def test_central_boiler_restarts_activation_delay_after_demand_drops(hass:
         assert schedule.call_count == 2
         assert manager._call_later_handle is second_timer
         manager.call_service.assert_not_called()
+
+
+async def test_central_boiler_remembers_when_it_was_on(hass: HomeAssistant, freezer):
+    """The periods when the boiler was on can be checked after it turned off and on again"""
+    manager = _build_template_boiler_manager(hass, "switch.boiler/switch.turn_on", "switch.boiler/switch.turn_off")
+    manager._is_on = False
+    manager.call_service = AsyncMock()
+    day = datetime(2024, 1, 1, tzinfo=timezone.utc)
+
+    async def set_demand(demand: PropertyMock, at: timedelta, active: bool) -> None:
+        freezer.move_to(day + at)
+        demand.return_value = active
+        await manager.calculate_central_boiler_state(None)
+
+    with (
+        patch.object(type(manager), "is_nb_active_active_for_boiler_exceeded", new_callable=PropertyMock) as demand,
+        patch.object(type(manager), "is_total_power_active_for_boiler_exceeded", new_callable=PropertyMock, return_value=False),
+    ):
+        await set_demand(demand, timedelta(hours=9, minutes=52), True)
+        await set_demand(demand, timedelta(hours=10, minutes=39), False)
+        await set_demand(demand, timedelta(hours=10, minutes=52), True)
+
+        assert manager.was_on_between(day + timedelta(hours=9, minutes=49), day + timedelta(hours=10, minutes=11))
+        assert not manager.was_on_between(day + timedelta(hours=10, minutes=40), day + timedelta(hours=10, minutes=50))
+        assert manager.was_on_between(day + timedelta(hours=11), day + timedelta(hours=11, minutes=10))
+        assert not manager.was_on_between(day + timedelta(hours=9), day + timedelta(hours=9, minutes=50))
+
+        # The periods are forgotten after a day
+        await set_demand(demand, timedelta(days=2), False)
+        assert not manager.was_on_between(day + timedelta(hours=9, minutes=49), day + timedelta(hours=10, minutes=11))
+        assert manager.was_on_between(day + timedelta(days=1, hours=23), day + timedelta(days=2))
 
 
 async def test_central_boiler_cancel_delayed_activation(hass: HomeAssistant):

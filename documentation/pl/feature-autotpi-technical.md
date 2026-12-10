@@ -95,7 +95,7 @@ Cykl jest ignorowany przy uczeniu, jeśli:
 | Moc ≤ 0% lub ≥ 100% | Cykl nasycony nic nie mówi o mocy, którą należy zastosować |
 | Cykl krótszy lub dłuższy niż oczekiwano | Przerwany cykl lub luka w danych |
 | Ograniczenie mocy w trakcie cyklu | Ogrzewanie zostało ograniczone przez inną funkcję |
-| Kocioł centralny wyłączony | Grzejnik nie grzał |
+| Kocioł centralny wyłączony przez całą fazę ON | Grzejnik nie grzał |
 | Wykryto awarię ogrzewania | Grzejnik nie grzał zgodnie z żądaniem |
 | Pierwszy cykl po zatrzymaniu | Brak poprzedniego stanu |
 | Nastawa zmieniona w trakcie cyklu | Cykl łączy dwa cele |
