@@ -5,10 +5,10 @@ from unittest.mock import MagicMock, PropertyMock, patch, call
 from datetime import datetime, timedelta
 
 from homeassistant.core import HomeAssistant, State
-from homeassistant.components.climate import HVACAction
+from homeassistant.components.climate import HVACAction, HVACMode
 from homeassistant.components.number import SERVICE_SET_VALUE
 
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from vtherm_api.command_receipt import AppliedCommandReceipt, CommandAlteration, CommandReceiptKind
 
 from custom_components.versatile_thermostat.thermostat_valve import ThermostatOverValve
@@ -871,3 +871,68 @@ async def test_over_valve_command_receipts(hass: HomeAssistant, skip_hass_states
 
     entity.remove_thermostat()
     await hass.async_block_till_done()
+
+
+async def test_over_valve_hvac_mode_change_forces_recalculation(hass: HomeAssistant, fake_underlying_valve: MockNumber):
+    """An hvac_mode change must update the valve at once, even inside the regulation period."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="OverValveModeChange",
+        unique_id="overValveModeChange",
+        data={
+            CONF_NAME: "OverValveModeChange",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_VALVE,
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_UNDERLYING_LIST: ["number.mock_valve"],
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_TPI_COEF_INT: 0.3,
+            CONF_TPI_COEF_EXT: 0.1,
+            CONF_AUTO_REGULATION_DTEMP: 5,
+            # A long regulation period: without a forced recalculation the new mode would be throttled
+            CONF_AUTO_REGULATION_PERIOD_MIN: 30,
+            CONF_USE_WINDOW_FEATURE: False,
+            CONF_USE_MOTION_FEATURE: False,
+            CONF_USE_POWER_FEATURE: False,
+            CONF_USE_PRESENCE_FEATURE: False,
+            CONF_AC_MODE: False,
+        },
+    )
+    vtherm: ThermostatOverValve = await create_thermostat(hass, entry, "climate.overvalvemodechange", temps=default_temperatures)
+    now = datetime.now(tz=get_tz(hass))
+
+    await send_temperature_change_event(vtherm, 18, now)
+    await send_ext_temperature_change_event(vtherm, 18, now)
+    await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
+    await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
+    await hass.async_block_till_done()
+    await wait_for_local_condition(lambda: fake_underlying_valve.native_value == 40)
+    assert vtherm.valve_open_percent == 40
+
+    # Switching off closes the valve immediately. The Home Assistant HVACMode is used
+    # on purpose: it is what the climate service hands over to the thermostat.
+    await vtherm.async_set_hvac_mode(HVACMode.OFF)
+    await hass.async_block_till_done()
+    await wait_for_local_condition(lambda: fake_underlying_valve.native_value == 0)
+    assert vtherm.valve_open_percent == 0
+
+    # The deferred recalculation scheduled while off must not reopen the valve
+    async_fire_time_changed(hass, datetime.now(tz=get_tz(hass)) + timedelta(seconds=25))
+    await hass.async_block_till_done()
+    assert fake_underlying_valve.native_value == 0
+    assert vtherm.valve_open_percent == 0
+
+    # A recalculation after the regulation period stores the 0% demand computed while off
+    vtherm._set_now(now + timedelta(minutes=31))  # pylint: disable=protected-access
+    vtherm.recalculate()
+    assert vtherm.valve_open_percent == 0
+
+    # Switching back on reopens the valve at once, without waiting for the regulation period
+    await vtherm.async_set_hvac_mode(HVACMode.HEAT)
+    await hass.async_block_till_done()
+    await wait_for_local_condition(lambda: fake_underlying_valve.native_value == 40)
+    assert vtherm.valve_open_percent == 40
+    vtherm.remove_thermostat()

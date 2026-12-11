@@ -165,7 +165,7 @@ class ThermostatOverValve(ValveCommandMixin, ThermostatProp[UnderlyingValve]):  
     @property
     def valve_open_percent(self) -> int:
         """Gives the percentage of valve needed"""
-        if (self.vtherm_hvac_mode is VThermHvacMode_OFF and not self.is_sleeping) or self._valve_open_percent is None:
+        if (self.vtherm_hvac_mode == VThermHvacMode_OFF and not self.is_sleeping) or self._valve_open_percent is None:
             return 0
         else:
             return self._valve_open_percent
