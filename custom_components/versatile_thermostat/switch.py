@@ -64,6 +64,11 @@ class AutoStartStopEnable(VersatileThermostatBaseEntity, SwitchEntity, RestoreEn
         """The icon"""
         return "mdi:power-sleep"
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place: nothing here is keyed on it."""
+        super().async_entity_id_changed(old_entity_id)
+
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
 

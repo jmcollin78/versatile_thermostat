@@ -4,7 +4,7 @@ import logging
 from vtherm_api.log_collector import get_vtherm_logger
 from typing import Generic
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 
 from .base_thermostat import BaseThermostat, ConfigData
@@ -186,6 +186,11 @@ class ThermostatProp(BaseThermostat[T], Generic[T]):
             self._proportional_function,
         )
         return False
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place: nothing here is keyed on it."""
+        super().async_entity_id_changed(old_entity_id)
 
     async def async_added_to_hass(self):
         """Run when entity about to be added."""

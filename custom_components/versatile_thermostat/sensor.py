@@ -811,10 +811,24 @@ class NbActiveDeviceForBoilerSensor(SensorEntity):
         """Return the suggested number of decimal digits for display."""
         return 0
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place.
+
+        The central boiler manager listens to the entity_id of this entity:
+        registering again makes it listen to the new one.
+        """
+        super().async_entity_id_changed(old_entity_id)
+        self._register_to_central_boiler_manager()
+
     @overrides
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
 
+        self._register_to_central_boiler_manager()
+
+    def _register_to_central_boiler_manager(self) -> None:
+        """Register this entity with the central boiler manager, which listens to its entity_id."""
         api: VersatileThermostatAPI = VersatileThermostatAPI.get_vtherm_api(self._hass)
         api.central_boiler_manager.register_nb_device_active_boiler(self)
 
@@ -957,10 +971,20 @@ class TotalPowerActiveDeviceForBoilerSensor(NbActiveDeviceForBoilerSensor):
         """Return the suggested number of decimal digits for display."""
         return 2
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place (registered again by the parent hook)."""
+        super().async_entity_id_changed(old_entity_id)
+
     @overrides
     async def async_added_to_hass(self) -> None:
         # do not ! await super().async_added_to_hass()
 
+        self._register_to_central_boiler_manager()
+
+    @overrides
+    def _register_to_central_boiler_manager(self) -> None:
+        """Register this entity with the central boiler manager, which listens to its entity_id."""
         api: VersatileThermostatAPI = VersatileThermostatAPI.get_vtherm_api(self._hass)
         api.central_boiler_manager.register_total_power_active_boiler(self)
 

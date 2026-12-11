@@ -3,14 +3,18 @@
 import logging
 from vtherm_api.log_collector import get_vtherm_logger
 from datetime import timedelta
-from homeassistant.core import HomeAssistant, callback, Event
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback, Event
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.climate.const import DOMAIN as CLIMATE_DOMAIN
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.entity_component import EntityComponent
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.event import async_track_state_change_event, async_call_later
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_entity_registry_updated_event,
+    async_track_state_change_event,
+)
 
 
 from .const import DOMAIN, DEVICE_MANUFACTURER
@@ -36,6 +40,7 @@ class VersatileThermostatBaseEntity(Entity):
         # self._attr_entity_category = EntityCategory.DIAGNOSTIC
         self._my_climate = None
         self._cancel_call = None
+        self._cancel_climate_listeners: list[CALLBACK_TYPE] = []
         self._attr_has_entity_name = True
 
     @property
@@ -90,6 +95,7 @@ class VersatileThermostatBaseEntity(Entity):
                 self._cancel_call = None
 
         self.async_on_remove(cancel_pending_climate_lookup)
+        self.async_on_remove(self._stop_listening_my_climate)
 
         # Check delay condition
         async def try_find_climate(_):
@@ -99,13 +105,7 @@ class VersatileThermostatBaseEntity(Entity):
             mcl = self.my_climate
             if mcl:
                 cancel_pending_climate_lookup()
-                self.async_on_remove(
-                    async_track_state_change_event(
-                        self.hass,
-                        [mcl.entity_id],
-                        self.async_my_climate_changed,
-                    )
-                )
+                self._listen_my_climate(mcl.entity_id)
             else:
                 _LOGGER.debug("%s - no entity to listen. Try later", self)
                 self._cancel_call = async_call_later(
@@ -113,6 +113,46 @@ class VersatileThermostatBaseEntity(Entity):
                 )
 
         await try_find_climate(None)
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place.
+
+        Nothing of these entities is keyed on their own entity_id.
+        """
+        super().async_entity_id_changed(old_entity_id)
+
+    @callback
+    def _listen_my_climate(self, climate_entity_id: str) -> None:
+        """Listen to the state changes of my climate and to its entity_id changes."""
+        self._stop_listening_my_climate()
+        self._cancel_climate_listeners = [
+            async_track_state_change_event(
+                self.hass,
+                [climate_entity_id],
+                self.async_my_climate_changed,
+            ),
+            # Renaming the climate does not re-add this entity: the listeners must
+            # move to the new entity_id of the climate.
+            async_track_entity_registry_updated_event(
+                self.hass,
+                [climate_entity_id],
+                self._async_my_climate_registry_updated,
+            ),
+        ]
+
+    @callback
+    def _stop_listening_my_climate(self) -> None:
+        """Release the listeners on my climate."""
+        for cancel in self._cancel_climate_listeners:
+            cancel()
+        self._cancel_climate_listeners = []
+
+    @callback
+    def _async_my_climate_registry_updated(self, event: Event) -> None:
+        """Follow an entity_id change of my climate."""
+        if event.data["action"] == "update" and "old_entity_id" in event.data:
+            self._listen_my_climate(event.data["entity_id"])
 
     @callback
     def my_climate_is_initialized(self):

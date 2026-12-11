@@ -180,7 +180,6 @@ class AutoTpiManager:
         self._enable_update_config = True
         self._enable_notification = True
         self._unique_id = unique_id
-        self._entity_id: str | None = None  # Set by thermostat after entity registration
         self._heater_heating_time = heater_heating_time
 
         self._continuous_kext = continuous_kext

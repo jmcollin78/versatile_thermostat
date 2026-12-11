@@ -166,8 +166,6 @@ class TPIHandler:
         """Load Auto TPI data."""
         t = self._thermostat
         if self._auto_tpi_manager:
-            # Set entity_id for pre-bootstrap calibration sensor lookup
-            self._auto_tpi_manager._entity_id = t.entity_id
             _LOGGER.info("%s - DEBUG: Before load_data - int=%.3f, ext=%.3f", t, t.tpi_coef_int, t.tpi_coef_ext)
             await self._auto_tpi_manager.async_load_data()
 
