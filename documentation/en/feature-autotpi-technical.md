@@ -95,7 +95,7 @@ A cycle is ignored for learning if:
 | Power ≤ 0% or ≥ 100% | A saturated cycle says nothing about the power to apply |
 | Cycle shorter or longer than expected | Interrupted cycle or gap in the data |
 | Power shedding during the cycle | The heating was limited by another feature |
-| Central boiler off | The emitter did not heat |
+| Central boiler off during the whole ON phase | The emitter did not heat |
 | Heating failure detected | The emitter did not heat as requested |
 | First cycle after a stop | No previous state |
 | Setpoint changed during the cycle | The cycle mixes two targets |

@@ -159,6 +159,7 @@ class TPIHandler:
         )
         self._auto_tpi_manager.set_is_vtherm_stopping_callback(lambda: t.is_removed)
         self._auto_tpi_manager.set_coefficients_written_callback(self._apply_written_coefficients)
+        self._auto_tpi_manager.set_central_boiler_ran_callback(self._central_boiler_ran)
         _LOGGER.info("%s - DEBUG: AutoTpiManager initialized with defaults: int=%.3f, ext=%.3f",
                      t, self._auto_tpi_manager._default_coef_int, self._auto_tpi_manager._default_coef_ext)
 
@@ -220,15 +221,20 @@ class TPIHandler:
         """TPI always publishes the current control iteration."""
         return True
 
-    def _is_central_boiler_off(self) -> bool:
-        """Check if the central boiler is configured but currently off."""
+    def _central_boiler_ran(self, start: datetime, end: datetime) -> bool:
+        """True if the central boiler ran between start and end, or if it does not heat this VTherm.
+
+        The boiler heats this VTherm only when the VTherm is used by the central boiler
+        and the boiler commands are configured.
+        """
         t = self._thermostat
         if not t.is_used_by_central_boiler:
-            return False
+            return True
         api = VersatileThermostatAPI.get_vtherm_api()
-        if api and api.central_boiler_manager:
-            return not api.central_boiler_manager.is_on
-        return False
+        manager = api.central_boiler_manager if api else None
+        if manager is None or not manager.is_configured:
+            return True
+        return manager.was_on_between(start, end)
 
     async def control_heating(self, timestamp=None, force=False):
         """TPI-specific control heating logic."""
@@ -253,7 +259,6 @@ class TPIHandler:
                 target_temp=t.target_temperature,
                 hvac_mode=str(t.vtherm_hvac_mode),
                 is_overpowering_detected=t.power_manager.is_overpowering_detected,
-                is_central_boiler_off=self._is_central_boiler_off(),
                 is_heating_failure=is_heating_failure,
             )
 

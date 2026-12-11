@@ -95,7 +95,7 @@ Un cycle est ignoré pour l'apprentissage si :
 | Puissance ≤ 0 % ou ≥ 100 % | Un cycle saturé ne dit rien sur la puissance à appliquer |
 | Cycle plus court ou plus long que prévu | Cycle interrompu ou trou dans les données |
 | Délestage pendant le cycle | Le chauffage a été limité par une autre fonctionnalité |
-| Chaudière centrale éteinte | L'émetteur n'a pas chauffé |
+| Chaudière centrale éteinte pendant toute la phase ON | L'émetteur n'a pas chauffé |
 | Défaut de chauffe détecté | L'émetteur n'a pas chauffé comme demandé |
 | Premier cycle après un arrêt | Pas d'état précédent |
 | Consigne modifiée pendant le cycle | Le cycle mélange deux cibles |

@@ -90,7 +90,7 @@ async def test_native_handler_does_not_apply_continuous_learning_when_disabled()
         manager,
         "calculate",
         new=AsyncMock(return_value={"tpi_coef_int": 2, "tpi_coef_ext": 0.8}),
-    ), patch.object(handler, "_is_central_boiler_off", return_value=False):
+    ):
         await handler.control_heating()
     assert t.prop_algorithm.tpi_coef_ext == 0.02
     assert t.tpi_coef_ext == 0.02
@@ -101,7 +101,7 @@ async def test_native_handler_does_not_apply_continuous_learning_when_disabled()
         manager,
         "calculate",
         new=AsyncMock(return_value={"tpi_coef_int": 2, "tpi_coef_ext": 0.8}),
-    ), patch.object(handler, "_is_central_boiler_off", return_value=False):
+    ):
         await handler.control_heating()
     assert t.prop_algorithm.tpi_coef_ext == 0.8
     assert t.tpi_coef_ext == 0.8

@@ -403,17 +403,32 @@ async def test_cycle_lifecycle(manager):
     assert manager.state.total_cycles == 1
 
 
-async def test_update_state_with_boiler_off(manager):
-    """Test updating state with central boiler off."""
-    await manager.update(
-        room_temp=20.0,
-        ext_temp=5.0,
-        target_temp=21.0,
-        hvac_mode="heat",
-        is_central_boiler_off=True
-    )
-    
-    assert manager._central_boiler_off is True
+@pytest.mark.parametrize("boiler_ran", [True, False])
+async def test_cycle_judges_central_boiler_over_on_phase(manager, boiler_ran):
+    """The central boiler is checked over the ON phase of the cycle, not at its end."""
+    boiler_ran_callback = MagicMock(return_value=boiler_ran)
+    manager.set_central_boiler_ran_callback(boiler_ran_callback)
+    await manager.on_cycle_started(on_time_sec=120, off_time_sec=180, on_percent=0.4, hvac_mode="heat")
+    start = datetime.now(timezone.utc) - timedelta(minutes=5)
+    manager.state.cycle_start_date = start
+
+    await manager.on_cycle_completed()
+
+    boiler_ran_callback.assert_called_once_with(start, start + timedelta(seconds=120))
+    assert manager._central_boiler_off is not boiler_ran
+
+
+async def test_cycle_without_on_phase_ignores_central_boiler(manager):
+    """A cycle without ON time does not need the boiler."""
+    boiler_ran_callback = MagicMock(return_value=False)
+    manager.set_central_boiler_ran_callback(boiler_ran_callback)
+    await manager.on_cycle_started(on_time_sec=0, off_time_sec=300, on_percent=0, hvac_mode="heat")
+    manager.state.cycle_start_date = datetime.now(timezone.utc) - timedelta(minutes=5)
+
+    await manager.on_cycle_completed()
+
+    boiler_ran_callback.assert_not_called()
+    assert manager._central_boiler_off is False
 
 async def test_should_learn_central_boiler_off(manager):
     """Test _should_learn when central boiler is off."""
@@ -693,6 +708,32 @@ async def test_control_heating_recalculates_demand_after_auto_tpi_coef_sync():
     assert thermostat.prop_algorithm.tpi_coef_ext == 0.0088
     # 0.068 * 2.4 + 0.0088 * 12.2 = 0.27
     thermostat.cycle_scheduler.start_cycle.assert_awaited_once_with(VThermHvacMode_HEAT, 0.27, True)
+
+
+@pytest.mark.parametrize(
+    "used_by_boiler,boiler_configured,boiler_was_on,expected",
+    [
+        (False, True, False, True),
+        (True, False, False, True),
+        (True, True, False, False),
+        (True, True, True, True),
+    ],
+)
+def test_central_boiler_ran_for_auto_tpi(used_by_boiler, boiler_configured, boiler_was_on, expected):
+    """Only a configured boiler which heats the VTherm can make a cycle fail."""
+    thermostat = _FakeTpiThermostat(0.6, 0.01, room_temp=19.1, ext_temp=9.3, target_temp=21.5)
+    thermostat.is_used_by_central_boiler = used_by_boiler
+    boiler_manager = MagicMock(is_configured=boiler_configured)
+    boiler_manager.was_on_between.return_value = boiler_was_on
+    start = datetime(2024, 1, 1, 9, 49, tzinfo=timezone.utc)
+    end = start + timedelta(minutes=22)
+
+    handler = TPIHandler(thermostat)
+    with patch(
+        "custom_components.versatile_thermostat.prop_handler_tpi.VersatileThermostatAPI.get_vtherm_api",
+        return_value=SimpleNamespace(central_boiler_manager=boiler_manager),
+    ):
+        assert handler._central_boiler_ran(start, end) is expected
 
 
 async def test_added_to_hass_applies_learned_coefs_to_algorithm():

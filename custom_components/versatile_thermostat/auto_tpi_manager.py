@@ -5,7 +5,7 @@ from vtherm_api.log_collector import get_vtherm_logger
 import json
 import os
 import math
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 from homeassistant.util.unit_conversion import TemperatureConverter
 from homeassistant.const import UnitOfTemperature
@@ -236,6 +236,8 @@ class AutoTpiManager:
         self._is_vtherm_stopping_callback: Callable[[], bool] | None = None
         # Called with (coef_int, coef_ext) in user units when learned coefficients are written
         self._coefficients_written_callback: Callable[[float | None, float | None], None] | None = None
+        # Called with (start, end): True if the central boiler ran then, or if it does not heat the VTherm
+        self._central_boiler_ran_callback: Callable[[datetime, datetime], bool] | None = None
         self._previous_method_state = False
 
     def get_filtered_state(self) -> dict:
@@ -333,6 +335,21 @@ class AutoTpiManager:
             if abs(stored - configured) > CONFIG_COEF_TOLERANCE * self._unit_factor:
                 _LOGGER.info("%s - Auto TPI: %s %.4f differs from the configuration, using the configured %.4f", self._name, attr, stored, configured)
                 setattr(self.state, attr, configured)
+
+    def set_central_boiler_ran_callback(self, callback: Callable[[datetime, datetime], bool]):
+        """Set a callback telling whether the central boiler ran between two times."""
+        self._central_boiler_ran_callback = callback
+
+    def _is_central_boiler_off_while_on(self, cycle_start: datetime, on_time_sec: float) -> bool:
+        """True if the VTherm heated during the cycle but the central boiler never ran while it did.
+
+        The boiler is judged over the ON phase, at the start of the cycle: at the end of
+        the cycle the VTherm is in its OFF phase and the boiler may be off for that reason.
+        """
+        if self._central_boiler_ran_callback is None or on_time_sec <= 0:
+            return False
+        on_phase_end = cycle_start + timedelta(seconds=on_time_sec)
+        return not self._central_boiler_ran_callback(cycle_start, on_phase_end)
 
     def set_is_vtherm_stopping_callback(self, callback: Callable[[], bool]):
         """Set a callback to check if the VTherm is stopping."""
@@ -563,7 +580,7 @@ class AutoTpiManager:
 
         await self.calculate()
 
-    async def update(self, room_temp: float, ext_temp: float, hvac_mode: str, target_temp: float, is_overpowering_detected: bool = False, is_central_boiler_off: bool = False, is_heating_failure: bool = False) -> float:
+    async def update(self, room_temp: float, ext_temp: float, hvac_mode: str, target_temp: float, is_overpowering_detected: bool = False, is_heating_failure: bool = False) -> float:
         """Update state with new data.
 
         This method is called at each control_heating cycle.
@@ -586,7 +603,6 @@ class AutoTpiManager:
         self._current_temp_out = self._to_celsius(ext_temp) if ext_temp is not None else 0.0
         self._current_target_temp = self._to_celsius(target_temp) if target_temp is not None else 0.0
         self._current_hvac_mode = hvac_mode
-        self._central_boiler_off = is_central_boiler_off
         self._current_is_heating_failure = is_heating_failure
 
         # Track setpoint and mode changes: they restart the Kint window and delay Kext learning
@@ -1486,6 +1502,7 @@ class AutoTpiManager:
             return
 
         self.state.cycle_active = False
+        self._central_boiler_off = self._is_central_boiler_off_while_on(cycle_start, on_time_sec)
 
         if e_eff is not None:
             self.state.last_power = e_eff
