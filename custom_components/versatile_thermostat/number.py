@@ -6,7 +6,7 @@ from vtherm_api.log_collector import get_vtherm_logger
 
 # from homeassistant.const import EVENT_HOMEASSISTANT_START
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant, CoreState  # , callback
+from homeassistant.core import HomeAssistant, CoreState, callback
 
 from homeassistant.components.number import (
     NumberEntity,
@@ -203,6 +203,16 @@ class ActivateBoilerThresholdNumber(
             model=DOMAIN,
         )
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place.
+
+        The central boiler manager listens to the entity_id of this entity:
+        registering again makes it listen to the new one.
+        """
+        super().async_entity_id_changed(old_entity_id)
+        VersatileThermostatAPI.get_vtherm_api(self._hass).central_boiler_manager.register_central_boiler_activation_number_threshold(self)
+
     @overrides
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -269,6 +279,16 @@ class ActivateBoilerPowerThresholdNumber(NumberEntity, RestoreEntity):  # pylint
             manufacturer=DEVICE_MANUFACTURER,
             model=DOMAIN,
         )
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place.
+
+        The central boiler manager listens to the entity_id of this entity:
+        registering again makes it listen to the new one.
+        """
+        super().async_entity_id_changed(old_entity_id)
+        VersatileThermostatAPI.get_vtherm_api(self._hass).central_boiler_manager.register_central_boiler_power_activation_threshold(self)
 
     @overrides
     async def async_added_to_hass(self) -> None:
@@ -369,6 +389,11 @@ class CentralConfigTemperatureNumber(
             manufacturer=DEVICE_MANUFACTURER,
             model=DOMAIN,
         )
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place: nothing here is keyed on it."""
+        super().async_entity_id_changed(old_entity_id)
 
     @overrides
     async def async_added_to_hass(self) -> None:
@@ -478,6 +503,11 @@ class TemperatureNumber(  # pylint: disable=abstract-method
     @property
     def icon(self) -> str | None:
         return PRESET_ICON_MAPPING[self._preset_name]
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place: nothing here is keyed on it."""
+        super().async_entity_id_changed(old_entity_id)
 
     @overrides
     async def async_added_to_hass(self) -> None:

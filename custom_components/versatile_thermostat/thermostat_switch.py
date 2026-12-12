@@ -98,6 +98,11 @@ class ThermostatOverSwitch(ThermostatProp[UnderlyingSwitch]):
 
         self._should_relaunch_control_heating = False
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place: nothing here is keyed on it."""
+        super().async_entity_id_changed(old_entity_id)
+
     @overrides
     async def async_added_to_hass(self):
         """Run when entity about to be added."""

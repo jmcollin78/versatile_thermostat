@@ -97,6 +97,11 @@ class CentralModeSelect(SelectEntity, RestoreEntity):
             model=DOMAIN,
         )
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place: nothing here is keyed on it."""
+        super().async_entity_id_changed(old_entity_id)
+
     @overrides
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -207,6 +212,11 @@ class AutoStartStopStopModeSelect(VersatileThermostatBaseEntity, SelectEntity, R
             return
         self._refresh_current_option()
         self.async_write_ha_state()
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place: nothing here is keyed on it."""
+        super().async_entity_id_changed(old_entity_id)
 
     @overrides
     async def async_added_to_hass(self):

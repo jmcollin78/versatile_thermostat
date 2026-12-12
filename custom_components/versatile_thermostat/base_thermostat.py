@@ -467,6 +467,19 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
             self.unique_id,
         )
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity_id in place.
+
+        The thermostat listens only to other entities. The central boiler sensors
+        listen to the entity_id of each thermostat they count: they listen again to
+        the current entity_ids.
+        """
+        super().async_entity_id_changed(old_entity_id)
+        if self.is_used_by_central_boiler:
+            api = VersatileThermostatAPI.get_vtherm_api(self.hass)
+            self.hass.async_create_task(api.central_boiler_manager.reload_central_boiler_binary_listener())
+
     async def async_added_to_hass(self):
         """Run when entity about to be added."""
         _LOGGER.debug("%s - Calling async_added_to_hass", self)
