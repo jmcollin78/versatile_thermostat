@@ -22,6 +22,7 @@ Durable traps that cost time and will bite again. One bullet each, by theme. Rem
 - `clean_central_config_doublon` deletes from a thermostat using a central group every key of the matching `STEP_CENTRAL_*` schema. A new inheritable option must be in that schema; an option that must stay local needs `excluded_keys` (as `CONF_POWER_UNIT`).
 - Heating failure detection has a "use central" flag and a specific step but is absent from `_init_central_config_flags` and `clean_central_config_doublon`.
 - `merge_user_input` removes any key of the submitted schema left out by the user: an `Optional` field with a `default` can never be cleared, and a key shared by a step and its `spec_*` variant is dropped when the active schema lacks it.
+- Home Assistant validates the submitted `user_input` against a step's `data_schema` *before* running the step handler and raises `InvalidData` (with `schema_errors`) instead of returning a form: a `vol.Range` or `vol.In` constraint never reaches `generic_step`, so its `errors["base"] = "unknown"` path stays silent and a test must assert `pytest.raises(InvalidData)`. Constraints that a stored entry can also violate (an entry edited outside the flow) still need a sanitising read at entity construction.
 - `async_migrate_entry` runs cumulative `if version <= N` blocks (major * 100 + minor). A bump needs a new block, a raised `CONFIG_MINOR_VERSION` and the version assertion in `tests/test_migration.py` updated. A stored version newer than the code is not guarded.
 
 ## Attributes and diagnostics
