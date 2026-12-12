@@ -1199,6 +1199,8 @@ async def test_delayed_temperature_resend_uses_effective_setpoint(
     thermostat = MagicMock(spec=ThermostatOverClimate)
     thermostat.external_manager = ExternalManager(thermostat)
     thermostat.get_underlying_hvac_mode.side_effect = lambda hvac_mode: hvac_mode
+    # the delayed repair only runs while the VTherm still expects heat or cool
+    thermostat.vtherm_hvac_mode = VThermHvacMode_HEAT
     thermostat.now = datetime.now(tz=get_tz(hass))
     thermostat.target_temperature = target_temperature
     thermostat.regulated_target_temperature = regulated_target_temperature
@@ -1324,15 +1326,20 @@ async def test_repair_resends_conforming_temperature_and_restarts_grace(hass: Ho
         patch("custom_components.versatile_thermostat.underlyings.async_call_later", side_effect=schedule),
         patch.object(under, "check_and_repair", new=AsyncMock(wraps=under.check_and_repair)) as check,
     ):
+        original = under.last_command_sent_datetime
         assert await manager.check_and_repair() is True
-        assert under.last_command_sent_datetime == now
+        # the mode is not sent on its own: the delayed repair sends it, then the setpoint, one call after the other
+        service.assert_not_awaited()
+        assert under.last_command_sent_datetime == original
         assert len(callbacks) == 1
-        under._state_manager.get_state.return_value = State(under.entity_id, str(mode), attributes=attributes)
         thermostat.now = now + timedelta(seconds=2)
         await callbacks[0](None)
         assert under.last_command_sent_datetime == thermostat.now
         assert [args.args[1] for args in service.await_args_list] == [SERVICE_SET_HVAC_MODE, SERVICE_SET_TEMPERATURE]
+        assert [args.args[3] for args in service.await_args_list] == [True, True]
         assert service.await_args_list[1].args[2]["temperature"] == 20.0
+        # the device applies the mode sent by the repair
+        under._state_manager.get_state.return_value = State(under.entity_id, str(mode), attributes=attributes)
         thermostat.now = now + timedelta(seconds=11.999)
         assert await manager.check_and_repair() is False
         assert check.await_count == 1
@@ -1415,7 +1422,10 @@ async def test_repair_then_off_cancels_temperature_resend(hass: HomeAssistant, m
         cancel.assert_called_once()
         assert schedule.call_count == 1
         assert under._cancel_set_temperature_later is None
-        assert [args.args[1] for args in service.await_args_list] == [SERVICE_SET_HVAC_MODE, SERVICE_SET_HVAC_MODE]
+        # the repaired heat/cool was only pending: OFF is the single command sent and it drops the pending mode
+        assert [args.args[1] for args in service.await_args_list] == [SERVICE_SET_HVAC_MODE]
+        assert service.await_args_list[0].args[2]["hvac_mode"] == HVACMode.OFF
+        assert not under._mode_not_sent
         assert under.last_command_sent_datetime == thermostat.now
 
 

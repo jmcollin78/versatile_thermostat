@@ -351,7 +351,7 @@ async def test_external_demand_rejects_invalid_temperature(hass: HomeAssistant, 
 
 
 async def test_external_demand_reports_commands_and_deferred_resend(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
-    """A mode and setpoint share their demand ID, including the deferred resend."""
+    """A mode and setpoint share their demand ID, including the deferred repair."""
     events = register_plugin(hass, ObserverManager)
     vtherm, _ = await heating_climate_vtherm(hass, fake_temp_sensor)
     await vtherm.async_set_hvac_mode(VThermHvacMode_OFF)
@@ -359,7 +359,7 @@ async def test_external_demand_reports_commands_and_deferred_resend(hass: HomeAs
     with patch("custom_components.versatile_thermostat.underlyings.async_call_later") as later:
         result = await vtherm.async_request_external_demand(ExternalDemand("observer", hvac_mode="heat", target_temperature=22))
         assert result.status == ExternalDemandStatus.APPLIED
-        callbacks = [call.args[2] for call in later.call_args_list if call.args[2].__name__ == "callback_resend_temp"]
+        callbacks = [call.args[2] for call in later.call_args_list if call.args[2].__name__ == "repair_later"]
         assert callbacks
         await hass.async_create_task(callbacks[-1](None))
     reports = of_kind(events, "report")
