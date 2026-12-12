@@ -2073,6 +2073,14 @@ class UnderlyingValveRegulation(UnderlyingValve):
         return self._closing_degree_entity_id is not None
 
     @property
+    def is_opening_applied(self) -> bool:
+        """True if the valve is open and its climate is on.
+
+        An open valve heats the radiator, so the climate's own hvac_action is not read: a TRV regulated by
+        its valve often reports idle while VTherm keeps the valve open. A climate which is off does not drive its valve."""
+        return self.is_device_active and self._climate_underlying.hvac_mode not in (None, HVACMode.OFF, STATE_UNAVAILABLE, STATE_UNKNOWN)
+
+    @property
     def hvac_modes(self) -> list[VThermHvacMode]:
         """Get the hvac_modes"""
         if not self.is_initialized:
