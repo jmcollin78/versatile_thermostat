@@ -13,7 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.template import is_template_string
 
-from .const import ServiceConfigurationError, DOMAIN
+from .const import ServiceConfigurationError, DOMAIN, DEFAULT_STEP_TEMPERATURE
 
 _LOGGER = get_vtherm_logger(__name__)
 
@@ -21,6 +21,22 @@ _LOGGER = get_vtherm_logger(__name__)
 def is_finite_number(value: Any) -> bool:
     """True for a finite int or float (a bool is not a number here)"""
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def sanitize_temperature_step(value: Any) -> float:
+    """Return a usable temperature step.
+
+    A step that is not a strictly positive number cannot be used by the
+    temperature entities (a zero step makes the frontend compute NaN values)
+    so stored configurations holding one fall back to the default step.
+    A value stored as a numeric string is accepted, like the configuration
+    forms do when they coerce the user input.
+    """
+    try:
+        step = float(value)
+    except (TypeError, ValueError):
+        return DEFAULT_STEP_TEMPERATURE
+    return step if math.isfinite(step) and step > 0 else DEFAULT_STEP_TEMPERATURE
 
 
 def round_to_nearest(n: float, x: float) -> float:

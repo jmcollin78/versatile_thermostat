@@ -542,6 +542,10 @@ DEFAULT_COOLING_FAILURE_THRESHOLD = 0.0  # 0%
 DEFAULT_HEATING_FAILURE_DETECTION_DELAY = 15  # 15 minutes
 DEFAULT_TEMPERATURE_CHANGE_TOLERANCE = 0.5  # 0.5°C
 
+# Smallest temperature step VTherm can drive. Any other value (zero, negative,
+# missing) is replaced by it so the temperature entities always stay editable.
+DEFAULT_STEP_TEMPERATURE = 0.1
+
 ATTR_TOTAL_ENERGY = "total_energy"
 ATTR_TOTAL_ENERGY_UNIT = "total_energy_unit"
 ATTR_MEAN_POWER_CYCLE = "mean_cycle_power"
