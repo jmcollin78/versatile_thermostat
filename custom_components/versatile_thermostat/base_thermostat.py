@@ -56,7 +56,7 @@ from homeassistant.const import (
 )
 
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
-from .commons import write_event_log
+from .commons import write_event_log, sanitize_temperature_step
 from .commons_type import ConfigData
 
 from .config_schema import *  # pylint: disable=wildcard-import, unused-wildcard-import
@@ -390,6 +390,10 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         self._attr_max_temp = float(entry_infos.get(CONF_TEMP_MAX, 0.0))
         self._attr_min_temp = float(entry_infos.get(CONF_TEMP_MIN, 0.0))
         if (step := entry_infos.get(CONF_STEP_TEMPERATURE)) is not None:
+            # A stored step of 0 (accepted by past versions) makes the frontend
+            # compute NaN when it rounds a value, so it is clamped back to a
+            # usable step instead of being exposed as is.
+            step = sanitize_temperature_step(step)
             self._attr_target_temperature_step = step
             if self._unit == UnitOfTemperature.FAHRENHEIT:
                 if step % 1 == 0:
