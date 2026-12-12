@@ -208,8 +208,11 @@ STEP_CENTRAL_MAIN_DATA_SCHEMA = vol.Schema(  # pylint: disable=invalid-name
         ),
         vol.Required(CONF_TEMP_MIN, default=7): vol.Coerce(float),
         vol.Required(CONF_TEMP_MAX, default=35): vol.Coerce(float),
-
-        vol.Required(CONF_STEP_TEMPERATURE, default=0.1): vol.Coerce(float),
+        # A null or negative step makes the frontend compute NaN values on the
+        # temperature entities, so the step must always be a positive number.
+        vol.Required(CONF_STEP_TEMPERATURE, default=DEFAULT_STEP_TEMPERATURE): vol.All(
+            vol.Coerce(float), vol.Range(min=DEFAULT_STEP_TEMPERATURE)
+        ),
     }
 )
 
@@ -220,8 +223,10 @@ STEP_CENTRAL_SPEC_MAIN_DATA_SCHEMA = vol.Schema(  # pylint: disable=invalid-name
         ),
         vol.Required(CONF_TEMP_MIN, default=7): vol.Coerce(float),
         vol.Required(CONF_TEMP_MAX, default=35): vol.Coerce(float),
-
-        vol.Required(CONF_STEP_TEMPERATURE, default=0.1): vol.Coerce(float),
+        # See STEP_CENTRAL_MAIN_DATA_SCHEMA: the step must stay strictly positive.
+        vol.Required(CONF_STEP_TEMPERATURE, default=DEFAULT_STEP_TEMPERATURE): vol.All(
+            vol.Coerce(float), vol.Range(min=DEFAULT_STEP_TEMPERATURE)
+        ),
     }
 )
 
