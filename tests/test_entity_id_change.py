@@ -8,6 +8,8 @@ import pkgutil
 
 from homeassistant.helpers import entity as ha_entity
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import async_fire_time_changed
 
 import custom_components.versatile_thermostat as vtherm_package
 from custom_components.versatile_thermostat.sensor import (
@@ -80,6 +82,10 @@ async def test_renamed_thermostat_keeps_its_underlying_and_companion_listeners(
         for sensor in hass.data["sensor"].entities
         if isinstance(sensor, EMATemperatureSensor) and sensor.my_climate is entity
     )
+    # A sensor added before its thermostat looks for it again one second later
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=2))
+    await hass.async_block_till_done()
+    assert ema_sensor._cancel_climate_listeners
 
     _rename(hass, "climate.theoverclimatemockname", "climate.renamed_thermostat")
     await hass.async_block_till_done()
