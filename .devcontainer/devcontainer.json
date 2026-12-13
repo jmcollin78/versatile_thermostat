@@ -67,7 +67,8 @@
                 "azuretools.vscode-docker",
                 "huizhou.githd",
                 "github.copilot",
-                "petermefrandsen.rtk-inspector"
+                "petermefrandsen.rtk-inspector",
+                "johnny-zhao.oai-compatible-copilot"
             ],
             "settings": {
                 "files.eol": "\n",
