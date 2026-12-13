@@ -7,6 +7,8 @@ from datetime import timedelta, datetime
 import logging
 import asyncio
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
 from custom_components.versatile_thermostat.thermostat_climate import (
     ThermostatOverClimate,
 )
@@ -141,7 +143,7 @@ async def test_migration_failure_on_one_thermostat_does_not_block_others(hass: H
 
         def __init__(self, entry, external_manager):
             self.entity_id = f"climate.fake_{id(entry)}"
-            self.device_info = {"model": DOMAIN}
+            self.device_info = DeviceInfo(model=DOMAIN)
             self.config_entry = entry
             self._external_manager = external_manager
 

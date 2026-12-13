@@ -1,5 +1,16 @@
 # Informacje o wydaniach
 
+## Wydanie 12.1
+> 1. **Migracja przestarzałych interfejsów Home Assistant 2026.11 / 2026.12**: właściwości temperatury `ClimateEntity` zostały zmigrowane do `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) z zachowaniem publicznego kontraktu dla wtyczek, a `DeviceInfo.model` jest odczytywane jako atrybut zamiast klucza słownika.
+> 2. **Zmiana nazw encji w miejscu**: encje VTherm implementują `async_entity_id_changed`, dzięki czemu Home Assistant zmienia ich nazwy w miejscu zamiast usuwać i dodawać je ponownie; powiązane encje i nasłuchiwanie kotła centralnego automatycznie podążają za zmienionymi identyfikatorami.
+> 3. **Poprawki regulacji i kotła centralnego**:
+>    - **Auto TPI**: ocenia kocioł centralny w fazie ON cyklu.
+>    - **Kocioł centralny**: anuluje oczekującą aktywację, gdy zapotrzebowanie na grzanie spada.
+>    - **`over_climate`**: utrzymuje obliczenia regulacji podczas automatycznego zatrzymania, gdy żąda tego właściciel auto-start/stop.
+>    - **`over_climate_valve`**: nie wysyła ponownie nastawy, którą głowica TRV już otrzymała.
+>    - **`over_valve`**: wymusza przeliczenie zaworu przy zmianie `hvac_mode`.
+>    - **Krok temperatury**: formularze konfiguracji odrzucają niedodatni krok temperatury, a zapisane konfiguracje z krokiem zero są przywracane do wartości domyślnej.
+
 ## Wydanie 11.0
 > 1. **Auto TPI przepisane** (zobacz [Auto TPI](feature-autotpi.md)):
 >    - Kint jest uczone w oknach narastania temperatury, których długość dobierana jest według szybkości wzrostu, w kierunku docelowej prędkości wyznaczonej przez **czas nagrzewania** grzejnika. Szumiące czujniki lub czujniki o kroku 0,1 °C już nie obniżają Kint.

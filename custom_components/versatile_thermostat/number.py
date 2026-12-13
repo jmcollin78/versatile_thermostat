@@ -581,7 +581,7 @@ class TemperatureNumber(  # pylint: disable=abstract-method
         """The unit of measurement"""
         if not self.my_climate:
             return self.hass.config.units.temperature_unit
-        return self.my_climate.temperature_unit
+        return self.my_climate.native_temperature_unit
 
     def init_min_max_step(self, entry_infos=None):
         """Initialize min, max and step value from config or from central config"""

@@ -1195,8 +1195,8 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         return None
 
     @property
-    def temperature_unit(self) -> str:
-        """Return the unit of measurement."""
+    def native_temperature_unit(self) -> str:
+        """Return the unit of measurement of the native temperatures."""
         return self.hass.config.units.temperature_unit
 
     @property
@@ -1208,10 +1208,10 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         return self._support_flags
 
     @property
-    def target_temperature_high(self) -> float | None:
+    def native_target_temperature_high(self) -> float | None:
         """Return the highbound target temperature we try to reach.
 
-        Requires ClimateEntityFeature.TARGET_TEMPERATURE_RANGE.
+        In the native unit. Requires ClimateEntityFeature.TARGET_TEMPERATURE_RANGE.
         """
         if self.underlying_entity(0):
             return self.underlying_entity(0).target_temperature_high
@@ -1219,10 +1219,10 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         return None
 
     @property
-    def target_temperature_low(self) -> float | None:
+    def native_target_temperature_low(self) -> float | None:
         """Return the lowbound target temperature we try to reach.
 
-        Requires ClimateEntityFeature.TARGET_TEMPERATURE_RANGE.
+        In the native unit. Requires ClimateEntityFeature.TARGET_TEMPERATURE_RANGE.
         """
         if self.underlying_entity(0):
             return self.underlying_entity(0).target_temperature_low

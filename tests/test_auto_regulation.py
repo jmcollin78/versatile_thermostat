@@ -397,7 +397,7 @@ async def test_over_climate_regulation_use_device_temp(hass: HomeAssistant, skip
 
     fake_underlying_climate = await create_and_register_mock_climate(hass, "mock_climate", "MockClimateName", {})
 
-    assert fake_underlying_climate.current_temperature == 15
+    assert fake_underlying_climate.native_current_temperature == 15
 
     # Creates the regulated VTherm over climate
     # change temperature so that the heating will start
@@ -432,7 +432,7 @@ async def test_over_climate_regulation_use_device_temp(hass: HomeAssistant, skip
 
     await entity.async_set_temperature(temperature=16)
 
-    await wait_for_local_condition(lambda: fake_underlying_climate.target_temperature == 12)  # 15 (regulated) - 3 (device offset 18-15)
+    await wait_for_local_condition(lambda: fake_underlying_climate.native_target_temperature == 12)  # 15 (regulated) - 3 (device offset 18-15)
     assert fake_underlying_climate.hvac_action == HVACAction.IDLE  # current is 15 and target is 12
 
     # entity.calculate_hvac_action()

@@ -16,6 +16,7 @@ Adopted mechanisms and rejected approaches, with the reason. One row each; rewri
 | Deprecation of a core feature is announced inside the configuration forms, as a non-blocking note with a link to the replacing plugin | Users meet the information where they configure the feature; nothing is disabled, migrated or broken, so an existing entry keeps working |
 | Plugin links used in translations are Python constants exposed as placeholders                                                        | A single source for 13 translation files; a wrong URL is fixed once and cannot drift between languages                                   |
 | The follow-device-changes feature lives only in a plugin; the core keeps the generic external-demand and command-report contracts      | The policy (when to adopt a device setpoint or a device mode) changes far more often than the contracts it needs                        |
+| A VTherm contract name that Home Assistant deprecates on `ClimateEntity` (`current_temperature`, `target_temperature`) stays declared by VTherm as a property delegating to the `native_*` member | Plugins read these names on the runtime, and a read that falls back to the Home Assistant descriptor is both a deprecation report attributed to the plugin and a frozen value; renaming would force a major `vtherm_api` release for no user benefit |
 
 ## Rejected
 

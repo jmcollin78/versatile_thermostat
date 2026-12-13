@@ -42,7 +42,7 @@ def test_resolve_valve_command_and_reject_plain_climate(over_valve):
         is_over_valve=over_valve,
         have_valve_regulation=True,
         is_initialized=True,
-        temperature_unit="°C",
+        native_temperature_unit="°C",
         cycle_min=5,
         proportional_function="tpi",
         auto_tpi_manager=None,

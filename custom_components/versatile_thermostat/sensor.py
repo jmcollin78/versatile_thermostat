@@ -645,7 +645,7 @@ class TemperatureSlopeSensor(VersatileThermostatBaseEntity, SensorEntity):
         if not self.my_climate:
             return None
 
-        return self.my_climate.temperature_unit + "/hour"
+        return self.my_climate.native_temperature_unit + "/hour"
 
     @property
     def suggested_display_precision(self) -> int | None:
@@ -697,7 +697,7 @@ class RegulatedTemperatureSensor(VersatileThermostatBaseEntity, SensorEntity):
     def native_unit_of_measurement(self) -> str | None:
         if not self.my_climate:
             return self.hass.config.units.temperature_unit
-        return self.my_climate.temperature_unit
+        return self.my_climate.native_temperature_unit
 
     @property
     def suggested_display_precision(self) -> int | None:
@@ -749,7 +749,7 @@ class EMATemperatureSensor(VersatileThermostatBaseEntity, SensorEntity):
     def native_unit_of_measurement(self) -> str | None:
         if not self.my_climate:
             return self.hass.config.units.temperature_unit
-        return self.my_climate.temperature_unit
+        return self.my_climate.native_temperature_unit
 
     @property
     def suggested_display_precision(self) -> int | None:

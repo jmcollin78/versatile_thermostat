@@ -461,7 +461,7 @@ async def test_check_analysis_share_effective_regulation_rule(setup_tools, mode)
     hass, thermostat, context = setup_tools
     thermostat.is_over_switch = True
     thermostat.is_initialized = True
-    thermostat.temperature_unit = "°C"
+    thermostat.native_temperature_unit = "°C"
     thermostat.ext_temp_sensor_entity_id = "sensor.outside"
     thermostat.cycle_min = 5
     thermostat.entity_id = ENTITY
