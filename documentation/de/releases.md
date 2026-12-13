@@ -1,5 +1,16 @@
 # Anmerkungen zum Release
 
+## Release 12.1
+> 1. **Migration der Home-Assistant-Deprecations 2026.11 / 2026.12**: Die Temperatureigenschaften von `ClimateEntity` wurden auf `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) migriert, während der öffentliche Plugin-Vertrag erhalten bleibt, und `DeviceInfo.model` wird als Attribut statt über einen Mapping-Schlüssel gelesen.
+> 2. **Umbenennung von Entitäten an Ort und Stelle**: VTherm-Entitäten implementieren `async_entity_id_changed`, sodass Home Assistant sie direkt umbenennt, statt sie zu entfernen und neu anzulegen; zugehörige Entitäten und Listener des Zentralkessels folgen den umbenannten Entitäts-IDs automatisch.
+> 3. **Korrekturen an Regelung und Zentralkessel**:
+>    - **Auto TPI**: bewertet den Zentralkessel während der ON-Phase des Zyklus.
+>    - **Zentralkessel**: bricht eine ausstehende Aktivierung ab, wenn der Heizbedarf sinkt.
+>    - **`over_climate`**: hält die Regelungsberechnung während eines automatischen Stopps aktiv, wenn der Auto-Start/Stop-Eigentümer dies anfordert.
+>    - **`over_climate_valve`**: sendet keinen Sollwert erneut, den das TRV bereits erhalten hat.
+>    - **`over_valve`**: erzwingt eine Neuberechnung des Ventils bei Änderung von `hvac_mode`.
+>    - **Temperaturschritt**: Konfigurationsformulare lehnen einen nicht-positiven Temperaturschritt ab, und gespeicherte Konfigurationen mit Schritt 0 werden auf den Standardwert begrenzt.
+
 ## Release 11.0
 > 1. **Auto TPI neu geschrieben** (siehe [Auto TPI](feature-autotpi.md)):
 >    - Kint wird über Temperaturanstiegsfenster gelernt, deren Dauer an der Anstiegsgeschwindigkeit bemessen wird, mit einer Zielgeschwindigkeit, die durch die **Heizzeit** des Heizkörpers festgelegt wird. Verrauschte Sensoren oder Sensoren mit 0,1-°C-Schritt senken Kint nicht mehr.

@@ -282,10 +282,7 @@ class FeatureCentralPowerManager(BaseFeatureManager):
             for entity in list(component.entities):
                 # A little hack to test if the climate is a VTherm. Cannot use isinstance
                 # due to circular dependency of BaseThermostat
-                if (
-                    entity.device_info
-                    and entity.device_info.get("model", None) == DOMAIN
-                ):
+                if entity.device_info is not None and entity.device_info.model == DOMAIN:
                     vtherms.append(entity)
         return vtherms
 

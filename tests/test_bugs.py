@@ -1202,7 +1202,7 @@ async def test_bug_1947(hass: HomeAssistant, skip_hass_states_is_state):
         lambda: vtherm.hvac_mode == VThermHvacMode_HEAT
         and vtherm.target_temperature == 21.0
         and fake_underlying_climate.hvac_mode == VThermHvacMode_HEAT
-        and fake_underlying_climate.target_temperature == 21.0,
+        and fake_underlying_climate.native_target_temperature == 21.0,
         timeout=5,
     )
 
@@ -1211,7 +1211,7 @@ async def test_bug_1947(hass: HomeAssistant, skip_hass_states_is_state):
     assert vtherm.hvac_mode == VThermHvacMode_HEAT
     assert vtherm.hvac_off_reason is None
     assert fake_underlying_climate.hvac_mode == VThermHvacMode_HEAT
-    assert fake_underlying_climate.target_temperature == 21.0
+    assert fake_underlying_climate.native_target_temperature == 21.0
 
 
 @pytest.mark.parametrize(

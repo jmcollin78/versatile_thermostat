@@ -94,7 +94,7 @@ class TPIHistory:
         if not thermostat.is_initialized:
             raise IdentificationError("vtherm_not_initialized")
         config = thermostat.entry_infos
-        if thermostat.temperature_unit != UnitOfTemperature.CELSIUS:
+        if thermostat.native_temperature_unit != UnitOfTemperature.CELSIUS:
             raise IdentificationError("unsupported_temperature_unit")
         inside = config.get(CONF_TEMP_SENSOR)
         outside = thermostat.ext_temp_sensor_entity_id

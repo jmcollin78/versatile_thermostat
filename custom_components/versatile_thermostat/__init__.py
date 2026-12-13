@@ -94,7 +94,8 @@ async def async_migrate_auto_start_stop(hass: HomeAssistant) -> int:
     migrated = 0
     for entity in list(component.entities):
         try:
-            if not entity.device_info or entity.device_info.get("model") != DOMAIN:
+            device_info = entity.device_info
+            if device_info is None or device_info.model != DOMAIN:
                 continue
             entry = entity.config_entry
             if entry is None:

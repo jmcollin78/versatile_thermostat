@@ -1,5 +1,16 @@
 # Poznámky k vydáním
 
+## Verze 12.1
+> 1. **Migrace zastaralých rozhraní Home Assistant 2026.11 / 2026.12**: teplotní vlastnosti `ClimateEntity` byly migrovány na `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) při zachování veřejného kontraktu pro pluginy, a `DeviceInfo.model` se čte jako atribut místo klíče slovníku.
+> 2. **Přejmenování entit na místě**: entity VTherm implementují `async_entity_id_changed`, takže je Home Assistant přejmenuje na místě místo jejich odebrání a znovuvytvoření; doprovodné entity a posluchači centrálního kotle automaticky sledují přejmenovaná ID entit.
+> 3. **Opravy regulace a centrálního kotle**:
+>    - **Auto TPI**: vyhodnocuje centrální kotel během fáze ON cyklu.
+>    - **Centrální kotel**: zruší čekající aktivaci, když poptávka po vytápění klesne.
+>    - **`over_climate`**: udržuje výpočet regulace během automatického zastavení, pokud o to požádá vlastník auto-start/stop.
+>    - **`over_climate_valve`**: neposílá znovu požadovanou teplotu, kterou TRV již přijala.
+>    - **`over_valve`**: vynutí přepočet ventilu při změně `hvac_mode`.
+>    - **Krok teploty**: konfigurační formuláře odmítají nekladný krok teploty a uložené konfigurace s nulovým krokem jsou omezeny na výchozí hodnotu.
+
 ## Verze 11.0
 > 1. **Auto TPI přepsáno** (viz [Auto TPI](feature-autotpi.md)):
 >    - Kint se učí v oknech nárůstu teploty, jejichž délka se určuje podle rychlosti nárůstu, směrem k cílové rychlosti danou **dobou ohřevu** topného tělesa. Hlučná čidla nebo čidla s krokem 0,1 °C už Kint nesnižují.

@@ -1,5 +1,16 @@
 # Release Notes
 
+## Release 12.1
+> 1. **Home Assistant 2026.11 / 2026.12 deprecation migration**: `ClimateEntity` temperature properties are migrated to `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) while keeping the public plugin contract intact, and `DeviceInfo.model` is accessed as an attribute instead of a mapping key.
+> 2. **In-place entity renaming**: VTherm entities implement `async_entity_id_changed` so Home Assistant renames them in place instead of removing and re-adding them; companion entities and central boiler listeners follow the renamed entity IDs automatically.
+> 3. **Regulation and central boiler fixes**:
+>    - **Auto TPI**: evaluates the central boiler over the ON phase of the cycle.
+>    - **Central boiler**: cancels a pending activation when heating demand drops.
+>    - **`over_climate`**: keeps regulation calculated while auto-stopped when requested by the auto-start/stop owner.
+>    - **`over_climate_valve`**: does not resend a setpoint the TRV has already received.
+>    - **`over_valve`**: forces valve recalculation when `hvac_mode` changes.
+>    - **Temperature step**: configuration forms refuse a non-positive temperature step, and existing stored configurations with a zero step are clamped to the default.
+
 ## Release 11.0
 > 1. **Auto TPI rewritten** (see [Auto TPI](feature-autotpi.md)):
 >    - Kint is learned over temperature rise windows sized from the rise speed, toward a target speed set by the heater **heating time**. Noisy sensors or sensors with a 0.1 °C step no longer drive Kint down.

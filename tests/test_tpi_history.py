@@ -173,7 +173,7 @@ def test_source_resolution_multiple_switches_and_unsupported_virtual():
         auto_tpi_manager=None,
         is_over_switch=True,
         is_initialized=True,
-        temperature_unit="°C",
+        native_temperature_unit="°C",
         cycle_min=5,
         ext_temp_sensor_entity_id="sensor.outside",
         entry_infos={

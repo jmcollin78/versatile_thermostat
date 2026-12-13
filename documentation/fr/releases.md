@@ -1,5 +1,16 @@
 # Note de versions
 
+## Release 12.1
+> 1. **Migration des dépréciations Home Assistant 2026.11 / 2026.12** : les propriétés de température de `ClimateEntity` sont migrées vers `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) tout en préservant le contrat public des plugins, et `DeviceInfo.model` est lu comme attribut au lieu d'une clé de dictionnaire.
+> 2. **Renommage des entités en place** : les entités VTherm implémentent `async_entity_id_changed` afin que Home Assistant les renomme en place au lieu de les supprimer puis recréer ; les entités compagnons et les écouteurs de chaudière centrale suivent automatiquement les nouveaux identifiants.
+> 3. **Correctifs de régulation et chaudière centrale** :
+>    - **Auto TPI** : la chaudière centrale est jugée sur la phase ON du cycle.
+>    - **Chaudière centrale** : annule une activation en attente lorsque la demande de chauffe retombe.
+>    - **`over_climate`** : maintient le calcul de régulation pendant un arrêt automatique lorsque le propriétaire auto-start/stop le demande.
+>    - **`over_climate_valve`** : ne renvoie pas une consigne déjà reçue par la vanne TRV.
+>    - **`over_valve`** : force le recalcul de la vanne lors d'un changement de `hvac_mode`.
+>    - **Pas de température** : les formulaires de configuration refusent un pas de température non positif, et les configurations existantes avec un pas à zéro sont ramenées à la valeur par défaut.
+
 ## Release 11.0
 > 1. **Auto TPI réécrit** (voir [Auto TPI](feature-autotpi.md)) :
 >    - Kint est appris sur des fenêtres de montée en température dimensionnées d'après la vitesse de montée, vers une vitesse cible fixée par le **temps de chauffe** de l'émetteur. Les capteurs bruités ou au pas de 0,1 °C ne font plus dériver Kint vers le bas.

@@ -290,9 +290,9 @@ class MockClimate(ClimateEntity):
         self._attr_swing_modes = swing_modes
         self._attr_swing_horizontal_mode = swing_horizontal_mode
         self._attr_swing_horizontal_modes = swing_horizontal_modes
-        self._attr_temperature_unit = UnitOfTemperature.CELSIUS
-        self._attr_target_temperature = 20
-        self._attr_current_temperature = 15
+        self._attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+        self._attr_native_target_temperature = 20
+        self._attr_native_current_temperature = 15
         self._attr_target_temperature_step = step
         self._fan_modes = fan_modes if fan_modes else None
         self._attr_fan_mode = None
@@ -360,12 +360,12 @@ class MockClimate(ClimateEntity):
         if self._attr_hvac_mode in [HVACMode.OFF, STATE_UNAVAILABLE, STATE_UNKNOWN]:
             self._attr_hvac_action = HVACAction.OFF
         elif self._attr_hvac_mode in [HVACMode.HEAT, HVACMode.HEAT_COOL, HVACMode.AUTO]:
-            if self._attr_target_temperature > self._attr_current_temperature:
+            if self._attr_native_target_temperature > self._attr_native_current_temperature:
                 self._attr_hvac_action = HVACAction.HEATING
             else:
                 self._attr_hvac_action = HVACAction.IDLE
         elif self._attr_hvac_mode == HVACMode.COOL:
-            if self._attr_target_temperature < self._attr_current_temperature:
+            if self._attr_native_target_temperature < self._attr_native_current_temperature:
                 self._attr_hvac_action = HVACAction.COOLING
             else:
                 self._attr_hvac_action = HVACAction.IDLE
@@ -375,7 +375,7 @@ class MockClimate(ClimateEntity):
     def set_temperature(self, **kwargs):
         """Set the target temperature"""
         temperature = kwargs.get(ATTR_TEMPERATURE)
-        self._attr_target_temperature = temperature
+        self._attr_native_target_temperature = temperature
         self._calculate_hvac_action()
         self._write_ha_state()
 
@@ -408,7 +408,7 @@ class MockClimate(ClimateEntity):
 
     def set_current_temperature(self, current_temperature):
         """Set the current_temperature"""
-        self._attr_current_temperature = current_temperature
+        self._attr_native_current_temperature = current_temperature
         self._calculate_hvac_action()
         self._write_ha_state()
 
@@ -442,7 +442,7 @@ class MockClimate(ClimateEntity):
             attributes["min_temp"] = self._attr_min_temp
         if self._attr_max_temp is not None:
             attributes["max_temp"] = self._attr_max_temp
-        attributes["temperature_unit"] = self.temperature_unit
+        attributes["temperature_unit"] = self.native_temperature_unit
 
         return attributes
 
@@ -462,7 +462,7 @@ class MockUnavailableClimate(ClimateEntity):
         self._attr_hvac_action = None
         self._attr_hvac_mode = None
         self._attr_hvac_modes = [VThermHvacMode_OFF, VThermHvacMode_COOL, VThermHvacMode_HEAT]
-        self._attr_temperature_unit = UnitOfTemperature.CELSIUS
+        self._attr_native_temperature_unit = UnitOfTemperature.CELSIUS
         self._attr_fan_mode = None
         if add_state:
             # add the entity to hass states
@@ -605,7 +605,7 @@ class MagicMockClimateWithTemperatureRange(MagicMock, ClimateEntity):
         self._name = "The Over Climate Mock Name With Temperature Range"
 
     @property
-    def temperature_unit(self):  # pylint: disable=missing-function-docstring
+    def native_temperature_unit(self):  # pylint: disable=missing-function-docstring
         return UnitOfTemperature.CELSIUS
 
     @property
@@ -617,11 +617,11 @@ class MagicMockClimateWithTemperatureRange(MagicMock, ClimateEntity):
         return HVACAction.IDLE
 
     @property
-    def target_temperature(self):  # pylint: disable=missing-function-docstring
+    def native_target_temperature(self):  # pylint: disable=missing-function-docstring
         return 15
 
     @property
-    def current_temperature(self):  # pylint: disable=missing-function-docstring
+    def native_current_temperature(self):  # pylint: disable=missing-function-docstring
         return 14
 
     @property
@@ -631,13 +631,13 @@ class MagicMockClimateWithTemperatureRange(MagicMock, ClimateEntity):
         return 0.5
 
     @property
-    def target_temperature_high(  # pylint: disable=missing-function-docstring
+    def native_target_temperature_high(  # pylint: disable=missing-function-docstring
         self,
     ) -> float | None:
         return 35
 
     @property
-    def target_temperature_low(  # pylint: disable=missing-function-docstring
+    def native_target_temperature_low(  # pylint: disable=missing-function-docstring
         self,
     ) -> float | None:
         return 7
@@ -699,11 +699,11 @@ class MagicMockClimateWithTemperatureRange(MagicMock, ClimateEntity):
         return {
             "hvac_mode": self.hvac_mode,
             "hvac_action": self.hvac_action,
-            "target_temperature": self.target_temperature,
-            "current_temperature": self.current_temperature,
+            "target_temperature": self.native_target_temperature,
+            "current_temperature": self.native_current_temperature,
             "hvac_modes": self.hvac_modes,
             "supported_features": self.supported_features,
-            "temperature_unit": self.temperature_unit,
+            "temperature_unit": self.native_temperature_unit,
             "min_temp": self.min_temp,
             "max_temp": self.max_temp,
             "fan_mode": self.fan_mode,
