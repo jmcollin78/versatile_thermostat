@@ -34,24 +34,24 @@ Ce document suit l'avancement du retrait complet de l'implémentation cœur de l
 - [x] Nettoyer les 13 fichiers `custom_components/versatile_thermostat/translations/*.json` (`cs`, `de`, `el`, `en`, `es`, `fr`, `it`, `ja`, `pl`, `ru`, `sk`, `zh-Hans`, `zh-Hant`)
 
 ### Phase 4 — Nettoyage et adaptation des tests
-- [ ] Supprimer `tests/test_auto_start_stop_feature_manager.py`
-- [ ] Supprimer `tests/test_auto_start_stop_stop_mode.py` (après portage du scénario d'arbitrage `stop_mode`)
-- [ ] Remanier `tests/test_auto_start_stop.py` (supprimer les tests core, convertir les régressions cœur/arbitrage vers un faux manager externe)
-- [ ] Adapter `tests/test_config_flow.py`
-- [ ] Adapter `tests/test_external_feature_manager.py`
-- [ ] Adapter `tests/test_keep_regulating_when_stopped.py`
-- [ ] Adapter `tests/test_bugs.py`
-- [ ] Adapter `tests/test_overclimate.py`
-- [ ] Adapter `tests/test_migration.py` (nouveaux tests v2.6, suppression des anciens tests startup)
+- [x] Supprimer `tests/test_auto_start_stop_feature_manager.py`
+- [x] Supprimer `tests/test_auto_start_stop_stop_mode.py` (après portage du scénario d'arbitrage `stop_mode`)
+- [x] Remanier `tests/test_auto_start_stop.py` (supprimer les tests core, convertir les régressions cœur/arbitrage vers un faux manager externe)
+- [x] Adapter `tests/test_config_flow.py`
+- [x] Adapter `tests/test_external_feature_manager.py`
+- [x] Adapter `tests/test_keep_regulating_when_stopped.py`
+- [x] Adapter `tests/test_bugs.py`
+- [x] Adapter `tests/test_overclimate.py`
+- [x] Adapter `tests/test_migration.py` (nouveaux tests v2.6, suppression des anciens tests startup)
 
 ### Phase 5 — Documentation (5 langues) et mémoire `.agents/`
-- [ ] Supprimer `documentation/{en,fr,cs,de,pl}/feature-auto-start-stop.md` et les 15 images associées
-- [ ] Mettre à jour `README*.md` (5 langues)
-- [ ] Mettre à jour `documentation/{en,fr,cs,de,pl}/{algorithms,base-attributes,over-climate,presentation,quick-start,feature-presets,reference}.md`
-- [ ] Mettre à jour la mémoire `.agents/` (`status.md`, `decisions.md`, `architecture.md`, `config-flow.md`, `plugin-api.md`, `runtime-flow.md`, `diagnostics.md`, `pitfalls.md`, `testing.md`)
+- [x] Supprimer `documentation/{en,fr,cs,de,pl}/feature-auto-start-stop.md` et les 15 images associées
+- [x] Mettre à jour `README*.md` (5 langues)
+- [x] Mettre à jour `documentation/{en,fr,cs,de,pl}/{algorithms,base-attributes,over-climate,presentation,quick-start,feature-presets,reference}.md`
+- [x] Mettre à jour la mémoire `.agents/` (`status.md`, `decisions.md`, `architecture.md`, `config-flow.md`, `plugin-api.md`, `runtime-flow.md`, `diagnostics.md`, `pitfalls.md`, `testing.md`)
 
 ### Vérification finale
-- [ ] Exécuter les tests ciblés (`pytest`)
-- [ ] Exécuter la suite complète (`pytest -q tests`) en arrière-plan
-- [ ] Vérifications statiques (grep cœur, validité JSON traductions, liens cassés documentation, `check_memory.py`)
-- [ ] Mettre à jour ce fichier de suivi avec toutes les cases cochées
+- [x] Exécuter les tests ciblés (`pytest`)
+- [x] Exécuter la suite complète (`pytest -q tests`) en arrière-plan
+- [x] Vérifications statiques (grep cœur, validité JSON traductions, liens cassés documentation, `check_memory.py`)
+- [x] Mettre à jour ce fichier de suivi avec toutes les cases cochées

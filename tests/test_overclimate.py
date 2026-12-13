@@ -360,6 +360,7 @@ async def test_auto_start_stop_preserves_underlying_tracking_cause(
     class _FakeManager(BaseFeatureManager):
         def __init__(self, thermostat) -> None:
             super().__init__(thermostat, thermostat.hass, "fake_auto_start_stop")
+            self.want_stop = False
             self._stopped = False
 
         def post_init(self, entry_infos) -> None:
@@ -369,8 +370,8 @@ async def test_auto_start_stop_preserves_underlying_tracking_cause(
             pass
 
         async def refresh_state(self) -> bool:
-            self._stopped = True
-            return True
+            self._stopped = self.want_stop
+            return self._stopped
 
         @property
         def is_auto_stop_detected(self) -> bool:
@@ -419,6 +420,7 @@ async def test_auto_start_stop_preserves_underlying_tracking_cause(
         with patch("custom_components.versatile_thermostat.underlyings.UnderlyingClimate.set_hvac_mode"):
             entity = await create_thermostat(hass, entry, "climate.theoverclimatemockname", temps)
             assert entity.auto_start_stop_manager is not None
+            entity.auto_start_stop_manager.want_stop = True
             with patch.object(entity, "update_states", new=AsyncMock()) as update_states:
                 await entity.async_control_heating(_command_cause="underlying_tracking")
 

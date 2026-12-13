@@ -583,7 +583,8 @@ async def test_auto_start_stop_stop_mode_transitions(
 
         vtherm: ThermostatOverClimate = await create_thermostat(hass, config_entry, "climate.overclimate")
         assert vtherm is not None
-        await set_all_climate_preset_temp(hass, vtherm, TEMPS, "overclimate")
+        base_temps = {k: v for k, v in TEMPS.items() if not k.endswith("_away")}
+        await set_all_climate_preset_temp(hass, vtherm, base_temps, "overclimate")
         manager: FakeAutoStartStopManager = vtherm.auto_start_stop_manager
         assert isinstance(manager, FakeAutoStartStopManager)
 

@@ -5,8 +5,8 @@ Paths without a folder are in `custom_components/versatile_thermostat/`. Static 
 ## 1. Integration setup and unload
 
 1. `__init__.py::async_setup`: stores YAML params in `VersatileThermostatAPI.set_global_config`, calls `central_boiler_manager.notify_vtherms_starting`, registers the `reload` admin service, creates the shared `VThermLogHandler` in `hass.data[DOMAIN]["log_handler"]` and the log download endpoint.
-2. If HA is not running yet, `_async_startup_internal` waits for `EVENT_HOMEASSISTANT_STARTED`; else it runs immediately: `api.init_vtherm_links()`, `api.notify_central_mode_change()`, `async_migrate_auto_start_stop`.
-3. `async_setup_entry` (once per config entry, central config included): `api.add_entry` (stores the entry in `hass.data[DOMAIN]`), registers `update_listener`, forwards `PLATFORMS` (climate, sensor, number, binary_sensor, switch, select), then `api.init_vtherm_links(entry_id)` if HA is running.
+2. If HA is not running yet, `_async_startup_internal` waits for `EVENT_HOMEASSISTANT_STARTED`; else it runs immediately: `api.init_vtherm_links()`, `api.notify_central_mode_change()`.
+3. `async_setup_entry` (once per config entry, central config included): `api.add_entry` (stores the entry in `hass.data[DOMAIN]`), registers `update_listener`, forwards `PLATFORMS` (climate, sensor, number, binary_sensor, select), then `api.init_vtherm_links(entry_id)` if HA is running.
 4. `update_listener`: skipped when `api.skip_reload_on_config_update` is set; central entry change -> `reload_all_vtherm`; other entry -> reload the entry, `reload_central_boiler_entities_list`, `init_vtherm_links(entry_id)`.
 5. `async_unload_entry`: unload platforms; central entry also `api.reset_central_config` and `central_boiler_manager.stop_listening`; `api.remove_entry` drops the API from `hass.data` only when no entry and no plugin registration remain.
 6. `async_migrate_entry`: cumulative `version <= N` blocks (see `config-flow.md`).
@@ -72,7 +72,7 @@ Entry points: sensor events, `update_states` (any state change), the periodic ti
    - switch: 0% / OFF -> `turn_off` active underlyings; 100% -> `turn_on` all; else offsets per underlying (`compute_circular_offsets`) and `_tick`, which schedules the next tick and calls `UnderlyingSwitch.turn_on` / `turn_off`. `turn_on` checks `check_overpowering` first (refusal -> overpowering state, `update_states`).
    - valve: `_resolve_valve_on_percent` calls `thermostat.apply_valve_command_percent` (delta-percent and period filters; sleeping = 100%; a filtered change schedules `do_recalculate_later` after 20 s), then `_apply_valve_command` -> `UnderlyingValve.set_valve_open_percent` -> `_get_controlled_percent` -> `send_percent_open` -> `send_value_to_number` (number set value service). `UnderlyingValveRegulation.send_percent_open` sends opening (and closing) degree numbers and calls the after-valve-command hook.
    - Every start fires the underlying power hook for plugins (`_fire_underlying_power`).
-6. over_climate (no proportional handler): `ThermostatOverClimate.async_control_heating`: auto start/stop refresh (change -> `update_states`), `_send_regulated_temperature` (target or PI-regulated value, step rounding, device-temperature offset, dtemp filter, period check -> `UnderlyingClimate.set_temperature`; hvac mode other than heat/cool sends the raw target), auto fan mode, then the base cycle, `incremente_energy`.
+6. over_climate (no proportional handler): `ThermostatOverClimate.async_control_heating`: optional external auto start/stop refresh when a plugin owns the slot (change -> `update_states`), `_send_regulated_temperature` (target or PI-regulated value, step rounding, device-temperature offset, dtemp filter, period check -> `UnderlyingClimate.set_temperature`; hvac mode other than heat/cool sends the raw target), auto fan mode, then the base cycle, `incremente_energy`.
 7. over_climate with valve regulation: `_send_regulated_temperature` is overridden: sends the raw target to climates, then `set_valve_open_percent` on the valve-regulation underlyings; the proportional part runs through steps 3-5 on the valve scheduler.
 8. Plugin hooks in this path: setpoint adjusters (`adjust_regulated_temperature`, over_climate), before-hvac-mode hook (`UnderlyingClimate.set_hvac_mode`), after-valve-command hook, underlying power hook. Each call is guarded by a timeout and never blocks the command.
 
@@ -97,7 +97,7 @@ Entry points: sensor events, `update_states` (any state change), the periodic ti
 ## 6. Persistence
 
 - Climate state: HA `RestoreEntity`; attributes `current_state`, `requested_state` (via `StateManager.add_custom_attributes`), `specific_states` (off reasons, total energy and unit), manager sections (lock, window bypass, timed preset, auto start/stop, overpowering state, inhibition). `async_will_remove_from_hass` forces `async_dump_states`.
-- Other entities restoring their last state: `TemperatureNumber`, central numbers, `CentralModeSelect`, switches, `AutoStartStopStopModeSelect`.
+- Other entities restoring their last state: `TemperatureNumber`, central numbers, `CentralModeSelect`.
 - Auto TPI learning data: `Store` (`AutoTpiManager.async_save_data` / `async_load_data`); coefficients written to the config entry without reload (`skip_reload_on_config_update`).
 - `set_tpi_parameters` writes the config entry through `_async_update_tpi_config_entry` (the entry update triggers the update listener; the handler checks `is_removed` afterwards).
 - Configuration: only in `ConfigEntry.data`.

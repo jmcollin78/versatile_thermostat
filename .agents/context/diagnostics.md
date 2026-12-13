@@ -17,10 +17,10 @@ Package: `custom_components/versatile_thermostat/`; bare file names below are re
 - Central configuration attributes live on the central boiler binary sensor (`binary_sensor.py`, `CentralBoilerBinarySensor`), section `central_boiler_manager`.
 
 ## 2. Diagnostic entities
-Created per VTherm depending on type and features (reference "Sensors"); classes in `sensor.py`, `binary_sensor.py`, `switch.py`, `select.py`, `number.py`:
+Created per VTherm depending on type and features (reference "Sensors"); classes in `sensor.py`, `binary_sensor.py`, `select.py`, `number.py`:
 - sensors: last temperature / last external temperature received, mean power, on percent, on time, off time, valve open percent, temperature slope, regulated temperature, EMA temperature, energy, Auto TPI learning (unique id suffix `_auto_tpi_learning`);
 - binary sensors: safety, overpowering, heating failure, window, window bypass, motion, presence, central boiler;
-- central: number-of-active-devices / total-power sensors for the boiler, central mode select, boiler threshold number; per VTherm: auto-start/stop enable switch and stop-mode select.
+- central: number-of-active-devices / total-power sensors for the boiler, central mode select, boiler threshold number.
 
 ## 3. Events (bus)
 Sent by `send_vtherm_event` (`const.py`; payload = data + `entity_id`, `name`, `state_attributes`). Enum `EventType` comes from `vtherm_api.const`: `versatile_thermostat_` + `safety_event`, `power_event`, `temperature_event`, `hvac_mode_event`, `preset_event`, `central_boiler_event`, `window_auto_event`, `auto_start_stop_event`, `timed_preset_event`, `heating_failure_event`. Emitters are the matching `feature_*_manager.py` files (preset/hvac events in `base_thermostat.py`). Every send is also logged at info level ("Sending event ...").
@@ -51,7 +51,7 @@ Sent by `send_vtherm_event` (`const.py`; payload = data + `entity_id`, `name`, `
 | Overpowering / power shedding | `power_manager` (`overpowering_state`, `current_power`, `current_max_power`, `device_power`, `power_temp`), message `overpowering_detected`, `power_event`; `feature_power_manager.py`, `feature_central_power_manager.py`, power sensors' unit/scale |
 | Central boiler not switching | `central_boiler_manager` on the central boiler binary sensor (`is_ready`, counters vs thresholds, `activation_scheduled`, service_activate/deactivate); `feature_central_boiler_manager.py`, `central_boiler_event`; per-VTherm `is_used_by_central_boiler` |
 | Safety mode triggered | `safety_manager.safety_state`, `last_temperature_datetime` / `last_ext_temperature_datetime` vs `safety_delay_min`, `safety_event`, `temperature_event`; `feature_safety_manager.py`; troubleshooting "Safety Mode" (only `over_switch`/`over_valve`) |
-| Auto-start/stop surprises | `auto_start_stop_manager` (`level`, `dtmin`, accumulated error vs threshold, `is_auto_stop_detected`, `last_switch_date`, `stop_mode`), `auto_start_stop_event`; `auto_start_stop_algorithm.py`, `feature_auto_start_stop_manager.py` |
+| Auto-start/stop surprises | External plugin (`vtherm_auto_start_stop`) registered under slot `auto_start_stop`: check `auto_start_stop_manager` attributes, `auto_start_stop_event`, and core state arbitration in `state_manager.py` and `thermostat_climate.py` |
 | Auto TPI not learning | `specific_states.auto_tpi_state` / `auto_tpi_continuous_kext` / `auto_tpi_learning`, the Auto TPI learning sensor, repair issue `auto_tpi_relearn` (created in `auto_tpi_manager.py`), sensor resolution/noise, a session that goes on while Kint still moves one way; `auto_tpi_manager.py`, `prop_handler_tpi.py`; docs `feature-autotpi.md`, `feature-autotpi-technical.md` |
 | TPI heating time odd | `on_percent`, mean/on/off time sensors, `tpi_coef_int`/`tpi_coef_ext`, `minimal_*_delay_sec`, `max_on_percent`; `prop_algo_tpi.py`, `tpi_regulation.py`, `cycle_scheduler.py` |
 | over_climate regulation / setpoint ignored | `regulated_target_temperature`, `regulation_accumulated_error`, `vtherm_over_climate`; `thermostat_climate.py`, `self-regulation.md`; underlying changes tracked (`keep_alive.py`, `underlying_state_manager.py`) |
