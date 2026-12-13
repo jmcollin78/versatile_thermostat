@@ -2,7 +2,7 @@
 name: vt-test-engineer
 description: "Test agent for Versatile Thermostat: write, repair and run pytest tests (targeted files, keyword selections, full suite in background), reproduce a bug as a failing test."
 tools: ["search", "read", "edit", "execute", "todo"]
-model: ["Gemini 4 Neon (oaicopilot)", "Gemini 4 Neon (copilot)", "GPT-6.1 Sol (openai)", "Claude Opus 5.5 (copilot)"]
+model: ["Gemini 4 Neon (oaicopilot)", "Gemini 4 Neon (copilot)", "GPT-6.1 Terra (copilot)", "Claude Opus 5.5 (copilot)"]
 handoffs:
     - label: Review the change
       agent: vt-reviewer

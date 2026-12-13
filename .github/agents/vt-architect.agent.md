@@ -2,7 +2,7 @@
 name: vt-architect
 description: "Design agent for Versatile Thermostat: turns a request into a validated-ready implementation plan, including the plugin-first analysis (vtherm_api contract vs core change), options and trade-offs. Read-only."
 tools: ["search", "read", "execute", "todo"]
-model: ["Gemini 4 Neon (oaicopilot)", "Gemini 4 Neon (copilot)", "GPT-6.1 Sol (openai)", "Claude Opus 5.5 (copilot)"]
+model: ["Gemini 4 Neon (oaicopilot)", "Gemini 4 Neon (copilot)", "GPT-6.1 Terra (copilot)", "Claude Opus 5.5 (copilot)"]
 handoffs:
     - label: Implement the plan
       agent: vt-senior-developer

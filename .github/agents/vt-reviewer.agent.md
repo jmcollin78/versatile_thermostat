@@ -2,7 +2,7 @@
 name: vt-reviewer
 description: "Independent reviewer of a Versatile Thermostat diff against its plan: correctness, architecture (plugin first, lean core), quality, event-loop performance, tests, docs and translations, memory updates. Read-only."
 tools: ["search", "read", "execute", "todo"]
-model: ["Gemini 4 Neon (oaicopilot)", "Gemini 4 Neon (copilot)", "GPT-6.1 Sol (openai)", "Claude Opus 5.5 (copilot)"]
+model: ["Gemini 4 Neon (oaicopilot)", "Gemini 4 Neon (copilot)", "GPT-6.1 Terra (copilot)", "Claude Opus 5.5 (copilot)"]
 handoffs:
     - label: Update the docs
       agent: vt-docs-writer

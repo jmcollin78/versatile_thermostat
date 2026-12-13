@@ -2,7 +2,7 @@
 name: vt-senior-developer
 description: "Implementation agent for Versatile Thermostat changes that need judgement: thermostat state and preset logic, underlyings and command paths, cycle scheduler and proportional algorithms, config migrations, vtherm_api contracts and feature extraction into plugins. Use when the change cannot be fully specified in advance."
 tools: ["search", "read", "edit", "execute", "todo"]
-model: ["Gemini 4 Neon (oaicopilot)", "Gemini 4 Neon (copilot)", "GPT-6.1 Sol (openai)", "Claude Opus 5.5 (copilot)"]
+model: ["Gemini 4 Neon (oaicopilot)", "Gemini 4 Neon (copilot)", "GPT-6.1 Terra (copilot)", "Claude Opus 5.5 (copilot)"]
 handoffs:
     - label: Write the tests
       agent: vt-test-engineer

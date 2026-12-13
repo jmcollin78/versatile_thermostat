@@ -2,7 +2,7 @@
 name: vt-debugger
 description: "Root-cause investigator for a Versatile Thermostat bug or user report (heater not driven, wrong preset or target, feature not triggering, valve or climate not following, behaviour after restart, config problems). Works from attributes, events, logs, tests and the code. Use first for any 'my thermostat does X' report."
 tools: ["search", "read", "execute", "todo"]
-model: ["Gemini 4 Neon (oaicopilot)", "Gemini 4 Neon (copilot)", "GPT-6.1 Sol (openai)", "Claude Opus 5.5 (copilot)"]
+model: ["Gemini 4 Neon (oaicopilot)", "Gemini 4 Neon (copilot)", "GPT-6.1 Terra (copilot)", "Claude Opus 5.5 (copilot)"]
 handoffs:
     - label: Fix the bug
       agent: vt-senior-developer
