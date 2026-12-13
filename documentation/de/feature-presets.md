@@ -36,4 +36,4 @@ Die Liste der Entities variiert je nach der von Ihnen gewählten Funktion:
 
 [Erweiterte Konfiguration](feature-advanced.md#sicherheitsparameter): die Parameter des Sicherheitsmodus prüfen (Menü „Erweiterte Einstellungen“). Ohne zentrale Konfiguration sind sie erforderlich, um die Erstellung abzuschließen.
 
-Wenn Sie in den [grundlegenden Attributen](base-attributes.md#auswahl-der-zu-verwendenden-eigenschaften) weitere Funktionen aktiviert haben, konfigurieren Sie diese ebenfalls: [Fenstererkennung](feature-window.md), [Bewegungserkennung](feature-motion.md), [Energieverwaltung](feature-power.md), [Anwesenheitsverwaltung](feature-presence.md) oder [Auto-Start / Auto-Stopp](feature-auto-start-stop.md).
+Wenn Sie in den [grundlegenden Attributen](base-attributes.md#auswahl-der-zu-verwendenden-eigenschaften) weitere Funktionen aktiviert haben, konfigurieren Sie diese ebenfalls: [Fenstererkennung](feature-window.md), [Bewegungserkennung](feature-motion.md), [Energieverwaltung](feature-power.md) oder [Anwesenheitsverwaltung](feature-presence.md).

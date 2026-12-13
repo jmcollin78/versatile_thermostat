@@ -68,7 +68,7 @@ class FakeExternalPropFactory:
         raise NotImplementedError
 
 
-def _over_climate_entry(enable_auto_start_stop: bool = False) -> MockConfigEntry:
+def _over_climate_entry() -> MockConfigEntry:
     """Build the over_climate entry used by the reload tests."""
     return MockConfigEntry(
         domain=DOMAIN,
@@ -94,14 +94,6 @@ def _over_climate_entry(enable_auto_start_stop: bool = False) -> MockConfigEntry
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,
             CONF_SAFETY_DELAY_MIN: 5,
             CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-            **(
-                {
-                    CONF_USE_AUTO_START_STOP_FEATURE: True,
-                    CONF_AUTO_START_STOP_LEVEL: AUTO_START_STOP_LEVEL_FAST,
-                }
-                if enable_auto_start_stop
-                else {}
-            ),
         },
     )
 
@@ -206,60 +198,34 @@ async def test_heating_failure_detection_prefers_the_plugin_over_the_core(hass: 
         api.unregister_feature_manager("heating_failure_detection")
 
 
-async def test_auto_start_stop_manager_falls_back_to_core_manager(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event):
-    """The access point returns the core manager when no external owner exists."""
+async def test_auto_start_stop_manager_is_none_without_external_plugin(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event):
+    """The access point returns None when no external auto-start/stop plugin is registered."""
     await _setup_only_entry(hass)
     entity: ThermostatOverClimate = search_entity(hass, "climate.theoverclimatemockname", "climate")
     assert entity
-    assert entity.auto_start_stop_manager is entity._auto_start_stop_manager
+    assert entity.auto_start_stop_manager is None
 
 
-async def test_external_auto_start_stop_makes_core_manager_inert(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event, caplog):
-    """The core manager logs its no-op refresh after an external owner attaches."""
+async def test_removing_external_manager_and_reloading_clears_auto_start_stop_manager(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event):
+    """Reloading without the external owner clears the auto-start/stop manager."""
     api = VersatileThermostatAPI.get_vtherm_api(hass)
     api.register_feature_manager(FakeAutoStartStopFeatureManagerFactory())
-
-    try:
-        await _setup_only_entry(hass)
-        entity: ThermostatOverClimate = search_entity(hass, "climate.theoverclimatemockname", "climate")
-        assert entity
-        core_manager = entity._auto_start_stop_manager
-        assert core_manager._is_inert is True
-
-        with caplog.at_level(logging.DEBUG):
-            assert await core_manager.refresh_and_update_if_changed() is False
-
-        assert any("auto start/stop core manager is inert" in record.message for record in caplog.records)
-    finally:
-        api.unregister_feature_manager("auto_start_stop")
-
-
-async def test_removing_external_manager_and_reloading_restores_core_manager(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event):
-    """Reloading without the external owner restores normal core detection."""
-    api = VersatileThermostatAPI.get_vtherm_api(hass)
-    api.register_feature_manager(FakeAutoStartStopFeatureManagerFactory())
-    entry = _over_climate_entry(enable_auto_start_stop=True)
+    entry = _over_climate_entry()
 
     try:
         await _setup_only_entry(hass, entry)
         await hass.async_block_till_done()
         delegated_entity: ThermostatOverClimate = search_entity(hass, "climate.theoverclimatemockname", "climate")
         assert delegated_entity
-        assert delegated_entity._auto_start_stop_manager._is_inert is True
+        assert isinstance(delegated_entity.auto_start_stop_manager, FakeExternalFeatureManager)
 
         api.unregister_feature_manager("auto_start_stop")
         assert await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
 
-        core_entity: ThermostatOverClimate = search_entity(hass, "climate.theoverclimatemockname", "climate")
-        assert core_entity
-        core_manager = core_entity._auto_start_stop_manager
-        assert core_manager._is_inert is False
-        assert core_entity.auto_start_stop_manager is core_manager
-
-        core_manager._auto_start_stop_algo.should_be_turned_off = MagicMock(return_value=False)
-        assert await core_manager.refresh_state() is False
-        core_manager._auto_start_stop_algo.should_be_turned_off.assert_called_once()
+        reloaded_entity: ThermostatOverClimate = search_entity(hass, "climate.theoverclimatemockname", "climate")
+        assert reloaded_entity
+        assert reloaded_entity.auto_start_stop_manager is None
     finally:
         api.unregister_feature_manager("auto_start_stop")
 

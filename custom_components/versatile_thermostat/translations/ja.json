@@ -28,7 +28,6 @@
                     "power": "電力管理",
                     "presence": "在室検知",
                     "advanced": "詳細パラメーター",
-                    "auto_start_stop": "自動起動/停止 (非推奨)",
                     "valve_regulation": "バルブ調整の設定",
                     "sync_device_internal_temp": "デバイス温度の同期",
                     "humidity": "湿度",
@@ -93,11 +92,9 @@
                     "use_power_feature": "電力管理を使用",
                     "use_presence_feature": "在室検知を使用",
                     "use_central_boiler_feature": "セントラルボイラーを使用します。セントラルボイラーを制御する場合はチェックを入れてください。この設定を有効にするには、チェックを入れたあとで、セントラルボイラーを制御する VTherm を設定する必要があります。いずれかの VTherm が暖房を必要とするとボイラーをオンにし、どの VTherm も暖房を必要としない場合はオフにします。ボイラーをオン/オフにするコマンドは、関連する設定ページで指定します",
-                    "use_auto_start_stop_feature": "自動起動/停止機能を使用",
                     "use_heating_failure_detection_feature": "暖房の異常検知を使用"
                 },
                 "data_description": {
-                    "use_auto_start_stop_feature": "非推奨: {auto_start_stop_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。",
                     "use_heating_failure_detection_feature": "非推奨: {heating_failure_detection_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。"
                 }
             },
@@ -365,13 +362,6 @@
                     "temperature_change_tolerance": "有意な変化と見なす温度変化の最小値（度）です。これより小さい変化は、センサーのノイズを除くため無視されます（デフォルト：0.5°C）",
                     "failure_detection_enable_template": "検知を有効にするために True を返す必要がある、任意の Jinja2 テンプレートです。外部の熱源が動作中のときなど、検知を一時的に無効にしたい場合に便利です（例：二重波括弧で囲んだ `is_state('binary_sensor.wood_stove', 'off')`）。空欄の場合、検知は常に有効です。"
                 }
-            },
-            "auto_start_stop": {
-                "title": "自動起動/停止",
-                "description": "非推奨の機能で、{auto_start_stop_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。以下で設定する検知レベルは、機能が有効な間はコアによって引き続き適用されます。",
-                "data": {
-                    "auto_start_stop_level": "検知レベル"
-                }
             }
         },
         "error": {
@@ -420,7 +410,6 @@
                     "power": "電力管理",
                     "presence": "在室検知",
                     "advanced": "詳細パラメーター",
-                    "auto_start_stop": "自動起動/停止 (非推奨)",
                     "valve_regulation": "バルブ調整の設定",
                     "sync_device_internal_temp": "デバイス温度の同期",
                     "humidity": "湿度",
@@ -482,11 +471,9 @@
                     "use_power_feature": "電力管理を使用",
                     "use_presence_feature": "在室検知を使用",
                     "use_central_boiler_feature": "セントラルボイラーを使用します。セントラルボイラーを制御する場合はチェックを入れてください。この設定を有効にするには、チェックを入れたあとで、セントラルボイラーを制御する VTherm を設定する必要があります。いずれかの VTherm が暖房を必要とするとボイラーをオンにし、どの VTherm も暖房を必要としない場合はオフにします。ボイラーをオン/オフにするコマンドは、関連する設定ページで指定します",
-                    "use_auto_start_stop_feature": "自動起動/停止機能を使用",
                     "use_heating_failure_detection_feature": "暖房の異常検知を使用"
                 },
                 "data_description": {
-                    "use_auto_start_stop_feature": "非推奨: {auto_start_stop_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。",
                     "use_heating_failure_detection_feature": "非推奨: {heating_failure_detection_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。"
                 }
             },
@@ -756,13 +743,6 @@
                     "temperature_change_tolerance": "有意な変化と見なす温度変化の最小値（度）です。これより小さい変化は、センサーのノイズを除くため無視されます（デフォルト：0.5°C）",
                     "failure_detection_enable_template": "検知を有効にするために True を返す必要がある、任意の Jinja2 テンプレートです。外部の熱源が動作中のときなど、検知を一時的に無効にしたい場合に便利です（例：二重波括弧で囲んだ `is_state('binary_sensor.wood_stove', 'off')`）。空欄の場合、検知は常に有効です。"
                 }
-            },
-            "auto_start_stop": {
-                "title": "自動起動/停止 - {name}",
-                "description": "非推奨の機能で、{auto_start_stop_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。以下で設定する検知レベルは、機能が有効な間はコアによって引き続き適用されます。",
-                "data": {
-                    "auto_start_stop_level": "検知レベル"
-                }
             }
         },
         "error": {
@@ -826,15 +806,6 @@
                 "eco": "エコ",
                 "comfort": "快適",
                 "boost": "ブースト"
-            }
-        },
-        "auto_start_stop": {
-            "options": {
-                "auto_start_stop_none": "自動起動/停止なし",
-                "auto_start_stop_very_slow": "非常に遅い検知",
-                "auto_start_stop_slow": "遅い検知",
-                "auto_start_stop_medium": "中程度の検知",
-                "auto_start_stop_fast": "速い検知"
             }
         },
         "power_unit": {
@@ -986,16 +957,6 @@
             },
             "boost_ac_away_temp": {
                 "name": "ブースト（AC・外出）"
-            }
-        },
-        "select": {
-            "auto_start_stop_stop_mode": {
-                "name": "自動起動/停止の停止モード",
-                "state": {
-                    "off": "オフ",
-                    "fan_only": "送風",
-                    "dry": "除湿"
-                }
             }
         }
     },

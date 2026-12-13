@@ -81,7 +81,6 @@ Dieser Katalog ist nicht vollständig: Ein Gerät, das nicht aufgeführt ist, is
   - [Steuerung der Zentralheizung](feature-central-boiler.md): den Heizkessel einschalten, wenn ein _VTherm_ heizen muss.
   - [Zentralisierte Steuerung](feature-central-mode.md): alle _VTherm_ auf einmal steuern.
   - [Energieverwaltung (Lastabwurf)](feature-power.md): die verfügbare Leistung nicht überschreiten.
-  - [Auto-Start / Auto-Stopp](feature-auto-start-stop.md): ein `over_climate` anhalten, wenn es nicht gebraucht wird.
   - [Sperrfunktion](feature-lock.md): Änderungen über die Oberfläche oder Automatisierungen verhindern.
 - **Sicherheit**
   - [Erweiterte Konfiguration und Sicherheitsmodus](feature-advanced.md): Sensor, der nicht mehr antwortet, falscher Gerätezustand.

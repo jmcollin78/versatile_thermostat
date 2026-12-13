@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Dict, Mapping
-from itertools import chain
+from typing import Dict
 
 import asyncio
 import logging
@@ -17,9 +16,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigType
 from homeassistant.core import HomeAssistant, CoreState, callback
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.const import UnitOfTemperature
-from homeassistant.components.climate import DOMAIN as CLIMATE_DOMAIN
 from homeassistant.helpers.entity_registry import (
-    DeletedRegistryEntry,
     RegistryEntry,
     async_get as async_get_entity_registry,
 )
@@ -27,90 +24,11 @@ from homeassistant.helpers.entity_registry import (
 from vtherm_api.log_collector import VThermLogHandler, async_export_logs, async_register_log_download_endpoint, DEFAULT_MAX_AGE_HOURS
 from .base_thermostat import BaseThermostat
 
-from .commons import read_device_model
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
 
-from .vtherm_central_api import VersatileThermostatAPI, async_update_entry_without_reload
+from .vtherm_central_api import VersatileThermostatAPI
 
 _LOGGER = get_vtherm_logger(__name__)
-
-
-def _is_auto_start_stop_migration_eligible(entry_data: Mapping[str, object]) -> bool:
-    """Return whether the core auto-start/stop feature still needs migration."""
-    return entry_data.get(CONF_USE_AUTO_START_STOP_FEATURE) is True and CONF_AUTO_START_STOP_MIGRATED_BY not in entry_data
-
-
-async def _migrate_auto_start_stop_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Hand the auto-start/stop decision of one entry over to the plugin.
-
-    Keep the legacy level and exact entity IDs in the thermostat entry so a
-    dedicated plugin entry created later can retain settings and references.
-
-    Returns True when the entry was written.
-    """
-    eligible = _is_auto_start_stop_migration_eligible(entry.data)
-    if not eligible and entry.data.get(CONF_AUTO_START_STOP_MIGRATED_BY) != AUTO_START_STOP_MIGRATED_BY_VTHERM_AUTO_START_STOP:
-        return False
-
-    new_data = dict(entry.data)
-    if eligible:
-        new_data.update({
-            CONF_USE_AUTO_START_STOP_FEATURE: False,
-            CONF_AUTO_START_STOP_MIGRATED_BY: AUTO_START_STOP_MIGRATED_BY_VTHERM_AUTO_START_STOP,
-        })
-    entity_ids = _core_auto_start_stop_entity_ids(hass, entry)
-    if eligible or entity_ids:
-        new_data[CONF_AUTO_START_STOP_ENTITY_IDS] = entity_ids
-    if new_data == entry.data:
-        await _remove_core_auto_start_stop_entities(hass, entry)
-        return False
-    async_update_entry_without_reload(hass, entry, new_data)
-
-    if eligible:
-        _LOGGER.info(
-            "%s - auto-start/stop delegated to '%s': core feature disabled and marked as migrated (level '%s' and entity IDs kept for the plugin)",
-            entry.data.get(CONF_NAME),
-            AUTO_START_STOP_MIGRATED_BY_VTHERM_AUTO_START_STOP,
-            entry.data.get(CONF_AUTO_START_STOP_LEVEL, AUTO_START_STOP_LEVEL_NONE),
-        )
-    else:
-        _LOGGER.info("%s - recovered historical auto-start/stop entity IDs for the plugin", entry.data.get(CONF_NAME))
-    await _remove_core_auto_start_stop_entities(hass, entry)
-    return True
-
-
-async def async_migrate_auto_start_stop(hass: HomeAssistant) -> int:
-    """Mark every thermostat actually delegated to an external auto-start/stop manager.
-
-    Only thermostats with an attached external manager are migrated: a thermostat
-    the plugin does not cover keeps a working core feature instead of losing it.
-    A failure on one thermostat is logged and does not prevent the others.
-
-    Returns the number of migrated entries.
-    """
-    component = hass.data.get(CLIMATE_DOMAIN)
-    if component is None:
-        return 0
-
-    migrated = 0
-    for entity in list(component.entities):
-        try:
-            if read_device_model(entity.device_info) != DOMAIN:
-                continue
-            entry = entity.config_entry
-            if entry is None:
-                continue
-            if entity.get_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME) is None:
-                continue
-            if await _migrate_auto_start_stop_entry(hass, entry):
-                migrated += 1
-        except Exception as exc:  # pylint: disable=broad-except
-            _LOGGER.error(
-                "Error while migrating auto-start/stop for entity %s: %s",
-                getattr(entity, "entity_id", entity),
-                exc,
-            )
-    return migrated
 
 
 SELF_REGULATION_PARAM_SCHEMA = {
@@ -179,8 +97,6 @@ async def async_setup(hass: HomeAssistant, config: ConfigType):  # pylint: disab
         _LOGGER.info("VersatileThermostat - HA is started, initialize all links between VTherm entities")
         await api.init_vtherm_links()
         await api.notify_central_mode_change()
-        # External managers are now attached: hand the decision over for good.
-        await async_migrate_auto_start_stop(hass)
 
     if hass.state == CoreState.running:
         await _async_startup_internal()
@@ -428,6 +344,13 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry):
             for key in OBSOLETE_AUTO_TPI_KEYS:
                 new.pop(key, None)
 
+        if version <= 205:
+            # Core auto-start/stop is replaced by the external vtherm_auto_start_stop plugin:
+            # drop obsolete config keys and remove orphaned core entities from the registry.
+            for key in OBSOLETE_AUTO_START_STOP_KEYS:
+                new.pop(key, None)
+            _remove_core_auto_start_stop_entities(hass, config_entry)
+
         # Update the config entry with migrated data
         hass.config_entries.async_update_entry(config_entry, data=new, version=CONFIG_VERSION, minor_version=CONFIG_MINOR_VERSION)
 
@@ -438,15 +361,15 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     return True
 
 
-# Unique-id suffixes of the entities the core creates for the feature.
+# Unique-id suffixes of the legacy core auto-start/stop entities cleaned up on migration.
 _AUTO_START_STOP_ENTITY_SUFFIXES = {
     "switch": "_enable_auto_start_stop",
     "select": "_auto_start_stop_stop_mode",
 }
 
 
-def _is_core_auto_start_stop_entity(entity: RegistryEntry | DeletedRegistryEntry, entry_id: str) -> bool:
-    """Match only this thermostat's core-created feature entities."""
+def _is_core_auto_start_stop_entity(entity: RegistryEntry, entry_id: str) -> bool:
+    """Match only this thermostat's legacy core auto-start/stop entities."""
     suffix = _AUTO_START_STOP_ENTITY_SUFFIXES.get(entity.domain)
     return (
         entity.config_entry_id == entry_id
@@ -456,43 +379,13 @@ def _is_core_auto_start_stop_entity(entity: RegistryEntry | DeletedRegistryEntry
     )
 
 
-def _core_auto_start_stop_entity_ids(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
-    """Remember exact IDs, preferring saved values and current registry rows."""
-    stored = entry.data.get(CONF_AUTO_START_STOP_ENTITY_IDS, {})
-    if not isinstance(stored, Mapping):
-        raise ValueError(f"{CONF_AUTO_START_STOP_ENTITY_IDS} must be a mapping")
-    result: dict[str, str] = {}
-    for domain, entity_id in stored.items():
-        if domain not in _AUTO_START_STOP_ENTITY_SUFFIXES or not isinstance(entity_id, str) or not entity_id.startswith(f"{domain}."):
-            raise ValueError(f"Invalid historical auto-start/stop entity identity: {domain}={entity_id}")
-        result[domain] = entity_id
-    registry = async_get_entity_registry(hass)
-    for entity in chain(registry.entities.values(), registry.deleted_entities.values()):
-        if _is_core_auto_start_stop_entity(entity, entry.entry_id):
-            result.setdefault(entity.domain, entity.entity_id)
-    return result
+def _remove_core_auto_start_stop_entities(hass: HomeAssistant, entry: ConfigEntry) -> int:
+    """Remove legacy core auto-start/stop entities of one entry from the registry.
 
-
-@callback
-def _live_entity(hass: HomeAssistant, domain: str, entity_id: str):
-    """Return a live entity of a domain, or ``None`` when the domain is not loaded."""
-    component = hass.data.get(domain)
-    getter = getattr(component, "get_entity", None)
-    return getter(entity_id) if getter is not None else None
-
-
-async def _remove_core_auto_start_stop_entities(hass: HomeAssistant, entry: ConfigEntry) -> int:
-    """Remove the core auto-start/stop entities of one entry from the registry.
-
-    The match uses the config entry id plus the unique-id suffix, so a renamed
-    thermostat is still cleaned up. Removing a row that does not exist is a
-    no-op, which keeps the call harmless for an entry that never created any.
-
-    A still attached entity is detached first: removing its registry row while it
-    is alive leaves it with a stale ``registry_entry``, and the next
-    ``async_write_ha_state`` then updates a row that no longer exists and raises
-    ``KeyError``. Detaching first sets the platform state to removed and
-    unsubscribes the entity from registry events, exactly like an unload does.
+    Matching uses the config entry id plus the unique-id suffix so a renamed
+    thermostat is still cleaned up. Removing the registry entries moves them to
+    Home Assistant's deleted entities and avoids blocking external plugin entity
+    creation.
 
     Returns the number of removed entities.
     """
@@ -502,11 +395,6 @@ async def _remove_core_auto_start_stop_entities(hass: HomeAssistant, entry: Conf
         if not _is_core_auto_start_stop_entity(entity_entry, entry.entry_id):
             continue
 
-        entity = _live_entity(hass, entity_entry.domain, entity_entry.entity_id)
-        if entity is not None:
-            # force_remove drops the state instead of leaving it orphaned as
-            # unavailable, since the entity is not coming back.
-            await entity.async_remove(force_remove=True)
         registry.async_remove(entity_entry.entity_id)
         removed += 1
 

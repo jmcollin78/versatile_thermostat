@@ -10,7 +10,6 @@
     - [SmartPI (recommandé)](#smartpi-recommandé)
     - [Autres algorithmes](#autres-algorithmes)
   - [L'algorithme d'auto-régulation (sans contrôle de la vanne)](#lalgorithme-dauto-régulation-sans-contrôle-de-la-vanne)
-  - [L'algorithme de la fonction d'auto-start/stop](#lalgorithme-de-la-fonction-dauto-startstop)
   - [Étape suivante](#étape-suivante)
 
 ## L'algorithme TPI
@@ -30,15 +29,15 @@ Si votre _VTherm_ utilise l'algorithme TPI, choisissez l'option « Paramètres T
 
 ### Paramètres de configuration
 
-| Paramètre | Description | Nom d'attribut |
-|-----------|-------------|---------------|
-| **Coefficient interne** | Le coefficient `coef_int` de l'algorithme TPI. Défaut : `0.6`. | `tpi_coef_int` |
-| **Coefficient externe** | Le coefficient `coef_ext` de l'algorithme TPI. Défaut : `0.01`. | `tpi_coef_ext` |
-| **Délai d'activation** | Durée minimale d'activation en secondes. Défaut : `10`. | `minimal_activation_delay` |
-| **Délai d'extinction** | Durée minimale d'extinction en secondes. Défaut : `0`. | `minimal_deactivation_delay` |
-| **Seuil haut** | Écart de température (°C ou K) au-dessus duquel l'algorithme sera éteint. Défaut : `0` (désactivé). | `tpi_threshold_high` |
-| **Seuil bas** | Écart de température (°C ou K) en dessous duquel l'algorithme sera activé. Défaut : `0` (désactivé). | `tpi_threshold_low` |
-| **Activer l'apprentissage Auto TPI** | Apprend automatiquement les coefficients du TPI. Cf. [Auto TPI](feature-autotpi.md). | `auto_tpi_mode` |
+| Paramètre                            | Description                                                                                          | Nom d'attribut               |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------- | ---------------------------- |
+| **Coefficient interne**              | Le coefficient `coef_int` de l'algorithme TPI. Défaut : `0.6`.                                       | `tpi_coef_int`               |
+| **Coefficient externe**              | Le coefficient `coef_ext` de l'algorithme TPI. Défaut : `0.01`.                                      | `tpi_coef_ext`               |
+| **Délai d'activation**               | Durée minimale d'activation en secondes. Défaut : `10`.                                              | `minimal_activation_delay`   |
+| **Délai d'extinction**               | Durée minimale d'extinction en secondes. Défaut : `0`.                                               | `minimal_deactivation_delay` |
+| **Seuil haut**                       | Écart de température (°C ou K) au-dessus duquel l'algorithme sera éteint. Défaut : `0` (désactivé).  | `tpi_threshold_high`         |
+| **Seuil bas**                        | Écart de température (°C ou K) en dessous duquel l'algorithme sera activé. Défaut : `0` (désactivé). | `tpi_threshold_low`          |
+| **Activer l'apprentissage Auto TPI** | Apprend automatiquement les coefficients du TPI. Cf. [Auto TPI](feature-autotpi.md).                 | `auto_tpi_mode`              |
 
 
 ### Principe
@@ -112,21 +111,6 @@ L'algorithme d'auto-régulation peut être synthétisé comme suit:
           1. calcule de la compensation (trv internal temp - room temp),
      2. ajout de l'écart à la température cible,
      3. envoie de la température cible ( = temp regulee + (temp interne - temp pièce)) au sous-jacent
-
-## L'algorithme de la fonction d'auto-start/stop
-
-L'algorithme utilisé dans la fonction d'auto-start/stop est le suivant :
-1. Si `auto-start/stop` n'est pas activé, on s'arréte là.
-2. Si `VTherm` est allumé et en mode `Chauffage`, alors si `erreur_accumulée` < -`seuil_d_erreur` -> éteindre et sauver le mode `HVAC`,
-3. Si `VTherm` est allumé et en mode `Clim`, alors si `erreur_accumulée` > `seuil_d_erreur` -> éteindre et sauver le mode `HVAC`,
-4. Si `VTherm` est éteint et le mode `HVAC` sauvé est `Chauffage` et `temperature_actuel` + `pente` x `dt` <= `temperature_cible` alors on allume et sauver le mode `HVAC`,
-5. Si `VTherm` est éteint et le mode `HVAC` sauvé est `Clim` et `temperature_actuel` + `pente` x `dt` >= `temperature_cible` alors on allume et sauver le mode `HVAC`,
-
-`seuil_d_erreur` est fixé à `10 (° * min)` en mode lent, `5` en mode moyen et `2` en mode rapide.
-
-`dt` est fixé à `30 min` en mode lent, `15` en mode moyen et `7` en mode rapide.
-
-La fonction est décrite dans le détail [ici](https://github.com/jmcollin78/versatile_thermostat/issues/585).
 
 ## Étape suivante
 

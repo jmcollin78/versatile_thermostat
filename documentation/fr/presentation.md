@@ -79,7 +79,6 @@ Ce catalogue n'est pas exhaustif : un matériel qui n'y figure pas n'est pas for
   - [Capteur d'humidité](feature-humidity.md) : afficher l'humidité mesurée par un capteur externe.
 - **Pilotage de l'installation**
   - [Gestion de la puissance (délestage)](feature-power.md) : ne pas dépasser la puissance disponible.
-  - [Démarrage / arrêt automatique](feature-auto-start-stop.md) : arrêter un `over_climate` quand il n'est pas utile.
   - [Contrôle centralisé](feature-central-mode.md) : piloter tous les _VTherm_ en une seule fois.
   - [Chaudière centrale](feature-central-boiler.md) : allumer la chaudière quand un _VTherm_ a besoin de chauffer.
   - [Verrouillage](feature-lock.md) : empêcher les modifications depuis l'interface ou les automatisations.

@@ -293,13 +293,6 @@
           "failure_detection_enable_template": "An optional Jinja2 template that must return True to enable detection. Useful to temporarily disable detection when an external heat source is active (e.g., `is_state('binary_sensor.wood_stove', 'off')` in double curly braces). If empty, detection is always enabled."
         }
       },
-      "auto_start_stop": {
-        "title": "Αυτόματη εκκίνηση/διακοπή",
-        "description": "Παρωχημένη λειτουργία, αντικαθίσταται από το πρόσθετο {auto_start_stop_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο. Το επίπεδο ανίχνευσης παρακάτω εξακολουθεί να εφαρμόζεται από τον πυρήνα όσο η λειτουργία είναι ενεργή.",
-        "data": {
-          "auto_start_stop_level": "Επίπεδο ανίχνευσης"
-        }
-      },
       "features": {
         "title": "Λειτουργίες",
         "description": "Χαρακτηριστικά του θερμοστάτη",
@@ -309,11 +302,9 @@
           "use_power_feature": "Χρήση διαχείρισης ενέργειας",
           "use_presence_feature": "Χρήση ανίχνευσης παρουσίας",
           "use_central_boiler_feature": "Χρήση κεντρικού λέβητα. Επιλέξτε για να προσθέσετε έλεγχο στον κεντρικό λέβητα. Θα πρέπει στη συνέχεια να ρυθμίσετε το VTherm που θα ελέγχει τον κεντρικό λέβητα για να τεθεί σε ισχύ. Αν ένα VTherm απαιτεί θέρμανση, ο λέβητας ανάβει. Αν κανένα VTherm δεν απαιτεί θέρμανση, ο λέβητας σβήνει. Οι εντολές ενεργοποίησης/απενεργοποίησης του κεντρικού λέβητα δίνονται στη σχετική σελίδα ρύθμισης",
-          "use_auto_start_stop_feature": "Χρήση αυτόματης εκκίνησης/διακοπής",
           "use_heating_failure_detection_feature": "Χρήση ανίχνευσης βλαβών θέρμανσης"
         },
         "data_description": {
-          "use_auto_start_stop_feature": "Παρωχημένο: αντικαθίσταται από το πρόσθετο {auto_start_stop_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο.",
           "use_heating_failure_detection_feature": "Παρωχημένο: αντικαθίσταται από το πρόσθετο {heating_failure_detection_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο."
         }
       }
@@ -612,13 +603,6 @@
           "failure_detection_enable_template": "An optional Jinja2 template that must return True to enable detection. Useful to temporarily disable detection when an external heat source is active (e.g., `is_state('binary_sensor.wood_stove', 'off')` in double curly braces). If empty, detection is always enabled."
         }
       },
-      "auto_start_stop": {
-        "title": "Αυτόματη εκκίνηση/διακοπή - {name}",
-        "description": "Παρωχημένη λειτουργία, αντικαθίσταται από το πρόσθετο {auto_start_stop_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο. Το επίπεδο ανίχνευσης παρακάτω εξακολουθεί να εφαρμόζεται από τον πυρήνα όσο η λειτουργία είναι ενεργή.",
-        "data": {
-          "auto_start_stop_level": "Επίπεδο ανίχνευσης"
-        }
-      },
       "features": {
         "title": "Λειτουργίες - {name}",
         "description": "Χαρακτηριστικά του θερμοστάτη",
@@ -628,11 +612,9 @@
           "use_power_feature": "Χρήση διαχείρισης ενέργειας",
           "use_presence_feature": "Χρήση ανίχνευσης παρουσίας",
           "use_central_boiler_feature": "Χρήση κεντρικού λέβητα. Επιλέξτε για να προσθέσετε έλεγχο στον κεντρικό λέβητα. Θα πρέπει στη συνέχεια να ρυθμίσετε το VTherm που θα ελέγχει τον κεντρικό λέβητα για να τεθεί σε ισχύ. Αν ένα VTherm απαιτεί θέρμανση, ο λέβητας ανάβει. Αν κανένα VTherm δεν απαιτεί θέρμανση, ο λέβητας σβήνει. Οι εντολές ενεργοποίησης/απενεργοποίησης του κεντρικού λέβητα δίνονται στη σχετική σελίδα ρύθμισης",
-          "use_auto_start_stop_feature": "Χρήση αυτόματης εκκίνησης/διακοπής",
           "use_heating_failure_detection_feature": "Χρήση ανίχνευσης βλαβών θέρμανσης"
         },
         "data_description": {
-          "use_auto_start_stop_feature": "Παρωχημένο: αντικαθίσταται από το πρόσθετο {auto_start_stop_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο.",
           "use_heating_failure_detection_feature": "Παρωχημένο: αντικαθίσταται από το πρόσθετο {heating_failure_detection_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο."
         }
       }
