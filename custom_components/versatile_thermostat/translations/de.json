@@ -28,7 +28,6 @@
           "power": "Powermanagement",
           "presence": "Anwesenheitserkennung",
           "advanced": "Erweiterte Einstellungen",
-          "auto_start_stop": "Auto Start und Stop (veraltet)",
           "valve_regulation": "Konfiguration Ventilsteuerung",
           "sync_device_internal_temp": "Synchronisierung der Gerätetemperatur",
           "humidity": "Luftfeuchtigkeit",
@@ -93,11 +92,9 @@
           "use_power_feature": "Powermanagement",
           "use_presence_feature": "Anwesenheitserkennung",
           "use_central_boiler_feature": "Zentralheizung hinzufügen. Aktivieren Sie diese Option, um eine Steuerung für eine Zentralheizung hinzuzufügen. Anschließend müssen die VTerms konfiguriert werden, die die Zentralheizung steuern. Sonst ist diese Option unwirksam. Sobald mindestens einer der VTherms heizen muss, wird die Zentralheizung aktiviert. Sollte keiner der VTherms heizen müssen, wird sie ausgeschaltet. Die Befehle zum Ein- und Ausschalten der Zentralheizung befinden sich auf der folgenden Konfigurationsseite",
-          "use_auto_start_stop_feature": "Mit automatischer Start- und Stoppfunktion",
           "use_heating_failure_detection_feature": "Heizungsausfallerkennung"
         },
         "data_description": {
-          "use_auto_start_stop_feature": "Veraltet: ersetzt durch das Plugin {auto_start_stop_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden.",
           "use_heating_failure_detection_feature": "Veraltet: ersetzt durch das Plugin {heating_failure_detection_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden."
         }
       },
@@ -365,13 +362,6 @@
           "temperature_change_tolerance": "Minimale Temperaturänderung in Grad, die als aussagekräftig angesehen wird. Kleinere Änderungen werden ignoriert, um Störsignale der Sensoren herauszufiltern (Standardwert: 0,5 °C).",
           "failure_detection_enable_template": "Ein optionales Jinja2-Template, das 'True' zurückgeben muss, um die Erkennung zu aktivieren. Nützlich, um die Erkennung vorübergehend zu deaktivieren, wenn eine externe Wärmequelle aktiv ist (z. B. `is_state('binary_sensor.holzofen', 'off')` zwischen doppelten geschweiften Klammern). Wenn leer, ist die Erkennung immer aktiv."
         }
-      },
-      "auto_start_stop": {
-        "title": "Auto Start/Stopp",
-        "description": "Veraltete Funktion, ersetzt durch das Plugin {auto_start_stop_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden. Die unten stehende Erkennungsstufe wird vom Core weiterhin angewendet, solange die Funktion aktiviert bleibt.",
-        "data": {
-          "auto_start_stop_level": "Erkennungsstufe"
-        }
       }
     },
     "error": {
@@ -420,7 +410,6 @@
           "power": "Powermanagement",
           "presence": "Anwesenheitserkennung",
           "advanced": "Erweiterte Einstellungen",
-          "auto_start_stop": "Auto Start/Stopp (veraltet)",
           "valve_regulation": "Ventilsteuerung",
           "sync_device_internal_temp": "Synchronisierung der Gerätetemperatur",
           "humidity": "Luftfeuchtigkeit",
@@ -482,11 +471,9 @@
           "use_power_feature": "Mit Powermanagement",
           "use_presence_feature": "Mit Anwesenheitserkennung",
           "use_central_boiler_feature": "Benutze Zentralheizung. Aktivieren, um eine Steuerung für eine Zentralheizung hinzuzufügen. Anschließend muss VTerm für die Steuerung der Zentralheizung konfiguriert werden, um wirksam zu werden. Wenn mindestens einer der VTerms heizen muss, wird der Heizkessel angeschalten. Wenn kein VTherm heizen muss, wird sie abgeschalten. Die Befehle zum Ein- und Ausschalten der Zentralheizung finden sie auf der folgenden Konfigurationsseite.",
-          "use_auto_start_stop_feature": "Mit automatischer Start- und Stopfunktion.",
           "use_heating_failure_detection_feature": "Mit Heizungsausfallerkennung"
         },
         "data_description": {
-          "use_auto_start_stop_feature": "Veraltet: ersetzt durch das Plugin {auto_start_stop_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden.",
           "use_heating_failure_detection_feature": "Veraltet: ersetzt durch das Plugin {heating_failure_detection_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden."
         }
       },
@@ -756,13 +743,6 @@
           "temperature_change_tolerance": "Minimale Temperaturänderung in Grad, die als aussagekräftig angesehen wird. Kleinere Änderungen werden ignoriert, um Störsignale der Sensoren herauszufiltern (Standardwert: 0,5 °C).",
           "failure_detection_enable_template": "Ein optionales Jinja2-Template, das 'True' zurückgeben muss, um die Erkennung zu aktivieren. Nützlich, um die Erkennung vorübergehend zu deaktivieren, wenn eine externe Wärmequelle aktiv ist (z. B. `is_state('binary_sensor.holzofen', 'off')` zwischen doppelten geschweiften Klammern). Wenn leer, ist die Erkennung immer aktiv."
         }
-      },
-      "auto_start_stop": {
-        "title": "Auto Start/Stopp - {name}",
-        "description": "Veraltete Funktion, ersetzt durch das Plugin {auto_start_stop_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden. Die unten stehende Erkennungsstufe wird vom Core weiterhin angewendet, solange die Funktion aktiviert bleibt.",
-        "data": {
-          "auto_start_stop_level": "Erkennungsstufe"
-        }
       }
     },
     "error": {
@@ -826,15 +806,6 @@
         "eco": "Eco",
         "comfort": "Komfort",
         "boost": "Boost"
-      }
-    },
-    "auto_start_stop": {
-      "options": {
-        "auto_start_stop_none": "Deaktiviert",
-        "auto_start_stop_very_slow": "Sehr langsam",
-        "auto_start_stop_slow": "Langsam",
-        "auto_start_stop_medium": "Mittel",
-        "auto_start_stop_fast": "Schnell"
       }
     },
     "power_unit": {

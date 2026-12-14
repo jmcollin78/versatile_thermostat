@@ -28,7 +28,6 @@
           "power": "Gestión de potencia",
           "presence": "Detección de presencia",
           "advanced": "Parámetros avanzados",
-          "auto_start_stop": "Encendido y apagado automáticos (en desuso)",
           "valve_regulation": "Configuración de la regulación de válvulas",
           "sync_device_internal_temp": "Sincronizar la temperatura del dispositivo",
           "humidity": "Humedad",
@@ -93,11 +92,9 @@
           "use_power_feature": "Usar la gestión de potencia",
           "use_presence_feature": "Usar la detección de presencia",
           "use_central_boiler_feature": "Usar una caldera central. Marca esta opción para añadir el control de la caldera central. Después, debes configurar qué VTherm participarán en ese control para que surta efecto. Si algún VTherm requiere calefacción, se encenderá la caldera; si ninguno la necesita, se apagará. Las órdenes de encendido y apagado se indican en la página de configuración correspondiente.",
-          "use_auto_start_stop_feature": "Usar la función de encendido y apagado automáticos",
           "use_heating_failure_detection_feature": "Usar la detección de fallos de calefacción"
         },
         "data_description": {
-          "use_auto_start_stop_feature": "Obsoleto: sustituido por el plugin {auto_start_stop_plugin_link}. La configuración del núcleo sigue funcionando, pero las nuevas instalaciones deberían usar el plugin.",
           "use_heating_failure_detection_feature": "Obsoleto: sustituido por el plugin {heating_failure_detection_plugin_link}. La configuración del núcleo sigue funcionando, pero las nuevas instalaciones deberían usar el plugin."
         }
       },
@@ -365,13 +362,6 @@
           "temperature_change_tolerance": "Variación mínima de temperatura, en grados, que se considera significativa. Se ignoran los cambios menores para filtrar el ruido del sensor (valor predeterminado: 0,5 °C).",
           "failure_detection_enable_template": "Plantilla Jinja2 opcional que debe devolver `True` para habilitar la detección. Permite desactivarla temporalmente cuando hay una fuente de calor externa activa (p. ej., `is_state('binary_sensor.wood_stove', 'off')` entre dos pares de llaves). Si se deja vacía, la detección siempre está habilitada."
         }
-      },
-      "auto_start_stop": {
-        "title": "Encendido y apagado automáticos",
-        "description": "Función obsoleta, sustituida por el plugin {auto_start_stop_plugin_link}. La configuración del núcleo sigue funcionando, pero las nuevas instalaciones deberían usar el plugin. El nivel de detección siguiente lo sigue aplicando el núcleo mientras la función permanezca activada.",
-        "data": {
-          "auto_start_stop_level": "Nivel de detección"
-        }
       }
     },
     "error": {
@@ -420,7 +410,6 @@
           "power": "Gestión de potencia",
           "presence": "Detección de presencia",
           "advanced": "Parámetros avanzados",
-          "auto_start_stop": "Encendido y apagado automáticos (en desuso)",
           "valve_regulation": "Configuración de la regulación de válvulas",
           "sync_device_internal_temp": "Sincronizar la temperatura del dispositivo",
           "humidity": "Humedad",
@@ -482,11 +471,9 @@
           "use_power_feature": "Usar la gestión de potencia",
           "use_presence_feature": "Usar la detección de presencia",
           "use_central_boiler_feature": "Usar una caldera central. Marca esta opción para añadir el control de la caldera central. Después, debes configurar qué VTherm participarán en ese control para que surta efecto. Si algún VTherm requiere calefacción, se encenderá la caldera; si ninguno la necesita, se apagará. Las órdenes de encendido y apagado se indican en la página de configuración correspondiente.",
-          "use_auto_start_stop_feature": "Usar la función de encendido y apagado automáticos",
           "use_heating_failure_detection_feature": "Usar la detección de fallos de calefacción"
         },
         "data_description": {
-          "use_auto_start_stop_feature": "Obsoleto: sustituido por el plugin {auto_start_stop_plugin_link}. La configuración del núcleo sigue funcionando, pero las nuevas instalaciones deberían usar el plugin.",
           "use_heating_failure_detection_feature": "Obsoleto: sustituido por el plugin {heating_failure_detection_plugin_link}. La configuración del núcleo sigue funcionando, pero las nuevas instalaciones deberían usar el plugin."
         }
       },
@@ -756,13 +743,6 @@
           "temperature_change_tolerance": "Variación mínima de temperatura, en grados, que se considera significativa. Se ignoran los cambios menores para filtrar el ruido del sensor (valor predeterminado: 0,5 °C).",
           "failure_detection_enable_template": "Plantilla Jinja2 opcional que debe devolver `True` para habilitar la detección. Permite desactivarla temporalmente cuando hay una fuente de calor externa activa (p. ej., `is_state('binary_sensor.wood_stove', 'off')` entre dos pares de llaves). Si se deja vacía, la detección siempre está habilitada."
         }
-      },
-      "auto_start_stop": {
-        "title": "Encendido y apagado automáticos - {name}",
-        "description": "Función obsoleta, sustituida por el plugin {auto_start_stop_plugin_link}. La configuración del núcleo sigue funcionando, pero las nuevas instalaciones deberían usar el plugin. El nivel de detección siguiente lo sigue aplicando el núcleo mientras la función permanezca activada.",
-        "data": {
-          "auto_start_stop_level": "Nivel de detección"
-        }
       }
     },
     "error": {
@@ -826,15 +806,6 @@
         "eco": "Eco",
         "comfort": "Confort",
         "boost": "Refuerzo"
-      }
-    },
-    "auto_start_stop": {
-      "options": {
-        "auto_start_stop_none": "Sin encendido ni apagado automáticos",
-        "auto_start_stop_very_slow": "Detección muy lenta",
-        "auto_start_stop_slow": "Detección lenta",
-        "auto_start_stop_medium": "Detección media",
-        "auto_start_stop_fast": "Detección rápida"
       }
     },
     "power_unit": {
@@ -986,16 +957,6 @@
       },
       "boost_ac_away_temp": {
         "name": "Refuerzo (refrigeración, ausente)"
-      }
-    },
-    "select": {
-      "auto_start_stop_stop_mode": {
-        "name": "Modo de parada del encendido/apagado automático",
-        "state": {
-          "off": "Apagado",
-          "fan_only": "Solo ventilador",
-          "dry": "Deshumidificación"
-        }
       }
     }
   },

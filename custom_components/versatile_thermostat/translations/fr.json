@@ -28,7 +28,6 @@
           "power": "Gestion de la puissance",
           "presence": "Détection de présence",
           "advanced": "Paramètres avancés",
-          "auto_start_stop": "Allumage/extinction automatique (obsolète)",
           "valve_regulation": "Configuration de la regulation par vanne",
           "sync_device_internal_temp": "Synchronisation de la température de l'appareil",
           "humidity": "Humidité",
@@ -94,11 +93,9 @@
           "use_power_feature": "Avec gestion de la puissance",
           "use_presence_feature": "Avec détection de présence",
           "use_central_boiler_feature": "Ajouter une chaudière centrale. Cochez pour ajouter un contrôle sur une chaudière centrale. Vous devrez ensuite configurer les VTherms qui commandent la chaudière centrale pour que cette option prenne effet. Si au moins un des VTherm a besoin de chauffer, la chaudière centrale sera activée. Si aucun VTherm n'a besoin de chauffer, elle sera éteinte. Les commandes pour allumer/éteindre la chaudière centrale sont données dans la page de configuration suivante.",
-          "use_auto_start_stop_feature": "Avec démarrage et extinction automatique",
           "use_heating_failure_detection_feature": "Avec détection de panne de chauffage"
         },
         "data_description": {
-          "use_auto_start_stop_feature": "Déprécié : remplacé par le plugin {auto_start_stop_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin.",
           "use_heating_failure_detection_feature": "Déprécié : remplacé par le plugin {heating_failure_detection_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin."
         }
       },
@@ -366,13 +363,6 @@
           "temperature_change_tolerance": "Variation minimale de température en degrés pour être considérée comme significative. Les variations plus petites sont ignorées pour filtrer le bruit des capteurs (défaut: 0.5°C)",
           "failure_detection_enable_template": "Un template Jinja2 optionnel qui doit retourner True pour activer la détection. Utile pour désactiver temporairement la détection lorsqu'une source de chaleur externe est active (ex: `is_state('binary_sensor.poele_a_bois', 'off')` entre double accolades). Si vide, la détection est toujours active."
         }
-      },
-      "auto_start_stop": {
-        "title": "Allumage/extinction automatique",
-        "description": "Fonctionnalité dépréciée, remplacée par le plugin {auto_start_stop_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin. Le niveau de détection ci-dessous reste appliqué par le cœur tant que la fonctionnalité est activée.",
-        "data": {
-          "auto_start_stop_level": "Niveau de détection"
-        }
       }
     },
     "error": {
@@ -421,7 +411,6 @@
           "power": "Gestion de la puissance",
           "presence": "Détection de présence",
           "advanced": "Paramètres avancés",
-          "auto_start_stop": "Allumage/extinction automatique (obsolète)",
           "valve_regulation": "Configuration de la regulation par vanne",
           "sync_device_internal_temp": "Synchronisation de la température de l'appareil",
           "humidity": "Humidité",
@@ -484,11 +473,9 @@
           "use_power_feature": "Avec gestion de la puissance",
           "use_presence_feature": "Avec détection de présence",
           "use_central_boiler_feature": "Ajouter une chaudière centrale. Cochez pour ajouter un contrôle sur une chaudière centrale. Vous devrez ensuite configurer les VTherms qui commandent la chaudière centrale pour que cette option prenne effet. Si au moins un des VTherm a besoin de chauffer, la chaudière centrale sera activée. Si aucun VTherm n'a besoin de chauffer, elle sera éteinte. Les commandes pour allumer/éteindre la chaudière centrale sont données dans la page de configuration suivante.",
-          "use_auto_start_stop_feature": "Avec démarrage et extinction automatique",
           "use_heating_failure_detection_feature": "Avec détection de panne de chauffage"
         },
         "data_description": {
-          "use_auto_start_stop_feature": "Déprécié : remplacé par le plugin {auto_start_stop_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin.",
           "use_heating_failure_detection_feature": "Déprécié : remplacé par le plugin {heating_failure_detection_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin."
         }
       },
@@ -758,13 +745,6 @@
           "temperature_change_tolerance": "Variation minimale de température en degrés pour être considérée comme significative. Les variations plus petites sont ignorées pour filtrer le bruit des capteurs (défaut: 0.5°C)",
           "failure_detection_enable_template": "Un template Jinja2 optionnel qui doit retourner True pour activer la détection. Utile pour désactiver temporairement la détection lorsqu'une source de chaleur externe est active (ex: `is_state('binary_sensor.poele_a_bois', 'off')` entre double accolades). Si vide, la détection est toujours active."
         }
-      },
-      "auto_start_stop": {
-        "title": "Allumage/extinction automatique - {name}",
-        "description": "Fonctionnalité dépréciée, remplacée par le plugin {auto_start_stop_plugin_link}. La configuration du cœur continue de fonctionner, mais les nouvelles installations doivent utiliser le plugin. Le niveau de détection ci-dessous reste appliqué par le cœur tant que la fonctionnalité est activée.",
-        "data": {
-          "auto_start_stop_level": "Niveau de détection"
-        }
       }
     },
     "error": {
@@ -828,15 +808,6 @@
         "eco": "Eco",
         "comfort": "Confort",
         "boost": "Renforcé (boost)"
-      }
-    },
-    "auto_start_stop": {
-      "options": {
-        "auto_start_stop_none": "Désactivé",
-        "auto_start_stop_very_slow": "Très lente",
-        "auto_start_stop_slow": "Lente",
-        "auto_start_stop_medium": "Medium",
-        "auto_start_stop_fast": "Rapide"
       }
     },
     "power_unit": {
@@ -988,16 +959,6 @@
       },
       "boost_ac_away_temp": {
         "name": "Boost clim abs"
-      }
-    },
-    "select": {
-      "auto_start_stop_stop_mode": {
-        "name": "Mode d'arrêt auto start/stop",
-        "state": {
-          "off": "Arrêt",
-          "fan_only": "Ventilation seule",
-          "dry": "Déshumidification"
-        }
       }
     }
   },

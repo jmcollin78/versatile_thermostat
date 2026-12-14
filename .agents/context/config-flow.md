@@ -30,12 +30,12 @@ There is no `strings.json`: `translations/en.json` is the source file and the ot
 - All steps share the state dict `self._infos`; nothing is written to the entry before `finalize`.
 - `__init__` calls `_init_central_config_flags` then `_init_feature_flags` on `_infos`:
   - a `CONF_USE_*_CENTRAL_CONFIG` flag is forced to `False` when no central configuration exists, `True` when the infos are empty (creation) and a central exists;
-  - `CONF_USE_*_FEATURE` flags are derived (window: central flag or sensor or auto thresholds present; presence: central flag or sensor; auto start/stop only for climate; central boiler: both service keys present).
+  - `CONF_USE_*_FEATURE` flags are derived (window: central flag or sensor or auto thresholds present; presence: central flag or sensor; central boiler: both service keys present).
 - `generic_step(step_id, schema, user_input, next_step)` is the engine of every form:
   - no `user_input`: shows the form, pre-filled by `add_suggested_values_to_schema` (suggested values, not defaults);
   - with `user_input`: `validate_input(user_input, step_id)`; known exceptions are mapped to translation error codes (`errors[field]` or `errors["base"]`); on success `merge_user_input`, `_init_central_config_flags` again, then `await next_step()`.
 - `merge_user_input` removes from `_infos` every key of the schema absent from `user_input`. An `Optional` field without `default` that the user clears is therefore deleted; an `Optional` with `default=` is always refilled by voluptuous and cannot be cleared.
-- `async_step_finalize` (base) deletes keys of disabled features (window, motion, power, presence, central boiler), resets their `*_CENTRAL_CONFIG` flag, resets the auto start/stop level, and removes the temporary `COMES_FROM`. A key of a new feature must be cleaned there when the feature is off, otherwise stale values reach the runtime.
+- `async_step_finalize` (base) deletes keys of disabled features (window, motion, power, presence, central boiler), resets their `*_CENTRAL_CONFIG` flag, and removes the temporary `COMES_FROM`. A key of a new feature must be cleaned there when the feature is off, otherwise stale values reach the runtime.
 
 ## Step structure
 
@@ -45,7 +45,7 @@ There is no `strings.json`: `translations/en.json` is the source file and the ot
   - `tpi` when `CONF_PROP_FUNCTION == PROPORTIONAL_FUNCTION_TPI`, or central, or valve regulation selected;
   - `presets` for switch / valve / climate; `central_boiler` for central with the boiler feature;
   - `window`, `motion`, `power`, `presence`, `heating_failure_detection` when their `CONF_USE_*_FEATURE` is true;
-  - `auto_start_stop` for climate without valve regulation; `valve_regulation` when `CONF_AUTO_REGULATION_MODE == CONF_AUTO_REGULATION_VALVE`; `sync_device_internal_temp` when its flag is set;
+  - `valve_regulation` when `CONF_AUTO_REGULATION_MODE == CONF_AUTO_REGULATION_VALVE`; `sync_device_internal_temp` when its flag is set;
   - last entry: `finalize` if `check_config_complete`, otherwise the fake step `configuration_not_complete` (which re-shows the menu).
 - The `type` and `features` forms pick their schema by thermostat type (`build_step_thermostat_switch_schema`, `build_step_thermostat_valve_schema`, `STEP_THERMOSTAT_CLIMATE`; `STEP_FEATURES_DATA_SCHEMA`, `STEP_CLIMATE_FEATURES_DATA_SCHEMA`, `STEP_CLIMATE_VALVE_FEATURES_DATA_SCHEMA`, `STEP_CENTRAL_FEATURES_DATA_SCHEMA`). Enabling a feature in `features` is what makes its menu entry appear.
 - `async_step_type` for a climate not in valve regulation deletes the TPI keys from `_infos` (including `CONF_PROP_FUNCTION`).
@@ -69,15 +69,15 @@ There is no `strings.json`: `translations/en.json` is the source file and the ot
 
 - The global YAML `llm_mode` is read by `custom_components/versatile_thermostat/__init__.py::async_setup` and stored at Home Assistant instance scope. The last entry unload can drop the central API and its domain data, and reloading entries does not read YAML again.
 - `async_setup_entry` registers `update_listener`. After an options flow (or any `async_update_entry`) the listener reloads the entry; for the central entry it reloads all entries (`reload_all_vtherm`). It is skipped when `api.skip_reload_on_config_update` is set.
-- Code that persists data already applied to the running thermostat uses `vtherm_central_api.py::async_update_entry_without_reload`, the only place that sets that flag (Auto TPI coefficients, `set_tpi_parameters`, Auto TPI start leaving the central TPI configuration, auto-start/stop migration). Any other runtime write reloads the entry; do not store frequently changing values there.
+- Code that persists data already applied to the running thermostat uses `vtherm_central_api.py::async_update_entry_without_reload`, the only place that sets that flag (Auto TPI coefficients, `set_tpi_parameters`, Auto TPI start leaving the central TPI configuration). Any other runtime write reloads the entry; do not store frequently changing values there.
 
 ## Versions and migrations
 
-- Current version: `CONFIG_VERSION = 2`, `CONFIG_MINOR_VERSION = 5` (`const.py`). `async_migrate_entry` encodes `major*100 + minor` and applies cumulative blocks `if version <= 2xx:` in order (`<= 200`, `201`, `202`, `203`, `204`), each starting from the same `new = {**data}`, then one `async_update_entry(data=new, version, minor_version)`.
+- Current version: `CONFIG_VERSION = 2`, `CONFIG_MINOR_VERSION = 6` (`const.py`). `async_migrate_entry` encodes `major*100 + minor` and applies cumulative blocks `if version <= 2xx:` in order (`<= 200`, `201`, `202`, `203`, `204`, `205`), each starting from the same `new = {**data}`, then one `async_update_entry(data=new, version, minor_version)`.
 - Entries created without a version arrive as 1.1 = 101 and run every block.
 - Migration only runs when the stored version differs from the current one; there is no guard for a stored version greater than the current one (a downgrade would be silently re-stamped).
 - A block must be idempotent-safe: use `new.pop(key, None)`, "set only when absent" for new defaults, and read the old value from `config_entry.data`.
-- Removed keys go through a block, with their names kept as literals or in a constant list (`OBSOLETE_AUTO_TPI_KEYS`), since the `CONF_*` constant is gone.
+- Removed keys go through a block, with their names kept as literals or in a constant list (`OBSOLETE_AUTO_TPI_KEYS`, `OBSOLETE_AUTO_START_STOP_KEYS`), since the `CONF_*` constant is gone. The `<= 205` block also removes orphan core auto-start/stop entities from the Home Assistant entity registry.
 - Migration tests: `tests/test_migration.py` and `tests/test_config_flow.py` (see `.agents/workflows/testing.md`).
 
 ## Adding an option end to end
@@ -94,7 +94,7 @@ There is no `strings.json`: `translations/en.json` is the source file and the ot
 ## Durable traps
 
 - Placeholders in the descriptions come from `self._placeholders`, built in `VersatileThermostatBaseConfigFlow.__init__` and again in `VersatileThermostatOptionsFlowHandler.async_step_init`. A key missing from **one** of the two dicts leaves `{placeholder}` printed literally in that flow.
-- Plugin links are constants in `config_flow.py` (`PLUGINS_LINK`, `AUTO_START_STOP_PLUGIN_LINK`, `HEATING_FAILURE_DETECTION_PLUGIN_LINK`) exposed as placeholders (`plugins_link`, `auto_start_stop_plugin_link`, `heating_failure_detection_plugin_link`). The 13 translation files hold only the placeholder, never the URL: change the URL once, in the code.
+- Plugin links are constants in `config_flow.py` (`PLUGINS_LINK`, `HEATING_FAILURE_DETECTION_PLUGIN_LINK`) exposed as placeholders (`plugins_link`, `heating_failure_detection_plugin_link`). The 13 translation files hold only the placeholder, never the URL: change the URL once, in the code.
 - `humidity_detected` is filled late: `async_step_humidity` sets it to the first detected humidity sensor (`"none"` when there is none) just before rendering the `humidity` step, so it cannot live in the two `__init__` dicts.
 - `translations/*.json` indentation is not uniform (2 spaces for `de`, `el`, `es`, `fr`, `pl`, `ru`, `sk`; 4 for the others) and most files have no trailing newline. Rewriting a file through `json.dump` with a guessed indent reformats the whole file: detect the indentation and keep the trailing newline.
 - Updating only `config.step` in a translation file leaves the options flow without labels; both trees are required.

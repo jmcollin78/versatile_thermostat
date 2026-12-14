@@ -28,7 +28,6 @@
                     "power": "Správa výkonu",
                     "presence": "Detekce přítomnosti",
                     "advanced": "Pokročilé parametry",
-                    "auto_start_stop": "Automatické spuštění a zastavení (zastaralé)",
                     "valve_regulation": "Konfigurace regulace ventilu",
                     "sync_device_internal_temp": "Synchronizace teploty zařízení",
                     "humidity": "Vlhkost",
@@ -93,11 +92,9 @@
                     "use_power_feature": "Použít správu výkonu",
                     "use_presence_feature": "Použít detekci přítomnosti",
                     "use_central_boiler_feature": "Použít centrální kotel. Zaškrtněte pro přidání ovládání centrálního kotle. Po zaškrtnutí budete muset nakonfigurovat VTherm, který bude mít kontrolu nad centrálním kotlem. Pokud jeden VTherm vyžaduje vytápění, kotel se zapne. Pokud žádný VTherm nevyžaduje vytápění, kotel se vypne. Příkazy pro zapnutí/vypnutí centrálního kotle jsou uvedeny na související konfigurační stránce",
-                    "use_auto_start_stop_feature": "Použít funkci automatického spuštění a zastavení",
                     "use_heating_failure_detection_feature": "Použít detekci poruchy vytápění"
                 },
                 "data_description": {
-                    "use_auto_start_stop_feature": "Zastaralé: nahrazeno pluginem {auto_start_stop_plugin_link}. Konfigurace v jádru funguje dál, ale nové instalace by měly používat plugin.",
                     "use_heating_failure_detection_feature": "Zastaralé: nahrazeno pluginem {heating_failure_detection_plugin_link}. Konfigurace v jádru funguje dál, ale nové instalace by měly používat plugin."
                 }
             },
@@ -365,13 +362,6 @@
                     "heater_heating_time": "Čas k dosažení plného výkonu (minuty)\n\n| Typ | Doba ohřevu |\n| :--- | :--- |\n| Elektrický radiátor | 5 min |\n| Vodní radiátor | 15 minut |\n| Podlahové vytápění | 30 min |",
                     "auto_tpi_continuous_kext": "Zaškrtnutím povolíte průběžné učení externího koeficientu (Kext) mimo relace AutoTPI."
                 }
-            },
-            "auto_start_stop": {
-                "title": "Automatické spuštění a zastavení",
-                "description": "Zastaralá funkce, nahrazena pluginem {auto_start_stop_plugin_link}. Konfigurace v jádru funguje dál, ale nové instalace by měly používat plugin. Níže uvedená úroveň detekce se jádrem stále uplatňuje, dokud je funkce zapnutá.",
-                "data": {
-                    "auto_start_stop_level": "Úroveň detekce"
-                }
             }
         },
         "error": {
@@ -420,7 +410,6 @@
                     "power": "Správa výkonu",
                     "presence": "Detekce přítomnosti",
                     "advanced": "Pokročilé parametry",
-                    "auto_start_stop": "Automatické spuštění a zastavení (zastaralé)",
                     "valve_regulation": "Konfigurace regulace ventilu",
                     "sync_device_internal_temp": "Synchronizace teploty zařízení",
                     "humidity": "Vlhkost",
@@ -482,11 +471,9 @@
                     "use_power_feature": "Použít správu výkonu",
                     "use_presence_feature": "Použít detekci přítomnosti",
                     "use_central_boiler_feature": "Použít centrální kotel. Zaškrtněte pro přidání ovládání centrálního kotle. Po zaškrtnutí budete muset nakonfigurovat VTherm, který bude mít kontrolu nad centrálním kotlem. Pokud jeden VTherm vyžaduje vytápění, kotel se zapne. Pokud žádný VTherm nevyžaduje vytápění, kotel se vypne. Příkazy pro zapnutí/vypnutí centrálního kotle jsou uvedeny na související konfigurační stránce",
-                    "use_auto_start_stop_feature": "Použít funkci automatického spuštění a zastavení",
                     "use_heating_failure_detection_feature": "Použít detekci poruchy vytápění"
                 },
                 "data_description": {
-                    "use_auto_start_stop_feature": "Zastaralé: nahrazeno pluginem {auto_start_stop_plugin_link}. Konfigurace v jádru funguje dál, ale nové instalace by měly používat plugin.",
                     "use_heating_failure_detection_feature": "Zastaralé: nahrazeno pluginem {heating_failure_detection_plugin_link}. Konfigurace v jádru funguje dál, ale nové instalace by měly používat plugin."
                 }
             },
@@ -756,13 +743,6 @@
                     "heater_heating_time": "Čas k dosažení plného výkonu (minuty)\n\n| Typ | Doba ohřevu |\n| :--- | :--- |\n| Elektrický radiátor | 5 min |\n| Vodní radiátor | 15 minut |\n| Podlahové vytápění | 30 min |",
                     "auto_tpi_continuous_kext": "Zaškrtnutím povolíte průběžné učení externího koeficientu (Kext) mimo relace AutoTPI."
                 }
-            },
-            "auto_start_stop": {
-                "title": "Automatické spuštění a zastavení - {name}",
-                "description": "Zastaralá funkce, nahrazena pluginem {auto_start_stop_plugin_link}. Konfigurace v jádru funguje dál, ale nové instalace by měly používat plugin. Níže uvedená úroveň detekce se jádrem stále uplatňuje, dokud je funkce zapnutá.",
-                "data": {
-                    "auto_start_stop_level": "Úroveň detekce"
-                }
             }
         },
         "error": {
@@ -826,15 +806,6 @@
                 "eco": "Eco",
                 "comfort": "Komfort",
                 "boost": "Boost"
-            }
-        },
-        "auto_start_stop": {
-            "options": {
-                "auto_start_stop_none": "Žádné automatické spuštění/zastavení",
-                "auto_start_stop_very_slow": "Velmi pomalá detekce",
-                "auto_start_stop_slow": "Pomalá detekce",
-                "auto_start_stop_medium": "Střední detekce",
-                "auto_start_stop_fast": "Rychlá detekce"
             }
         },
         "power_unit": {

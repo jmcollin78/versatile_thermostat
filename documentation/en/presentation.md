@@ -25,7 +25,7 @@ For heat pumps and air conditioners:
 1. Create a _VTherm_ of type [`over_climate`](over-climate.md) on top of the existing `climate` entity of your heat pump or air conditioner. The device keeps its own regulation and _VTherm_ adds its features on top of it.
 2. The [heat pump quick start](https://www.versatile-thermostat.org/en/quick-start/heat-pump/) of the website details the configuration step by step.
 3. If the device does not reach the target temperature, enable [self-regulation](self-regulation.md): _VTherm_ then adjusts the setpoint sent to the device.
-4. Add the useful features: [automatic start/stop](feature-auto-start-stop.md) to stop the device when it is not needed, [window detection](feature-window.md), [presence management](feature-presence.md), and the [auto-fan](over-climate.md#auto-fan-auto-ventilation) to speed up the fan when the temperature gap is large.
+4. Add the useful features: the [`vtherm_auto_start_stop`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop) plugin to stop the device when it is not needed, [window detection](feature-window.md), [presence management](feature-presence.md), and the [auto-fan](over-climate.md#auto-fan-auto-ventilation) to speed up the fan when the temperature gap is large.
 
 ## Supported Equipment
 
@@ -78,7 +78,6 @@ This catalog is not exhaustive: a device that is not listed is not necessarily i
   - [Door/Window Open Detection](feature-window.md): react when a door or a window is opened.
   - [External Humidity Sensor](feature-humidity.md): display the humidity measured by an external sensor.
 - **Controlling the installation**
-  - [Auto-start / Auto-stop](feature-auto-start-stop.md): stop an `over_climate` when it is not needed.
   - [Power Management (Load Shedding)](feature-power.md): do not exceed the available power.
   - [Centralized Control](feature-central-mode.md): control all the _VTherm_ at once.
   - [Central Boiler](feature-central-boiler.md): turn the boiler on when a _VTherm_ needs heating.
@@ -102,7 +101,7 @@ This catalog is not exhaustive: a device that is not listed is not necessarily i
 - [Troubleshooting](troubleshooting.md): common problems and their solutions.
 - [Download Past Logs](feature-logs-collector.md): collect targeted logs, then open them in the [log analyzer](https://www.versatile-thermostat.org/en/debugger/) of the website.
 - [Reference Documentation](reference.md): parameters, sensors, actions, events and attributes.
-- [Release Notes](releases.md)
+- [Changelog](../../CHANGELOG.md)
 
 ### Going Further
 

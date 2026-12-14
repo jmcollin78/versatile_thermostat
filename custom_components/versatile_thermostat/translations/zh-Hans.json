@@ -28,7 +28,6 @@
                     "power": "功率管理",
                     "presence": "在家状态检测",
                     "advanced": "高级参数",
-                    "auto_start_stop": "自动启动和停止 (已弃用)",
                     "valve_regulation": "阀门调节配置",
                     "sync_device_internal_temp": "同步设备温度",
                     "lock": "锁定",
@@ -93,11 +92,9 @@
                     "use_power_feature": "使用功率管理",
                     "use_presence_feature": "使用在家状态检测",
                     "use_central_boiler_feature": "使用中央锅炉。勾选后为中央锅炉添加控制。此复选框生效后，还需要配置将控制中央锅炉的 VTherm。如果某个 VTherm 需要加热，锅炉将开启；如果没有 VTherm 需要加热，锅炉将关闭。开启/关闭中央锅炉的命令在相关配置页面中设置。",
-                    "use_auto_start_stop_feature": "使用自动启停功能",
                     "use_heating_failure_detection_feature": "使用加热故障检测"
                 },
                 "data_description": {
-                    "use_auto_start_stop_feature": "已弃用：已由插件 {auto_start_stop_plugin_link} 取代。核心配置仍可正常使用，但新安装应使用该插件。",
                     "use_heating_failure_detection_feature": "已弃用：已由插件 {heating_failure_detection_plugin_link} 取代。核心配置仍可正常使用，但新安装应使用该插件。"
                 }
             },
@@ -354,13 +351,6 @@
                     "failure_detection_enable_template": "可选的 Jinja2 模板，必须返回 True 才能启用检测。当外部热源处于活动状态时（例如，双花括号中的 `is_state('binary_sensor.wood_stove', 'off')`），可用于暂时禁用检测。如果为空，则始终启用检测。"
                 }
             },
-            "auto_start_stop": {
-                "title": "自动启动和停止",
-                "description": "已弃用的功能，已由插件 {auto_start_stop_plugin_link} 取代。核心配置仍可正常使用，但新安装应使用该插件。只要该功能保持启用，下方的检测级别仍由核心应用。",
-                "data": {
-                    "auto_start_stop_level": "检测级别"
-                }
-            },
             "humidity": {
                 "title": "湿度",
                 "description": "使用外部湿度传感器。检测到的传感器：{humidity_detected}",
@@ -420,7 +410,6 @@
                     "power": "功率管理",
                     "presence": "在家状态检测",
                     "advanced": "高级参数",
-                    "auto_start_stop": "自动启动和停止 (已弃用)",
                     "valve_regulation": "阀门调节配置",
                     "sync_device_internal_temp": "同步设备温度",
                     "lock": "锁定",
@@ -484,11 +473,9 @@
                     "use_power_feature": "使用功率管理",
                     "use_presence_feature": "使用在家状态检测",
                     "use_central_boiler_feature": "使用中央锅炉。勾选后为中央锅炉添加控制。此复选框生效后，还需要配置将控制中央锅炉的 VTherm。如果某个 VTherm 需要加热，锅炉将开启；如果没有 VTherm 需要加热，锅炉将关闭。开启/关闭中央锅炉的命令在相关配置页面中设置。",
-                    "use_auto_start_stop_feature": "使用自动启停功能",
                     "use_heating_failure_detection_feature": "使用加热故障检测"
                 },
                 "data_description": {
-                    "use_auto_start_stop_feature": "已弃用：已由插件 {auto_start_stop_plugin_link} 取代。核心配置仍可正常使用，但新安装应使用该插件。",
                     "use_heating_failure_detection_feature": "已弃用：已由插件 {heating_failure_detection_plugin_link} 取代。核心配置仍可正常使用，但新安装应使用该插件。"
                 }
             },
@@ -747,13 +734,6 @@
                     "failure_detection_enable_template": "可选的 Jinja2 模板，必须返回 True 才能启用检测。当外部热源处于活动状态时（例如，双花括号中的 `is_state('binary_sensor.wood_stove', 'off')`），可用于暂时禁用检测。如果为空，则始终启用检测。"
                 }
             },
-            "auto_start_stop": {
-                "title": "自动启动和停止 - {name}",
-                "description": "已弃用的功能，已由插件 {auto_start_stop_plugin_link} 取代。核心配置仍可正常使用，但新安装应使用该插件。只要该功能保持启用，下方的检测级别仍由核心应用。",
-                "data": {
-                    "auto_start_stop_level": "检测级别"
-                }
-            },
             "humidity": {
                 "title": "湿度 - {name}",
                 "description": "使用外部湿度传感器。检测到的传感器：{humidity_detected}",
@@ -828,15 +808,6 @@
                 "eco": "生态",
                 "comfort": "舒适",
                 "boost": "增强"
-            }
-        },
-        "auto_start_stop": {
-            "options": {
-                "auto_start_stop_none": "无自动启停",
-                "auto_start_stop_very_slow": "检测速度非常慢",
-                "auto_start_stop_slow": "慢速检测",
-                "auto_start_stop_medium": "中等速度检测",
-                "auto_start_stop_fast": "快速检测"
             }
         },
         "power_unit": {
@@ -988,16 +959,6 @@
             },
             "total_power_active_boiler": {
                 "name": "锅炉的运行设备总功率"
-            }
-        },
-        "select": {
-            "auto_start_stop_stop_mode": {
-                "name": "自动启停时的停止模式",
-                "state": {
-                    "off": "关闭",
-                    "fan_only": "仅送风",
-                    "dry": "除湿"
-                }
             }
         }
     },

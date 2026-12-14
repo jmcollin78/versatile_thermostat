@@ -7,7 +7,7 @@ Only the owner publishes releases. Agents prepare and check; they never tag, pus
 - `hacs.json` (repository root): no integration version; holds the minimum Home Assistant version (`homeassistant`) and the packaging (`zip_release: true`, `filename: versatile_thermostat.zip`).
 - No other version string exists in the code, `pyproject.toml` or `setup.cfg` (verified by grep). The release workflow overwrites `manifest.json` `version` with the release tag name inside the CI checkout, so the tag is the shipped version; keep the committed manifest value in step with it anyway.
 - Tags use `X.Y.Z` with no `v` prefix; pre-releases look like `X.Y.Z.betaN` (seen in the tag list).
-- Release notes: `documentation/<lang>/releases.md` (five languages, newest on top, heading `## Release X.Y` for a minor and `## Release X.Y.Z` for a patch release). There is no `CHANGELOG` file (verified).
+- Release notes: the single `CHANGELOG.md` at the repository root (English, Keep a Changelog format, newest first, heading `## [X.Y.Z] - YYYY-MM-DD`). There is no per-language release-notes file: the READMEs keep only the latest release and link to the changelog.
 
 ## `vtherm_api` pin
 - Runtime: `manifest.json` `requirements` lists `numpy`, `scipy` and `vtherm_api>=<min>`; development: `requirements_dev.txt` has `vtherm_api >= <min>`. Keep both minimums identical.
@@ -31,7 +31,7 @@ Only the owner publishes releases. Agents prepare and check; they never tag, pus
 2. `manifest.json` `version` set; `vtherm_api` minimum correct in `manifest.json` and `requirements_dev.txt`; `hacs.json` HA minimum correct.
 3. `translations/en.json` complete; key-diff script of `docs-i18n.md` shows no missing key for `en` and `fr`; every translation file is valid JSON.
 4. `services.yaml` entries match `translations` `services` entries.
-5. Documentation updated in `en`, `fr`, `de`, `cs`, `pl` (including `releases.md` with the new section in all five), README and CONTRIBUTING variants consistent, README language switch line intact.
+5. Documentation updated in `en`, `fr`, `de`, `cs`, `pl`; `CHANGELOG.md` gets the new version section (in English only); the READMEs keep only the latest release chapter; README and CONTRIBUTING variants consistent, README language switch line intact.
 6. Documentation describes the current state; no private context or plan references in code, docs or `.agents/`.
 7. `python3 .agents/scripts/check_memory.py` passes and `.agents/context/status.md` reflects the release state.
 8. Plugin-facing contracts used by released plugins were not broken (see `.agents/context/plugin-api.md`).

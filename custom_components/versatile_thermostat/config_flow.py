@@ -34,11 +34,6 @@ PLUGINS_LINK = "[plugins](https://www.versatile-thermostat.org/en/plugins/)"
 
 # Deep links to the plugins that replace deprecated core features. The links live
 # here so that the 13 translation files share a single, fixable source.
-AUTO_START_STOP_PLUGIN_LINK_PLACEHOLDER = "auto_start_stop_plugin_link"
-AUTO_START_STOP_PLUGIN_LINK = (
-    "[vtherm_auto_start_stop]"
-    "(https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop)"
-)
 HEATING_FAILURE_DETECTION_PLUGIN_LINK_PLACEHOLDER = "heating_failure_detection_plugin_link"
 HEATING_FAILURE_DETECTION_PLUGIN_LINK = (
     "[vtherm_heating_failure_detection]"
@@ -81,7 +76,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         self._placeholders = {
             CONF_NAME: "",
             PLUGINS_LINK_PLACEHOLDER: PLUGINS_LINK,
-            AUTO_START_STOP_PLUGIN_LINK_PLACEHOLDER: AUTO_START_STOP_PLUGIN_LINK,
             HEATING_FAILURE_DETECTION_PLUGIN_LINK_PLACEHOLDER: HEATING_FAILURE_DETECTION_PLUGIN_LINK,
         }
 
@@ -123,11 +117,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         self._infos[CONF_USE_CENTRAL_BOILER_FEATURE] = (
             self._infos.get(CONF_CENTRAL_BOILER_ACTIVATION_SRV) is not None
             and self._infos.get(CONF_CENTRAL_BOILER_DEACTIVATION_SRV) is not None
-        )
-
-        self._infos[CONF_USE_AUTO_START_STOP_FEATURE] = (
-            self._infos.get(CONF_USE_AUTO_START_STOP_FEATURE, False) is True
-            and self._infos.get(CONF_THERMOSTAT_TYPE) == CONF_THERMOSTAT_CLIMATE
         )
 
         self._infos[CONF_USE_HEATING_FAILURE_DETECTION_FEATURE] = self._infos.get(
@@ -667,16 +656,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         if self._infos.get(CONF_USE_PRESENCE_FEATURE, False) is True:
             menu_options.append("presence")
 
-        if (
-            self._infos.get(CONF_USE_AUTO_START_STOP_FEATURE, False) is True
-            and self._infos[CONF_THERMOSTAT_TYPE]
-            in [
-                CONF_THERMOSTAT_CLIMATE,
-            ]
-            and not self.is_valve_regulation_selected(self._infos)
-        ):
-            menu_options.append("auto_start_stop")
-
         if self.is_valve_regulation_selected(self._infos):
             menu_options.append("valve_regulation")
 
@@ -829,16 +808,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
             user_input,
             self.async_step_menu,
         )
-
-    async def async_step_auto_start_stop(self, user_input: dict | None = None) -> FlowResult:
-        """ Handle the Auto start stop step"""
-        _LOGGER.debug("Into ConfigFlow.async_step_auto_start_stop user_input=%s", user_input)
-
-        schema = STEP_AUTO_START_STOP
-        self._infos[COMES_FROM] = None
-        next_step = self.async_step_menu
-
-        return await self.generic_step("auto_start_stop", schema, user_input, next_step)
 
     async def async_step_valve_regulation(
         self, user_input: dict | None = None
@@ -1264,8 +1233,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
                 del self._infos[CONF_CENTRAL_BOILER_ACTIVATION_SRV]
             if CONF_CENTRAL_BOILER_DEACTIVATION_SRV in self._infos:
                 del self._infos[CONF_CENTRAL_BOILER_DEACTIVATION_SRV]
-        if not self._infos[CONF_USE_AUTO_START_STOP_FEATURE]:
-            self._infos[CONF_AUTO_START_STOP_LEVEL] = AUTO_START_STOP_LEVEL_NONE
 
         # Removes temporary value
         if COMES_FROM in self._infos:
@@ -1327,7 +1294,6 @@ class VersatileThermostatOptionsFlowHandler(
         self._placeholders = {
             CONF_NAME: self._infos[CONF_NAME],
             PLUGINS_LINK_PLACEHOLDER: PLUGINS_LINK,
-            AUTO_START_STOP_PLUGIN_LINK_PLACEHOLDER: AUTO_START_STOP_PLUGIN_LINK,
             HEATING_FAILURE_DETECTION_PLUGIN_LINK_PLACEHOLDER: HEATING_FAILURE_DETECTION_PLUGIN_LINK,
         }
 

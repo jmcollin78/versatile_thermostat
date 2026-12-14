@@ -92,7 +92,7 @@ Některé vestavěné funkce TRV jsou v konfliktu s _VTherm_. Jsou to nastavení
 - Volitelně zapněte dětský zámek, abyste zabránili ručním změnám na zařízení.
 
 > ![Tip](images/tips.png) _*Poznámky*_
-> - Funkce [auto-start/stop](feature-auto-start-stop.md) je určena pro zařízení, která spotřebovávají energii i v klidu, jako jsou tepelná čerpadla. U TRV na baterie je obvykle málo užitečná.
+> - Plugin [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop) je určen pro zařízení, která spotřebovávají energii i v klidu, jako jsou tepelná čerpadla. U TRV na baterie je obvykle málo užitečná.
 
 Po dokončení těchto pěti kroků a kontrole nastavení TRV budete mít plně funkční _VTherm_, který ovládá vaše jednoduché TRV.
 

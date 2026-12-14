@@ -44,7 +44,8 @@ from homeassistant.components.number import NumberEntity, DOMAIN as NUMBER_DOMAI
 from homeassistant.components.sensor import SensorEntity, DOMAIN as SENSOR_DOMAIN
 from homeassistant.components.binary_sensor import BinarySensorEntity, DOMAIN as BINARY_SENSOR_DOMAIN
 
-from homeassistant.helpers.entity_component import EntityComponent
+from homeassistant.helpers.entity_component import DATA_INSTANCES, EntityComponent
+from homeassistant.setup import async_setup_component
 
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -940,7 +941,9 @@ async def register_mock_entity(hass, entity: Entity, domain: str):
 
     # Test entities are updated explicitly and must not create polling timers.
     entity._attr_should_poll = False  # pylint: disable=protected-access
-    component = EntityComponent(_LOGGER, domain, hass)
+    if domain == SWITCH_DOMAIN and domain not in hass.config.components:
+        await async_setup_component(hass, domain, {})
+    component = hass.data.get(DATA_INSTANCES, {}).get(domain) or EntityComponent(_LOGGER, domain, hass)
 
     await component.async_add_entities([entity])
     await hass.async_block_till_done()

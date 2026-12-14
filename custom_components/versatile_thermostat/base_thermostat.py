@@ -75,7 +75,6 @@ from .feature_power_manager import FeaturePowerManager
 from .feature_motion_manager import FeatureMotionManager
 from .feature_window_manager import FeatureWindowManager
 from .feature_safety_manager import FeatureSafetyManager
-from .feature_auto_start_stop_manager import FeatureAutoStartStopManager
 from .feature_lock_manager import FeatureLockManager
 from .feature_timed_preset_manager import FeatureTimedPresetManager
 from .feature_heating_failure_detection_manager import FeatureHeatingFailureDetectionManager
@@ -226,8 +225,6 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         self._motion_manager: FeatureMotionManager = FeatureMotionManager(self, hass)
         self._window_manager: FeatureWindowManager = FeatureWindowManager(self, hass)
         self._safety_manager: FeatureSafetyManager = FeatureSafetyManager(self, hass)
-        # Auto start/stop is only for over_climate
-        self._auto_start_stop_manager: FeatureAutoStartStopManager | None = None
         self._lock_manager: FeatureLockManager = FeatureLockManager(self, hass)
         self._timed_preset_manager: FeatureTimedPresetManager = FeatureTimedPresetManager(self, hass)
         self._heating_failure_detection_manager: FeatureHeatingFailureDetectionManager = FeatureHeatingFailureDetectionManager(self, hass)
@@ -284,11 +281,6 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         managers = self._external_managers.load_feature_managers(self._entry_infos)
         for manager in managers:
             self.register_manager(manager)
-        # An external auto-start/stop manager owns the feature: the core one becomes a no-op
-        if self._external_managers.has_manager(CONF_AUTO_START_STOP_STABLE_NAME) and self._auto_start_stop_manager is not None:
-            if not getattr(self._auto_start_stop_manager, "_is_inert", False):
-                _LOGGER.debug("%s - Core auto-start/stop manager set inert because an external manager '%s' was attached", self, CONF_AUTO_START_STOP_STABLE_NAME)
-            self._auto_start_stop_manager.set_inert(True)
         return managers
 
     async def async_start_new_external_managers(self) -> None:
@@ -1288,24 +1280,14 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         return self._safety_manager
 
     @property
-    def auto_start_stop_manager(self) -> FeatureAutoStartStopManager | None:
-        """The auto-start/stop decision owner.
+    def auto_start_stop_manager(self) -> Any | None:
+        """The external auto-start/stop decision owner, if a plugin is registered.
 
         Resolves to an external feature manager registered under the stable name
-        ``auto_start_stop`` (a plugin owning the feature) and falls back to the
-        core implementation. The state arbitration reads its detection flag and
-        stop mode through this property, so the effective decision always comes
-        from the actual owner.
+        ``auto_start_stop``. The state arbitration reads its detection flag and
+        stop mode through this property.
         """
-        external = self.get_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
-        if external is not None:
-            return external
-        return self._auto_start_stop_manager
-
-    @property
-    def is_auto_start_stop_delegated(self) -> bool:
-        """True when an external manager owns the auto-start/stop decision."""
-        return self.auto_start_stop_manager is not None and self.auto_start_stop_manager is not self._auto_start_stop_manager
+        return self.get_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
 
     @property
     def lock_manager(self) -> FeatureLockManager | None:
@@ -1949,16 +1931,14 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
                     if self.preset_mode not in HIDDEN_PRESETS:
                         self._attr_preset_mode = self.preset_mode
                     # Reset auto_start_stop switch delay to allow immediate restart when preset changes
-                    if self.auto_start_stop_manager:
-                        self.auto_start_stop_manager.reset_switch_delay()
+                    self._reset_auto_start_stop_switch_delay()
 
                 # Apply temperature
                 if self._state_manager.current_state.is_target_temperature_changed:
                     _LOGGER.info("%s - Applying new target temperature: %s", self, self.target_temperature)
                     self._attr_native_target_temperature = self._state_manager.current_state.target_temperature
                     # Reset auto_start_stop switch delay to allow immediate restart when target temp changes
-                    if self.auto_start_stop_manager:
-                        self.auto_start_stop_manager.reset_switch_delay()
+                    self._reset_auto_start_stop_switch_delay()
 
                 # Apply hvac_mode
                 if self._state_manager.current_state.is_hvac_mode_changed:
@@ -2389,6 +2369,19 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
     ## Device changes events
     ##
 
+    def _reset_auto_start_stop_switch_delay(self) -> None:
+        """Reset the external auto-start/stop manager switch delay when available."""
+        reset_delay = getattr(self.auto_start_stop_manager, "reset_switch_delay", None)
+        if callable(reset_delay):
+            reset_delay()
+
+    async def _async_refresh_auto_start_stop(self) -> bool:
+        """Refresh the external auto-start/stop manager when it provides that hook."""
+        refresh_and_update = getattr(self.auto_start_stop_manager, "refresh_and_update_if_changed", None)
+        if callable(refresh_and_update):
+            return bool(await refresh_and_update())
+        return False
+
     @callback
     async def _async_temperature_changed(self, event: Event) -> callable:
         """Handle temperature of the temperature sensor changes.
@@ -2403,8 +2396,8 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         self.recalculate()
 
         # Potentially it generates a safety event
-        if await self._safety_manager.refresh_and_update_if_changed() or (self.auto_start_stop_manager and await self.auto_start_stop_manager.refresh_and_update_if_changed()):
-            _LOGGER.info("%s - Change in safety alert or auto_start_stopis detected. Force update states", self)
+        if await self._safety_manager.refresh_and_update_if_changed() or await self._async_refresh_auto_start_stop():
+            _LOGGER.info("%s - Change in safety alert or auto_start_stop is detected. Force update states", self)
             return dearm_window_auto
 
         await self.async_control_heating(force=False)
@@ -2465,8 +2458,8 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         self.recalculate()
 
         # Potentially it generates a safety event
-        if await self._safety_manager.refresh_and_update_if_changed() or (self.auto_start_stop_manager and await self.auto_start_stop_manager.refresh_and_update_if_changed()):
-            _LOGGER.info("%s - Change in safety alert or auto_start_stopis detected. Force update states", self)
+        if await self._safety_manager.refresh_and_update_if_changed() or await self._async_refresh_auto_start_stop():
+            _LOGGER.info("%s - Change in safety alert or auto_start_stop is detected. Force update states", self)
             return
 
         await self.async_control_heating(force=False)
