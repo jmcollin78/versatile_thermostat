@@ -6,8 +6,8 @@ Only the owner publishes releases. Agents prepare and check; they never tag, pus
 - `custom_components/versatile_thermostat/manifest.json`: `version` (a plain `X.Y.Z`) and `requirements`. Also `after_dependencies`, `quality_scale`, `integration_type`.
 - `hacs.json` (repository root): no integration version; holds the minimum Home Assistant version (`homeassistant`) and the packaging (`zip_release: true`, `filename: versatile_thermostat.zip`).
 - No other version string exists in the code, `pyproject.toml` or `setup.cfg` (verified by grep). The release workflow overwrites `manifest.json` `version` with the release tag name inside the CI checkout, so the tag is the shipped version; keep the committed manifest value in step with it anyway.
-- Tags use `X.Y.Z`; pre-releases look like `X.Y.Z.betaN` (seen in the tag list).
-- Release notes: `documentation/<lang>/releases.md` (five languages, newest on top, heading `## Release X.Y`). There is no `CHANGELOG` file (verified).
+- Tags use `X.Y.Z` with no `v` prefix; pre-releases look like `X.Y.Z.betaN` (seen in the tag list).
+- Release notes: `documentation/<lang>/releases.md` (five languages, newest on top, heading `## Release X.Y` for a minor and `## Release X.Y.Z` for a patch release). There is no `CHANGELOG` file (verified).
 
 ## `vtherm_api` pin
 - Runtime: `manifest.json` `requirements` lists `numpy`, `scipy` and `vtherm_api>=<min>`; development: `requirements_dev.txt` has `vtherm_api >= <min>`. Keep both minimums identical.
@@ -22,6 +22,9 @@ Only the owner publishes releases. Agents prepare and check; they never tag, pus
 - `cron.yaml` (daily): HACS and hassfest validation.
 - `release.yaml` (on a published GitHub release): sets `manifest.json` `version` to the tag, zips the integration folder as `versatile_thermostat.zip`, attaches it to the release. It runs no test.
 - hassfest validates the manifest, translations and `services.yaml`; HACS validates `hacs.json`, manifest keys and repository metadata (exact rules unverified).
+
+## Merge gate
+- `main` requires one approving review (`required_approving_review_count: 1`, `enforce_admins: false`), so the owner merges release PRs with `gh pr merge --squash --admin` once every CI check is green. `Run tests` is `skipping` by design (`if: false`); `testu` is the real test gate.
 
 ## Before a release (checklist)
 1. Full test suite green locally (`pytest -q tests`, slow: run in the background) and on the `main` CI.
