@@ -7,7 +7,7 @@ from datetime import timedelta, datetime
 import logging
 import asyncio
 
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
 
 from custom_components.versatile_thermostat.thermostat_climate import (
     ThermostatOverClimate,
@@ -173,6 +173,42 @@ async def test_migration_failure_on_one_thermostat_does_not_block_others(hass: H
     assert migrated == 1
     assert second_entry.data[CONF_AUTO_START_STOP_MIGRATED_BY] == AUTO_START_STOP_MIGRATED_BY_VTHERM_AUTO_START_STOP
     assert any("Error while migrating auto-start/stop" in r.message for r in caplog.records)
+
+
+async def test_migration_skips_foreign_device_info_shapes(hass: HomeAssistant, caplog):
+    """A climate whose device info is a mapping, a child device or None is not migrated."""
+    entry = _auto_start_stop_entry()
+
+    class _FakeEntity:
+        """Minimal climate stand-in exposing what the migration reads."""
+
+        def __init__(self, device_info):
+            self.entity_id = f"climate.fake_{id(device_info)}"
+            self.device_info = device_info
+            self.config_entry = entry
+
+        def get_feature_manager(self, name):
+            return MagicMock()
+
+    component = MagicMock()
+    component.entities = [
+        _FakeEntity({"identifiers": {("another_integration", "device")}}),
+        _FakeEntity(ChildDeviceInfo(identifiers={("another_integration", "device")}, parent_device_id="parent")),
+        _FakeEntity(None),
+        _FakeEntity(DeviceInfo(model=DOMAIN)),
+    ]
+    hass.data["climate"] = component
+
+    with patch(
+        "custom_components.versatile_thermostat._migrate_auto_start_stop_entry",
+        return_value=True,
+    ) as migrate, caplog.at_level(logging.ERROR):
+        migrated = await async_migrate_auto_start_stop(hass)
+
+    assert migrated == 1
+    assert migrate.await_count == 1
+    assert migrate.await_args.args[1] is entry
+    assert caplog.records == []
 
 
 async def test_migrated_flag_survives_reload_and_has_no_uninstall_handler(hass: HomeAssistant):

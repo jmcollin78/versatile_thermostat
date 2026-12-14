@@ -24,6 +24,7 @@ from .const import (
     CONF_MAX_ON_PERCENT,
 )
 
+from .commons import read_device_model
 from .feature_central_power_manager import FeatureCentralPowerManager
 from .feature_central_boiler_manager import FeatureCentralBoilerManager
 
@@ -180,7 +181,7 @@ class VersatileThermostatAPI(VThermAPI):
                 # A little hack to test if the climate is a VTherm. Cannot use isinstance
                 # due to circular dependency of BaseThermostat
                 try:
-                    if entity.device_info is not None and entity.device_info.model == DOMAIN:
+                    if read_device_model(entity.device_info) == DOMAIN:
                         if entry_id is None or entry_id == entity.unique_id:
                             await entity.async_startup(self.find_central_configuration())  # pyright: ignore[reportAttributeAccessIssue]
                 except Exception as e:  # pylint: disable=broad-except
@@ -200,7 +201,7 @@ class VersatileThermostatAPI(VThermAPI):
         )
         if component:
             for entity in list(component.entities):
-                if entity.device_info is not None and entity.device_info.model == DOMAIN and entity.use_central_config_temperature:  # pyright: ignore[reportAttributeAccessIssue]
+                if read_device_model(entity.device_info) == DOMAIN and entity.use_central_config_temperature:  # pyright: ignore[reportAttributeAccessIssue]
                     await entity.init_presets(self.find_central_configuration())  # pyright: ignore[reportAttributeAccessIssue]
                     entity.requested_state.force_changed()  # pyright: ignore[reportAttributeAccessIssue]
                     await entity.update_states(True)  # pyright: ignore[reportAttributeAccessIssue]
@@ -217,7 +218,7 @@ class VersatileThermostatAPI(VThermAPI):
         # Update all VTherm states
         component: EntityComponent[ClimateEntity] = self.hass.data[CLIMATE_DOMAIN]
         for entity in list(component.entities):
-            if entity.device_info is not None and entity.device_info.model == DOMAIN:
+            if read_device_model(entity.device_info) == DOMAIN:
                 _LOGGER.debug(
                     "Changing the central_mode. We have find %s to update",
                     entity.name,

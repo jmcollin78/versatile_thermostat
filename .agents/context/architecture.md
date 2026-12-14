@@ -111,7 +111,7 @@ HA LLM tool provider: `llm/__init__.py::async_get_tools` returns `LLMTools` for 
 
 ## Configuration
 
-`config_flow.py` (flow, options flow, menu, validation), `config_schema.py` (`STEP_*` schemas), `const.py` (`CONF_*`, `CONFIG_VERSION`, events helper `send_vtherm_event`, error classes, `overrides` decorator). `commons.py` (`write_event_log`, `round_to_nearest`, `check_and_extract_service_configuration`). Details: `config-flow.md`.
+`config_flow.py` (flow, options flow, menu, validation), `config_schema.py` (`STEP_*` schemas), `const.py` (`CONF_*`, `CONFIG_VERSION`, events helper `send_vtherm_event`, error classes, `overrides` decorator). `commons.py` (`write_event_log`, `round_to_nearest`, `check_and_extract_service_configuration`, `read_device_model`). Details: `config-flow.md`.
 
 ## Consumption of the `vtherm_api` package (separate repository)
 
