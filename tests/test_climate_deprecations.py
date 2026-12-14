@@ -9,15 +9,19 @@ without its replacement, so the migration cannot silently regress.
 
 from datetime import datetime, timezone
 import logging
-from unittest.mock import MagicMock
+from types import MappingProxyType
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from custom_components.versatile_thermostat.base_thermostat import BaseThermostat
+from custom_components.versatile_thermostat.commons import read_device_model
 from custom_components.versatile_thermostat.const import (
     CONF_CYCLE_MIN,
     CONF_DEVICE_POWER,
@@ -60,6 +64,9 @@ from custom_components.versatile_thermostat.thermostat_switch import (
     ThermostatOverSwitch,
 )
 from custom_components.versatile_thermostat.thermostat_valve import ThermostatOverValve
+from custom_components.versatile_thermostat.vtherm_central_api import (
+    VersatileThermostatAPI,
+)
 
 from .commons import (
     MockClimate,
@@ -132,8 +139,63 @@ def test_vtherm_contract_names_are_served_by_vtherm():
         assert vars(ClimateEntity).get(name) is not vars(BaseThermostat)[name]
 
 
-def test_central_power_manager_reads_the_device_info_model_as_an_attribute():
-    """`DeviceInfo.get` is deprecated: the model is read as a dataclass attribute."""
+FOREIGN_DEVICE_INFOS = [
+    pytest.param(DeviceInfo(model="another_integration"), id="device_info"),
+    pytest.param(DeviceInfo(identifiers={("another_integration", "device")}), id="device_info_without_model"),
+    pytest.param({"identifiers": {("another_integration", "device")}, "model": "another_integration"}, id="plain_mapping"),
+    pytest.param(MappingProxyType({"identifiers": {("another_integration", "device")}}), id="mapping_without_model"),
+    pytest.param(ChildDeviceInfo(identifiers={("another_integration", "device")}, parent_device_id="parent"), id="child_device_info"),
+    pytest.param(None, id="no_device_info"),
+]
+
+DEVICE_INFOS_WITHOUT_MODEL = [
+    pytest.param(DeviceInfo(identifiers={("another_integration", "device")}), id="device_info"),
+    pytest.param(MappingProxyType({"identifiers": {("another_integration", "device")}}), id="mapping"),
+    pytest.param(ChildDeviceInfo(identifiers={("another_integration", "device")}, parent_device_id="parent"), id="child_device_info"),
+    pytest.param(None, id="no_device_info"),
+]
+
+
+def test_read_device_model_returns_the_model_of_a_device_info():
+    """A `DeviceInfo` is read as a dataclass, without its deprecated mapping accessors."""
+    assert read_device_model(DeviceInfo(model=DOMAIN)) == DOMAIN
+
+
+def test_read_device_model_returns_the_model_of_a_mapping():
+    """Home Assistant still accepts a plain mapping as device info."""
+    assert read_device_model({"model": DOMAIN}) == DOMAIN
+
+
+@pytest.mark.parametrize("device_info", DEVICE_INFOS_WITHOUT_MODEL)
+def test_read_device_model_returns_none_without_a_model(device_info):
+    """A device info shape without a model has no model, and never raises."""
+    assert read_device_model(device_info) is None
+
+
+def _climate_stub(device_info, name: str, use_central_config_temperature: bool = False) -> MagicMock:
+    """Minimal climate entity exposing what the VTherm selection loops read."""
+    entity = MagicMock()
+    entity.entity_id = f"climate.{name}"
+    entity.name = name
+    entity.unique_id = name
+    entity.device_info = device_info
+    entity.async_startup = AsyncMock()
+    entity.init_presets = AsyncMock()
+    entity.update_states = AsyncMock()
+    entity.check_central_mode = AsyncMock()
+    entity.requested_state = MagicMock()
+    entity.use_central_config_temperature = use_central_config_temperature
+    return entity
+
+
+def _climate_component(entities: list) -> MagicMock:
+    """The climate platform component holding the entities the loops walk."""
+    return type("Component", (), {"entities": entities})()
+
+
+@pytest.mark.parametrize("foreign_device_info", FOREIGN_DEVICE_INFOS)
+def test_central_power_manager_selects_vtherms_whatever_the_other_device_infos(foreign_device_info):
+    """`DeviceInfo.get` is deprecated: the model is read from every device info shape."""
     hass = MagicMock()
     manager = FeatureCentralPowerManager(hass, "central_power_manager")
 
@@ -141,14 +203,61 @@ def test_central_power_manager_reads_the_device_info_model_as_an_attribute():
     vtherm.device_info = DeviceInfo(model=DOMAIN)
 
     foreign = MagicMock()
-    foreign.device_info = DeviceInfo(model="another_integration")
+    foreign.device_info = foreign_device_info
 
-    no_device_info = MagicMock()
-    no_device_info.device_info = None
-
-    hass.data = {"climate": type("Component", (), {"entities": [vtherm, foreign, no_device_info]})()}
+    hass.data = {"climate": _climate_component([vtherm, foreign])}
 
     assert manager.get_climate_components_entities() == [vtherm]
+
+
+@pytest.mark.parametrize("foreign_device_info", FOREIGN_DEVICE_INFOS)
+async def test_init_vtherm_links_starts_the_vtherms_whatever_the_other_device_infos(hass: HomeAssistant, foreign_device_info):
+    """A foreign climate device info does not abort the links initialization."""
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+
+    vtherm = _climate_stub(DeviceInfo(model=DOMAIN), "vtherm")
+    foreign = _climate_stub(foreign_device_info, "foreign")
+    hass.data["climate"] = _climate_component([foreign, vtherm])
+
+    await api.init_vtherm_links(vtherm.unique_id)
+
+    vtherm.async_startup.assert_awaited_once()
+    foreign.async_startup.assert_not_awaited()
+
+
+@pytest.mark.parametrize("foreign_device_info", FOREIGN_DEVICE_INFOS)
+async def test_init_vtherm_preset_with_central_initializes_the_vtherms_whatever_the_other_device_infos(hass: HomeAssistant, foreign_device_info):
+    """A foreign climate device info does not abort the central preset initialization."""
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+
+    vtherm = _climate_stub(DeviceInfo(model=DOMAIN), "vtherm", use_central_config_temperature=True)
+    foreign = _climate_stub(foreign_device_info, "foreign", use_central_config_temperature=True)
+    hass.data["climate"] = _climate_component([foreign, vtherm])
+
+    await api.init_vtherm_preset_with_central()
+
+    vtherm.init_presets.assert_awaited_once()
+    vtherm.requested_state.force_changed.assert_called_once()
+    vtherm.update_states.assert_awaited_once()
+    foreign.init_presets.assert_not_awaited()
+
+
+@pytest.mark.parametrize("foreign_device_info", FOREIGN_DEVICE_INFOS)
+async def test_notify_central_mode_change_reaches_the_vtherms_whatever_the_other_device_infos(hass: HomeAssistant, foreign_device_info):
+    """A foreign climate device info does not abort the central mode notification."""
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    central_mode_select = MagicMock()
+    central_mode_select.state = "manual"
+    api.register_central_mode_select(central_mode_select)
+
+    vtherm = _climate_stub(DeviceInfo(model=DOMAIN), "vtherm")
+    foreign = _climate_stub(foreign_device_info, "foreign")
+    hass.data["climate"] = _climate_component([foreign, vtherm])
+
+    await api.notify_central_mode_change("auto")
+
+    vtherm.check_central_mode.assert_awaited_once_with("manual", "auto")
+    foreign.check_central_mode.assert_not_awaited()
 
 
 def _make_over_switch_entry(

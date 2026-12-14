@@ -1,7 +1,10 @@
 # Release Notes
 
+## Release 12.1.1
+> 1. **Device info `model` regression fix**: the `model` of a device info is read through a single helper that accepts every shape Home Assistant provides — `DeviceInfo`, `ChildDeviceInfo` or a plain mapping — so the VTherm selection loops skip foreign climate entities instead of raising. Central preset initialisation, central mode notification, central power shedding and the auto-start/stop migration no longer fail when an unrelated climate entity publishes a plain mapping or a `ChildDeviceInfo`.
+
 ## Release 12.1
-> 1. **Home Assistant 2026.11 / 2026.12 deprecation migration**: `ClimateEntity` temperature properties are migrated to `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) while keeping the public plugin contract intact, and `DeviceInfo.model` is accessed as an attribute instead of a mapping key.
+> 1. **Home Assistant 2026.11 / 2026.12 deprecation migration**: `ClimateEntity` temperature properties are migrated to `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) while keeping the public plugin contract intact.
 > 2. **In-place entity renaming**: VTherm entities implement `async_entity_id_changed` so Home Assistant renames them in place instead of removing and re-adding them; companion entities and central boiler listeners follow the renamed entity IDs automatically.
 > 3. **Regulation and central boiler fixes**:
 >    - **Auto TPI**: evaluates the central boiler over the ON phase of the cycle.

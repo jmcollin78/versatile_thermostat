@@ -1,7 +1,10 @@
 # Poznámky k vydáním
 
+## Verze 12.1.1
+> 1. **Oprava regrese čtení `model` z device info**: `model` device info se čte jedním helperem, který přijímá všechny podoby poskytované Home Assistantem — `DeviceInfo`, `ChildDeviceInfo` nebo prostý slovník — takže výběrové smyčky VTherm cizí climate entity přeskočí místo toho, aby vyhodily výjimku. Inicializace centrálních presetů, oznámení změny centrálního režimu, omezování výkonu v centrální správě výkonu a migrace auto-start/stop už neselžou, když nesouvisející climate entita publikuje prostý slovník nebo `ChildDeviceInfo`.
+
 ## Verze 12.1
-> 1. **Migrace zastaralých rozhraní Home Assistant 2026.11 / 2026.12**: teplotní vlastnosti `ClimateEntity` byly migrovány na `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) při zachování veřejného kontraktu pro pluginy, a `DeviceInfo.model` se čte jako atribut místo klíče slovníku.
+> 1. **Migrace zastaralých rozhraní Home Assistant 2026.11 / 2026.12**: teplotní vlastnosti `ClimateEntity` byly migrovány na `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) při zachování veřejného kontraktu pro pluginy.
 > 2. **Přejmenování entit na místě**: entity VTherm implementují `async_entity_id_changed`, takže je Home Assistant přejmenuje na místě místo jejich odebrání a znovuvytvoření; doprovodné entity a posluchači centrálního kotle automaticky sledují přejmenovaná ID entit.
 > 3. **Opravy regulace a centrálního kotle**:
 >    - **Auto TPI**: vyhodnocuje centrální kotel během fáze ON cyklu.

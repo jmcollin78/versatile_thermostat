@@ -1,7 +1,10 @@
 # Informacje o wydaniach
 
+## Wydanie 12.1.1
+> 1. **Poprawka regresji odczytu `model` informacji o urządzeniu**: `model` informacji o urządzeniu jest odczytywane przez jeden helper akceptujący wszystkie formy udostępniane przez Home Assistant — `DeviceInfo`, `ChildDeviceInfo` lub zwykły słownik — dzięki czemu pętle wyboru VTherm pomijają obce encje climate zamiast zgłaszać wyjątek. Inicjalizacja presetów centralnych, powiadamianie o zmianie trybu centralnego, ograniczanie mocy w centralnym zarządzaniu mocą i migracja auto-start/stop nie kończą się już błędem, gdy niepowiązana encja climate publikuje zwykły słownik lub `ChildDeviceInfo`.
+
 ## Wydanie 12.1
-> 1. **Migracja przestarzałych interfejsów Home Assistant 2026.11 / 2026.12**: właściwości temperatury `ClimateEntity` zostały zmigrowane do `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) z zachowaniem publicznego kontraktu dla wtyczek, a `DeviceInfo.model` jest odczytywane jako atrybut zamiast klucza słownika.
+> 1. **Migracja przestarzałych interfejsów Home Assistant 2026.11 / 2026.12**: właściwości temperatury `ClimateEntity` zostały zmigrowane do `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) z zachowaniem publicznego kontraktu dla wtyczek.
 > 2. **Zmiana nazw encji w miejscu**: encje VTherm implementują `async_entity_id_changed`, dzięki czemu Home Assistant zmienia ich nazwy w miejscu zamiast usuwać i dodawać je ponownie; powiązane encje i nasłuchiwanie kotła centralnego automatycznie podążają za zmienionymi identyfikatorami.
 > 3. **Poprawki regulacji i kotła centralnego**:
 >    - **Auto TPI**: ocenia kocioł centralny w fazie ON cyklu.

@@ -1,7 +1,10 @@
 # Note de versions
 
+## Release 12.1.1
+> 1. **Correctif de régression sur le `model` des device info** : le `model` d'un device info est lu par un helper unique qui accepte toutes les formes fournies par Home Assistant — `DeviceInfo`, `ChildDeviceInfo` ou un simple dictionnaire — afin que les boucles de sélection des VTherm ignorent les entités climate tierces au lieu de lever une exception. L'initialisation des presets centraux, la notification de changement de mode central, le délestage de la gestion de puissance centrale et la migration auto-start/stop ne tombent plus en erreur lorsqu'une entité climate sans rapport publie un simple dictionnaire ou un `ChildDeviceInfo`.
+
 ## Release 12.1
-> 1. **Migration des dépréciations Home Assistant 2026.11 / 2026.12** : les propriétés de température de `ClimateEntity` sont migrées vers `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) tout en préservant le contrat public des plugins, et `DeviceInfo.model` est lu comme attribut au lieu d'une clé de dictionnaire.
+> 1. **Migration des dépréciations Home Assistant 2026.11 / 2026.12** : les propriétés de température de `ClimateEntity` sont migrées vers `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) tout en préservant le contrat public des plugins.
 > 2. **Renommage des entités en place** : les entités VTherm implémentent `async_entity_id_changed` afin que Home Assistant les renomme en place au lieu de les supprimer puis recréer ; les entités compagnons et les écouteurs de chaudière centrale suivent automatiquement les nouveaux identifiants.
 > 3. **Correctifs de régulation et chaudière centrale** :
 >    - **Auto TPI** : la chaudière centrale est jugée sur la phase ON du cycle.

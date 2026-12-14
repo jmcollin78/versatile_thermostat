@@ -23,7 +23,7 @@ from homeassistant.components.climate import (
 
 
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
-from .commons import write_event_log
+from .commons import read_device_model, write_event_log
 from .commons_type import ConfigData
 from .base_manager import BaseFeatureManager
 
@@ -282,7 +282,7 @@ class FeatureCentralPowerManager(BaseFeatureManager):
             for entity in list(component.entities):
                 # A little hack to test if the climate is a VTherm. Cannot use isinstance
                 # due to circular dependency of BaseThermostat
-                if entity.device_info is not None and entity.device_info.model == DOMAIN:
+                if read_device_model(entity.device_info) == DOMAIN:
                     vtherms.append(entity)
         return vtherms
 

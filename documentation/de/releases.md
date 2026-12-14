@@ -1,7 +1,10 @@
 # Anmerkungen zum Release
 
+## Release 12.1.1
+> 1. **Korrektur der Regression beim `model` der Device-Info**: Das `model` einer Device-Info wird über einen einzigen Helper gelesen, der alle von Home Assistant gelieferten Formen akzeptiert — `DeviceInfo`, `ChildDeviceInfo` oder ein einfaches Mapping —, sodass die VTherm-Auswahlschleifen fremde Climate-Entities überspringen, statt eine Ausnahme auszulösen. Die Initialisierung der zentralen Presets, die Benachrichtigung über einen Wechsel des zentralen Modus, die Leistungsabregelung der zentralen Leistungsverwaltung und die Auto-Start/Stop-Migration schlagen nicht mehr fehl, wenn eine unabhängige Climate-Entity ein einfaches Mapping oder eine `ChildDeviceInfo` veröffentlicht.
+
 ## Release 12.1
-> 1. **Migration der Home-Assistant-Deprecations 2026.11 / 2026.12**: Die Temperatureigenschaften von `ClimateEntity` wurden auf `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) migriert, während der öffentliche Plugin-Vertrag erhalten bleibt, und `DeviceInfo.model` wird als Attribut statt über einen Mapping-Schlüssel gelesen.
+> 1. **Migration der Home-Assistant-Deprecations 2026.11 / 2026.12**: Die Temperatureigenschaften von `ClimateEntity` wurden auf `native_*` (`native_temperature_unit`, `native_current_temperature`, `native_target_temperature`, `native_target_temperature_high`, `native_target_temperature_low`) migriert, während der öffentliche Plugin-Vertrag erhalten bleibt.
 > 2. **Umbenennung von Entitäten an Ort und Stelle**: VTherm-Entitäten implementieren `async_entity_id_changed`, sodass Home Assistant sie direkt umbenennt, statt sie zu entfernen und neu anzulegen; zugehörige Entitäten und Listener des Zentralkessels folgen den umbenannten Entitäts-IDs automatisch.
 > 3. **Korrekturen an Regelung und Zentralkessel**:
 >    - **Auto TPI**: bewertet den Zentralkessel während der ON-Phase des Zyklus.
