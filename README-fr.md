@@ -30,32 +30,14 @@ Le composant Versatile Thermostat UI Card (Disponible sur [Github](https://githu
 
 ![Nouveau](images/new-icon.png)
 
-## Release 12.0
+## Release 13.0
 
-- **Le suivi du sous-jacent quitte le cœur** : l'interrupteur `Follow underlying temp change` des thermostats `over_climate` et la logique de suivi qu'il pilotait sont supprimés. La fonctionnalité est assurée par le plugin [vtherm_follow_device_changes](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_follow_device_changes), qui ajoute un interrupteur à chaque thermostat `over_climate` qui dispose de réglages spécifiques ou auquel s'appliquent les réglages globaux du plugin. Les réglages globaux fournissent les valeurs par défaut, sans interrupteur d'activation globale.
-- **Les automatisations existantes continuent de fonctionner** : le plugin reprend l'identifiant d'entité de l'interrupteur publié auparavant par le cœur, si bien que les automatisations et les scripts qui l'utilisent n'ont pas à être modifiés.
+- **Le démarrage/extinction automatique quitte le cœur** : la fonctionnalité intégrée est supprimée — son étape de configuration et son entrée de menu, son algorithme, ainsi que l'interrupteur d'activation et le sélecteur de mode d'arrêt qu'elle publiait. Le démarrage/extinction automatique est assuré par le plugin [vtherm_auto_start_stop](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_auto_start_stop), qui devient le seul moyen de l'utiliser.
+- **Les installations existantes sont migrées** : les clés de configuration obsolètes sont retirées et les entités orphelines du cœur sont supprimées du registre d'entités, afin que le plugin recrée ses contrôles sous les mêmes identifiants d'entité. Les cartes, les automatisations et les scripts qui les utilisent n'ont pas à être modifiés.
+- **Le cœur conserve ce que lisent le plugin, les cartes et les diagnostics** : un thermostat arrêté continue d'indiquer sa raison de démarrage/extinction automatique, et les attributs `is_auto_start_stop_configured` et `auto_start_stop_manager` ainsi que l'événement `versatile_thermostat_auto_start_stop_event` restent publiés.
+- **Niveau de détection** : le niveau enregistré par la fonctionnalité du cœur n'est pas repris. Un thermostat que le plugin ne couvre pas encore démarre sur le niveau par défaut du plugin ; réglez-le dans le plugin.
 
-## Release 11.0
-
-- **Auto TPI réécrit** (voir [Auto TPI](documentation/fr/feature-autotpi.md)) :
-  - Kint est appris sur des fenêtres de montée en température dimensionnées d'après la vitesse de montée, vers une vitesse cible fixée par le **temps de chauffe** de l'émetteur. Les capteurs bruités ou au pas de 0,1 °C ne font plus dériver Kint vers le bas.
-  - Kext est appris une fois la pièce stabilisée près de la consigne, par moyenne pondérée. Le Kext continu garde un lissage fixe et est utilisé immédiatement par la régulation.
-  - La configuration ne garde que le temps de chauffe et le Kext continu. La capacité de chauffe, le bootstrap, le type d'apprentissage, les paramètres avancés, l'agressivité et le temps de refroidissement sont supprimés.
-  - Les coefficients appris auparavant peuvent être faux : une réparation invite à lancer une nouvelle session d'apprentissage. L'action `auto_tpi_calibrate_capacity` est supprimée.
-- **Seuils TPI** : les seuils haut et bas fonctionnent comme une hystérésis sur la seule température et ne dépendent plus de la pente de température.
-- **Fonctionnalités remplacées par des plugins** : quatre fonctionnalités du cœur sont remplacées par des plugins. Les formulaires de configuration l'indiquent et renvoient vers le catalogue des plugins ; la configuration existante continue de fonctionner :
-  - le démarrage/extinction automatique par [vtherm_auto_start_stop](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_auto_start_stop),
-  - la détection d'anomalie de chauffe par [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_heating_failure_detection),
-  - l'auto-fan par [vtherm_auto_fan_extended](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_auto_fan_extended),
-  - le suivi des changements du sous-jacent (`Follow underlying temp change`) par [vtherm_follow_device_changes](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_follow_device_changes).
-- **Suppression des fonctionnalités remplacées début 2027** : ces fonctionnalités du cœur disparaîtront début 2027. Il est important de s'y préparer en passant aux plugins dès maintenant.
-- **Arrivée de VTherm Dashboard** : [VTherm Dashboard](https://www.versatile-thermostat.org/fr/plugins/#bontiv/vtherm_dashboard) ajoute une page Versatile Thermostat au menu latéral de Home Assistant. Il réunit la vue d'ensemble de l'installation, une vue détaillée de chaque thermostat et **toute leur configuration au même endroit**, avec un aperçu de l'effet des réglages avant de les enregistrer. Il centralise aussi la configuration de tous les plugins de l'écosystème. Son objectif est de remplacer à terme le parcours de configuration (ConfigFlow) actuel.
-
-## Release 10.6
-
-- **Outils de diagnostic LLM/MCP enrichis** (voir [Intégration LLM/MCP](documentation/fr/feature-llm-mcp.md)) : les lectures exposées à l'assistant incluent la configuration centrale et, pour chaque _VTherm_, ses groupes d'héritage ; les diagnostics distinguent réglages centraux, valeurs effectives, mode central et chaudière. Des outils supplémentaires couvrent le diagnostic d'un thermostat et l'historique Recorder en lecture seule.
-
-L'historique des releases est accessible [ici](documentation/fr/releases.md)
+Le journal des modifications complet est accessible [ici](CHANGELOG.md)
 
 # 🍻 Merci pour les bières 🍻
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)
@@ -115,21 +97,20 @@ La documentation est maintenant découpée en plusieurs pages pour faciliter la 
 11. [La gestion de la présence](documentation/fr/feature-presence.md)
 12. [La gestion de mouvement](documentation/fr/feature-motion.md)
 13. [La gestion de la puissance](documentation/fr/feature-power.md)
-14. [L'auto start and stop](documentation/fr/feature-auto-start-stop.md)
-15. [La contrôle centralisé de tous vos VTherms](documentation/fr/feature-central-mode.md)
-16. [La commande du chauffage central](documentation/fr/feature-central-boiler.md)
-17. [Aspects avancés, mode sécurité](documentation/fr/feature-advanced.md)
-18. [Détection d'anomalie de chauffe](documentation/fr/feature-heating-failure-detection.md)
-19. [L'auto-régulation](documentation/fr/self-regulation.md)
-20. [L'apprentissage Auto TPI](documentation/fr/feature-autotpi.md)
-21. [Verrouillage / Déverrouillage](documentation/fr/feature-lock.md)
-22. [Synchronisation des température](documentation/fr/feature-sync_device_temp.md)
-23. [Preset temporisé](documentation/fr/feature-timed-preset.md)
-24. [Exemple de réglages](documentation/fr/tuning-examples.md)
-25. [Les algorithmes](documentation/fr/algorithms.md)
-26. [Documentation de référence](documentation/fr/reference.md)
-27. [Dépannage](documentation/fr/troubleshooting.md)
-28. [Notes de version](documentation/fr/releases.md)
+14. [La contrôle centralisé de tous vos VTherms](documentation/fr/feature-central-mode.md)
+15. [La commande du chauffage central](documentation/fr/feature-central-boiler.md)
+16. [Aspects avancés, mode sécurité](documentation/fr/feature-advanced.md)
+17. [Détection d'anomalie de chauffe](documentation/fr/feature-heating-failure-detection.md)
+18. [L'auto-régulation](documentation/fr/self-regulation.md)
+19. [L'apprentissage Auto TPI](documentation/fr/feature-autotpi.md)
+20. [Verrouillage / Déverrouillage](documentation/fr/feature-lock.md)
+21. [Synchronisation des température](documentation/fr/feature-sync_device_temp.md)
+22. [Preset temporisé](documentation/fr/feature-timed-preset.md)
+23. [Exemple de réglages](documentation/fr/tuning-examples.md)
+24. [Les algorithmes](documentation/fr/algorithms.md)
+25. [Documentation de référence](documentation/fr/reference.md)
+26. [Dépannage](documentation/fr/troubleshooting.md)
+27. [Journal des modifications](CHANGELOG.md)
 
 # Quelques résultats
 

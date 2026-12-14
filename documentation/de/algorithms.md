@@ -10,7 +10,6 @@
     - [SmartPI (empfohlen)](#smartpi-empfohlen)
     - [Weitere Algorithmen](#weitere-algorithmen)
   - [Der Selbstregulierungsalgorithmus (ohne Ventilsteuerung)](#der-selbstregulierungsalgorithmus-ohne-ventilsteuerung)
-  - [Der Algorithmus der Auto-Start/Stopp-Funktion](#der-algorithmus-der-auto-startstopp-funktion)
   - [Nächster Schritt](#nächster-schritt)
 
 ## Der TPI-Algorithmus
@@ -30,15 +29,15 @@ Wenn Ihr _VTherm_ den TPI-Algorithmus verwendet, wählen Sie im Menü die Option
 
 ### Konfigurationseinstellungen
 
-| Parameter | Beschreibung | Attributname |
-|-----------|--------------|--------------|
-| **Interner Koeffizient** | Der `coef_int`-Faktor des TPI-Algorithmus. Standard: `0.6`. | `tpi_coef_int` |
-| **Externer Koeffizient** | Der `coef_ext`-Faktor des TPI-Algorithmus. Standard: `0.01`. | `tpi_coef_ext` |
-| **Aktivierungsverzögerung** | Minimale Aktivierungszeit in Sekunden. Standard: `10`. | `minimal_activation_delay` |
-| **Deaktivierungsverzögerung** | Minimale Deaktivierungszeit in Sekunden. Standard: `0`. | `minimal_deactivation_delay` |
-| **Hoher Schwellenwert** | Temperaturabweichung (°C oder K), bei deren Überschreitung der Algorithmus deaktiviert wird. Standard: `0` (deaktiviert). | `tpi_threshold_high` |
-| **Niedriger Schwellenwert** | Temperaturabweichung (°C oder K), bei deren Unterschreitung der Algorithmus wieder aktiviert wird. Standard: `0` (deaktiviert). | `tpi_threshold_low` |
-| **Auto-TPI-Lernen aktivieren** | Lernt die TPI-Koeffizienten automatisch. Siehe [Auto TPI](feature-autotpi.md). | `auto_tpi_mode` |
+| Parameter                      | Beschreibung                                                                                                                    | Attributname                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| **Interner Koeffizient**       | Der `coef_int`-Faktor des TPI-Algorithmus. Standard: `0.6`.                                                                     | `tpi_coef_int`               |
+| **Externer Koeffizient**       | Der `coef_ext`-Faktor des TPI-Algorithmus. Standard: `0.01`.                                                                    | `tpi_coef_ext`               |
+| **Aktivierungsverzögerung**    | Minimale Aktivierungszeit in Sekunden. Standard: `10`.                                                                          | `minimal_activation_delay`   |
+| **Deaktivierungsverzögerung**  | Minimale Deaktivierungszeit in Sekunden. Standard: `0`.                                                                         | `minimal_deactivation_delay` |
+| **Hoher Schwellenwert**        | Temperaturabweichung (°C oder K), bei deren Überschreitung der Algorithmus deaktiviert wird. Standard: `0` (deaktiviert).       | `tpi_threshold_high`         |
+| **Niedriger Schwellenwert**    | Temperaturabweichung (°C oder K), bei deren Unterschreitung der Algorithmus wieder aktiviert wird. Standard: `0` (deaktiviert). | `tpi_threshold_low`          |
+| **Auto-TPI-Lernen aktivieren** | Lernt die TPI-Koeffizienten automatisch. Siehe [Auto TPI](feature-autotpi.md).                                                  | `auto_tpi_mode`              |
 
 ### Prinzip
 
@@ -116,20 +115,6 @@ Der Selbstregulierungsalgorithmus lässt sich wie folgt zusammenfassen:
           1. Berechne die Kompensation (`trv_internal_temp - room_temp`).
      2. Addiere den Offset zur Zieltemperatur.
      3. Sende die Zieltemperatur (= regulated_temp + (internal_temp - room_temp)) an das zugeordnete Gerät.
-
-## Der Algorithmus der Auto-Start/Stopp-Funktion
-
-Der in der Auto-Start/Stopp-Funktion verwendete Algorithmus funktioniert wie folgt:
-1. Wenn `Auto-Start/Stopp` nicht aktiviert ist, dann wird es abgeschaltet.
-2. Wenn `VTherm` eingeschaltet ist und sich im Modus `Heizen` befindet, gilt: Wenn `error_accumulated` < `-error_threshold` -> ausschalten und `HVAC`-Modus speichern.
-3. Wenn `VTherm` eingeschaltet und der Modu `Kühlen` aktiv ist, gilt: Eenn `error_accumulated` > `error_threshold` -> ausschalten und `HVAC`-Modus speichern.
-4. Wenn `VTherm` ausgeschaltet ist und der gespeicherte `HVAC`-Modus `Heizen` ist, sowie `current_temperature + slope * dt <= target_temperature`, dann schaltet das Gerät ein und stellt `HVAC` auf den gespeicherten Modus ein.
-5. Wenn `VTherm` ausgeschaltet und der gespeicherte `HVAC`-Modus "Kühlen" ist, sowie `current_temperature + slope * dt >= target_temperature`, schaltet das Gerät ein und stellt `HVAC` auf den gespeicherten Modus ein.
-6. `error_threshold` ist im langsamen Modus auf `10 (° * min)`, im mittleren Modus auf `5` und im schnellen Modus auf `2` festgelegt.
-
-`dt` wird für langsame Erkennung auf `30 min`, für mittlere Erkennung auf `15 min` und für schnelle Erkennung auf `7 min` gesetzt.
-
-Details zur Function gibt es [hier](https://github.com/jmcollin78/versatile_thermostat/issues/585).
 
 ## Nächster Schritt
 

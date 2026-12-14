@@ -37,4 +37,4 @@ La liste des entités varient en fonction de vos choix de fonction :
 
 [La configuration avancée](feature-advanced.md#paramètres-de-sécurité) : vérifier les paramètres du mode sécurité (menu « Paramètres avancés »). Sans configuration centrale, ils sont nécessaires pour finaliser la création.
 
-Si vous avez activé d'autres fonctions dans les [attributs de base](base-attributes.md#choix-des-fonctions-utilisées), configurez-les aussi : [détection d'ouverture](feature-window.md), [détection de mouvement](feature-motion.md), [gestion de la puissance](feature-power.md), [gestion de la présence](feature-presence.md) ou [démarrage / arrêt automatique](feature-auto-start-stop.md).
+Si vous avez activé d'autres fonctions dans les [attributs de base](base-attributes.md#choix-des-fonctions-utilisées), configurez-les aussi : [détection d'ouverture](feature-window.md), [détection de mouvement](feature-motion.md), [gestion de la puissance](feature-power.md) ou [gestion de la présence](feature-presence.md).

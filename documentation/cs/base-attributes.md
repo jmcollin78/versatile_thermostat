@@ -37,7 +37,6 @@ Vyberte funkce, které chcete použít pro tento VTherm:
 2. **Detekce pohybu**: VTherm může upravit cílovou teplotu, když je detekován pohyb v místnosti. (viz [detekce pohybu](feature-motion.md)),
 3. **Správa výkonu**: VTherm může zastavit zařízení, pokud spotřeba energie ve vašem domě překročí práh. (viz [správa omezení zátěže](feature-power.md)),
 4. **Detekce přítomnosti**: Pokud máte senzor indikující přítomnost nebo nepřítomnost ve vašem domě, můžete jej použít ke změně cílové teploty. Viz [správa přítomnosti](feature-presence.md). Poznamenejte rozdíl mezi touto funkcí a detekcí pohybu: přítomnost se obvykle používá na úrovni domova, zatímco detekce pohybu je více specifická pro místnost.
-5. **Automatické spuštění/zastavení**: Pouze pro VTherm `over_climate`. Tato funkce zastaví zařízení, když VTherm detekuje, že nebude po nějakou dobu potřeba. Používá teplotní křivku k predikci, kdy bude zařízení znovu potřeba, a v tu dobu jej znovu zapne. Viz [správa automatického spuštění/zastavení](feature-auto-start-stop.md).
 
 > ![Tip](images/tips.png) _*Poznámky*_
 > 1. Seznam dostupných funkcí se přizpůsobuje vašemu typu VTherm.

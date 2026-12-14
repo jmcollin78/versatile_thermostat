@@ -10,7 +10,6 @@
     - [SmartPI (recommended)](#smartpi-recommended)
     - [Other Algorithms](#other-algorithms)
   - [The Self-Regulation Algorithm (Without Valve Control)](#the-self-regulation-algorithm-without-valve-control)
-  - [The Auto-Start/Stop Function Algorithm](#the-auto-startstop-function-algorithm)
   - [Next Step](#next-step)
 
 ## The TPI Algorithm
@@ -30,15 +29,15 @@ If your _VTherm_ uses the TPI algorithm, choose the "TPI parameters" option in t
 
 You must provide:
 
-| Parameter | Description | Attribute Name |
-|-----------|-------------|----------------|
-| **Internal Coefficient** | The `coef_int` coefficient of the TPI algorithm. Default: `0.6`. | `tpi_coef_int` |
-| **External Coefficient** | The `coef_ext` coefficient of the TPI algorithm. Default: `0.01`. | `tpi_coef_ext` |
-| **Activation Delay** | Minimum activation time in seconds. Default: `10`. | `minimal_activation_delay` |
-| **Deactivation Delay** | Minimum deactivation time in seconds. Default: `0`. | `minimal_deactivation_delay` |
-| **High Threshold** | Temperature deviation (°C or K) above which the algorithm will be disabled. Default: `0` (disabled). | `tpi_threshold_high` |
-| **Low Threshold** | Temperature deviation (°C or K) below which the algorithm will be enabled again. Default: `0` (disabled). | `tpi_threshold_low` |
-| **Enable Auto TPI Learning** | Learns the TPI coefficients automatically. See [Auto TPI](feature-autotpi.md). | `auto_tpi_mode` |
+| Parameter                    | Description                                                                                               | Attribute Name               |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| **Internal Coefficient**     | The `coef_int` coefficient of the TPI algorithm. Default: `0.6`.                                          | `tpi_coef_int`               |
+| **External Coefficient**     | The `coef_ext` coefficient of the TPI algorithm. Default: `0.01`.                                         | `tpi_coef_ext`               |
+| **Activation Delay**         | Minimum activation time in seconds. Default: `10`.                                                        | `minimal_activation_delay`   |
+| **Deactivation Delay**       | Minimum deactivation time in seconds. Default: `0`.                                                       | `minimal_deactivation_delay` |
+| **High Threshold**           | Temperature deviation (°C or K) above which the algorithm will be disabled. Default: `0` (disabled).      | `tpi_threshold_high`         |
+| **Low Threshold**            | Temperature deviation (°C or K) below which the algorithm will be enabled again. Default: `0` (disabled). | `tpi_threshold_low`          |
+| **Enable Auto TPI Learning** | Learns the TPI coefficients automatically. See [Auto TPI](feature-autotpi.md).                            | `auto_tpi_mode`              |
 
 ### Principle
 
@@ -117,20 +116,6 @@ The self-regulation algorithm can be summarized as follows:
           1. Calculate the compensation (`trv_internal_temp - room_temp`),
      2. Add the offset to the target temperature,
      3. Send the target temperature (= regulated_temp + (internal_temp - room_temp)) to the underlying device.
-
-## The Auto-Start/Stop Function Algorithm
-
-The algorithm used in the auto-start/stop function operates as follows:
-1. If "Enable Auto-Start/Stop" is off, stop here.
-2. If VTherm is on and in Heating mode, when `error_accumulated` < `-error_threshold` -> turn off and save HVAC mode.
-3. If VTherm is on and in Cooling mode, when `error_accumulated` > `error_threshold` -> turn off and save HVAC mode.
-4. If VTherm is off and the saved HVAC mode is Heating, and `current_temperature + slope * dt <= target_temperature`, turn on and set the HVAC mode to the saved mode.
-5. If VTherm is off and the saved HVAC mode is Cooling, and `current_temperature + slope * dt >= target_temperature`, turn on and set the HVAC mode to the saved mode.
-6. `error_threshold` is set to `10 (° * min)` for slow detection, `5` for medium, and `2` for fast.
-
-`dt` is set to `30 min` for slow, `15 min` for medium, and `7 min` for fast detection levels.
-
-The function is detailed [here](https://github.com/jmcollin78/versatile_thermostat/issues/585).
 
 ## Next Step
 

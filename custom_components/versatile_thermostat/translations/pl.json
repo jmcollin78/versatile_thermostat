@@ -28,7 +28,6 @@
           "power": "Zarządzanie energią",
           "presence": "Detekcja obecności",
           "advanced": "Parametry zaawansowane",
-          "auto_start_stop": "AutoSTART i autoSTOP (przestarzałe)",
           "valve_regulation": "Konfiguracja regulacji zaworu",
           "sync_device_internal_temp": "Synchronizacja temperatury urządzenia",
           "humidity": "Wilgotność",
@@ -93,11 +92,9 @@
           "use_power_feature": "Użyj zarządzania energią",
           "use_presence_feature": "Użyj detekcji obecności",
           "use_central_boiler_feature": "Użyj kotła centralnego. Zaznacz, aby dodać sterowanie kotłem centralnym. Po zaznaczeniu tej opcji musisz skonfigurować termostat sterujący kotłem centralnym. Jeśli któryś z termostatów zażąda ogrzewania, kocioł się załączy. Jeśli żaden termostat nie będzie żądał ogrzewania, kocioł pozostanie wyłączony. Polecenia załączenia i wyłączenia kotła centralnego są podane na odpowiedniej stronie konfiguracyjnej",
-          "use_auto_start_stop_feature": "Użyj funkcji autoSTART i autoSTOP",
           "use_heating_failure_detection_feature": "Użyj wykrywania awarii ogrzewania"
         },
         "data_description": {
-          "use_auto_start_stop_feature": "Przestarzałe: zastąpione przez wtyczkę {auto_start_stop_plugin_link}. Konfiguracja w rdzeniu działa nadal, ale nowe instalacje powinny używać wtyczki.",
           "use_heating_failure_detection_feature": "Przestarzałe: zastąpione przez wtyczkę {heating_failure_detection_plugin_link}. Konfiguracja w rdzeniu działa nadal, ale nowe instalacje powinny używać wtyczki."
         }
       },
@@ -365,13 +362,6 @@
           "temperature_change_tolerance": "Minimalna zmiana temperatury w stopniach uznawana za znaczącą. Mniejsze zmiany są ignorowane w celu filtrowania szumu czujnika (domyślnie: 0.5°C)",
           "failure_detection_enable_template": "Opcjonalny szablon Jinja2, który musi zwrócić True, aby włączyć wykrywanie. Przydatne do tymczasowego wyłączenia wykrywania, gdy zewnętrzne źródło ciepła jest aktywne (np. `is_state('binary_sensor.piec_na_drewno', 'off')` w podwójnych nawiasach klamrowych). Jeśli pusty, wykrywanie jest zawsze włączone."
         }
-      },
-      "auto_start_stop": {
-        "title": "AutoSTART i autoSTOP",
-        "description": "Przestarzała funkcja, zastąpiona przez wtyczkę {auto_start_stop_plugin_link}. Konfiguracja w rdzeniu działa nadal, ale nowe instalacje powinny używać wtyczki. Poniższy poziom wykrywania jest nadal stosowany przez rdzeń, dopóki funkcja pozostaje włączona.",
-        "data": {
-          "auto_start_stop_level": "Poziom wykrywania"
-        }
       }
     },
     "error": {
@@ -420,7 +410,6 @@
           "power": "Zarządzanie energią",
           "presence": "Detekcja obecności",
           "advanced": "Parametry zaawansowane",
-          "auto_start_stop": "AutoSTART i autoSTOP (przestarzałe)",
           "valve_regulation": "Konfiguracja regulacji zaworu",
           "sync_device_internal_temp": "Synchronizacja temperatury urządzenia",
           "humidity": "Wilgotność",
@@ -482,11 +471,9 @@
           "use_power_feature": "Użyj zarządzania energią",
           "use_presence_feature": "Użyj detekcji obecności",
           "use_central_boiler_feature": "Użyj kotła centralnego. Zaznacz, aby dodać sterowanie kotłem centralnym. Po zaznaczeniu tej opcji musisz skonfigurować termostat sterujący kotłem centralnym. Jeśli któryś z termostatów będzie wymagał ogrzewania, kocioł się załączy. Jeśli żaden termostat nie będzie wymagał ogrzewania, kocioł pozostanie wyłączony. Polecenia załączenia i wyłączenia kotła centralnego są podane na odpowiedniej stronie konfiguracyjnej",
-          "use_auto_start_stop_feature": "Użyj funkcji autoSTART i autoSTOP",
           "use_heating_failure_detection_feature": "Użyj wykrywania awarii ogrzewania"
         },
         "data_description": {
-          "use_auto_start_stop_feature": "Przestarzałe: zastąpione przez wtyczkę {auto_start_stop_plugin_link}. Konfiguracja w rdzeniu działa nadal, ale nowe instalacje powinny używać wtyczki.",
           "use_heating_failure_detection_feature": "Przestarzałe: zastąpione przez wtyczkę {heating_failure_detection_plugin_link}. Konfiguracja w rdzeniu działa nadal, ale nowe instalacje powinny używać wtyczki."
         }
       },
@@ -744,13 +731,6 @@
           "temperature_change_tolerance": "Minimalna zmiana temperatury w stopniach uznawana za znaczącą. Mniejsze zmiany są ignorowane w celu filtrowania szumu czujnika (domyślnie: 0.5°C)",
           "failure_detection_enable_template": "Opcjonalny szablon Jinja2, który musi zwrócić True, aby włączyć wykrywanie. Przydatne do tymczasowego wyłączenia wykrywania, gdy zewnętrzne źródło ciepła jest aktywne (np. `is_state('binary_sensor.piec_na_drewno', 'off')` w podwójnych nawiasach klamrowych). Jeśli pusty, wykrywanie jest zawsze włączone."
         }
-      },
-      "auto_start_stop": {
-        "title": "AutoSTART i autoSTOP - {name}",
-        "description": "Przestarzała funkcja, zastąpiona przez wtyczkę {auto_start_stop_plugin_link}. Konfiguracja w rdzeniu działa nadal, ale nowe instalacje powinny używać wtyczki. Poniższy poziom wykrywania jest nadal stosowany przez rdzeń, dopóki funkcja pozostaje włączona.",
-        "data": {
-          "auto_start_stop_level": "Poziom wykrywania"
-        }
       }
     },
     "error": {
@@ -813,15 +793,6 @@
         "eco": "Eko",
         "comfort": "Komfort",
         "boost": "Boost"
-      }
-    },
-    "auto_start_stop": {
-      "options": {
-        "auto_start_stop_none": "Brak autoSTART/autoSTOP",
-        "auto_start_stop_very_slow": "Bardzo powolna detekcja",
-        "auto_start_stop_slow": "Powolna detekcja",
-        "auto_start_stop_medium": "Średnia detekcja",
-        "auto_start_stop_fast": "Szybka detekcja"
       }
     },
     "power_unit": {

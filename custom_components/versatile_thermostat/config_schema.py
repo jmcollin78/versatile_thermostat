@@ -176,7 +176,6 @@ STEP_CLIMATE_FEATURES_DATA_SCHEMA = vol.Schema(  # pylint: disable=invalid-name
         vol.Optional(CONF_USE_MOTION_FEATURE, default=False): cv.boolean,
         vol.Optional(CONF_USE_POWER_FEATURE, default=False): cv.boolean,
         vol.Optional(CONF_USE_PRESENCE_FEATURE, default=False): cv.boolean,
-        vol.Optional(CONF_USE_AUTO_START_STOP_FEATURE, default=False): cv.boolean,
     }
 )
 
@@ -273,20 +272,6 @@ STEP_THERMOSTAT_CLIMATE = vol.Schema(  # pylint: disable=invalid-name
 )
 
 STEP_THERMOSTAT_VALVE = build_step_thermostat_valve_schema()  # pylint: disable=invalid-name
-
-STEP_AUTO_START_STOP = vol.Schema(  # pylint: disable=invalid-name
-    {
-        vol.Optional(
-            CONF_AUTO_START_STOP_LEVEL, default=AUTO_START_STOP_LEVEL_NONE
-        ): selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=CONF_AUTO_START_STOP_LEVELS,
-                translation_key="auto_start_stop",
-                mode="dropdown",
-            )
-        ),
-    }
-)
 
 STEP_VALVE_REGULATION = build_step_valve_regulation_schema()  # pylint: disable=invalid-name
 

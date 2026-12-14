@@ -30,7 +30,6 @@ from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
 
 from .vtherm_central_api import VersatileThermostatAPI
 from .underlyings import UnderlyingClimate
-from .feature_auto_start_stop_manager import FeatureAutoStartStopManager
 from .vtherm_hvac_mode import VThermHvacMode
 
 _LOGGER = get_vtherm_logger(__name__)
@@ -56,8 +55,11 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             {
                 "is_over_climate",
                 "vtherm_over_climate",
+                # Published by an external auto-start/stop plugin when attached
+                "is_auto_start_stop_configured",
+                "auto_start_stop_manager",
             }
-        ).union(FeatureAutoStartStopManager.unrecorded_attributes)
+        )
     )
 
     def __init__(
@@ -93,12 +95,6 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
     @overrides
     def post_init(self, config_entry: ConfigData):
         """Initialize the Thermostat"""
-
-        self._auto_start_stop_manager: FeatureAutoStartStopManager = (
-            FeatureAutoStartStopManager(self, self._hass)
-        )
-
-        self.register_manager(self._auto_start_stop_manager)
 
         super().post_init(config_entry)
 
@@ -895,14 +891,15 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         if self.has_sync_entities and (last_sync is None or (self.now - last_sync).total_seconds() >= SYNC_DEVICE_TEMP_REFRESH_SEC):
             await self.synchronize_device_temperature()
 
-        # Check if we need to auto start/stop the Vtherm
-        old_stop = self.auto_start_stop_manager.is_auto_stop_detected
-        new_stop = await self.auto_start_stop_manager.refresh_state()
-        if old_stop != new_stop:
-            _LOGGER.info("%s - Auto stop state changed from %s to %s", self, old_stop, new_stop)
-            self.requested_state.force_changed()
-            await self.update_states(force=True, _command_cause=_command_cause)
-            return True
+        # Check if an external auto-start/stop manager requests a state change
+        if self.auto_start_stop_manager is not None:
+            old_stop = self.auto_start_stop_manager.is_auto_stop_detected
+            new_stop = await self.auto_start_stop_manager.refresh_state()
+            if old_stop != new_stop:
+                _LOGGER.info("%s - Auto stop state changed from %s to %s", self, old_stop, new_stop)
+                self.requested_state.force_changed()
+                await self.update_states(force=True, _command_cause=_command_cause)
+                return True
 
         # Continue the normal async_control_heating
 
@@ -1077,9 +1074,9 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         """True when the VTherm is off because of auto-start/stop and the owner of
         the auto-start/stop decision asks to keep the regulation calculated (not sent).
 
-        The owner (the core manager or a plugin registered under the stable name
-        ``auto_start_stop``) opts in with a ``keep_regulating_when_stopped`` attribute
-        which is True. A missing attribute means False.
+        A plugin registered under the stable name ``auto_start_stop`` opts in with a
+        ``keep_regulating_when_stopped`` attribute which is True. A missing attribute
+        means False.
 
         Only an ``off`` stop mode keeps regulating. With a ``fan_only`` or ``dry`` stop
         mode the device stays active and receives the raw target, as before.
