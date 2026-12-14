@@ -1,6 +1,6 @@
 # Versatile Thermostat + Home Assistant MCP
 
-Diese Dokumentation beschreibt das Hinzufügen von LLM/MCP-Werkzeugen zu **Versatile Thermostat (VTherm)** über den offiziellen MCP-Server von Home Assistant.
+**Versatile Thermostat (VTherm)** stellt der Assist-API von Home Assistant spezielle Werkzeuge und Anweisungen zur Verfügung. Je nach Einstellung von `llm_mode` können Clients über einen Konversationsagenten von Home Assistant oder den offiziellen MCP-Server darauf zugreifen.
 
 Das bereitgestellte Paket `llm/` stellt Folgendes bereit:
 
@@ -14,14 +14,15 @@ Das bereitgestellte Paket `llm/` stellt Folgendes bereit:
 
 ---
 
-## 1. Zu installierende Datei
+## 1. Integrationsdateien
 
-Die folgenden Module in das Integrationsverzeichnis kopieren:
+Die folgenden Module müssen im Integrationsverzeichnis vorhanden sein:
 
 ```text
 /config/custom_components/versatile_thermostat/llm/__init__.py
 /config/custom_components/versatile_thermostat/llm/diagnostics.py
 /config/custom_components/versatile_thermostat/llm/diagnostic_time.py
+/config/custom_components/versatile_thermostat/llm/exposure.py
 /config/custom_components/versatile_thermostat/llm/central_configuration.py
 /config/custom_components/versatile_thermostat/recorder_export.py
 /config/custom_components/versatile_thermostat/tpi_history.py
@@ -29,7 +30,7 @@ Die folgenden Module in das Integrationsverzeichnis kopieren:
 /config/custom_components/versatile_thermostat/tpi_identification.py
 ```
 
-Diese Module aus derselben Revision installieren. Bei einer manuellen Aktualisierung `llm/__init__.py`, `tpi_history.py`, `tpi_regulation.py` und `tpi_identification.py` gemeinsam ersetzen: `TPIHistory` enthält den Home-Assistant-Kontext und die Quellen eines Thermostats, `TPIIdentification` dessen Raster und Analyseparameter. Die interne Klassenstruktur erhält die bestehenden MCP-Werkzeuge und Berechnungen.
+Installiere die vollständige Integration aus einer einzigen Revision, damit das Konfigurationsschema und die LLM-Module zusammenpassen. `TPIHistory` enthält den Home-Assistant-Kontext und die Quellen eines Thermostats, `TPIIdentification` dessen Raster und Analyseparameter. Die interne Klassenstruktur erhält die bestehenden MCP-Werkzeuge und Berechnungen.
 
 Verzeichnisstruktur:
 
@@ -44,7 +45,8 @@ Verzeichnisstruktur:
 │   ├── __init__.py
 │   ├── diagnostics.py
 │   ├── diagnostic_time.py
-│   └── central_configuration.py
+│   ├── central_configuration.py
+│   └── exposure.py
 ├── recorder_export.py
 ├── tpi_history.py
 ├── tpi_regulation.py
@@ -57,9 +59,28 @@ Home Assistant erkennt Integrationsplattformen dynamisch und lädt `llm/__init__
 
 Nach dem Kopieren der Datei einen **vollständigen Neustart von Home Assistant** durchführen.
 
-> Achtung: Wenn `llm/__init__.py` manuell zu einer von HACS verwalteten VTherm-Installation hinzugefügt wurde, kann ein zukünftiges HACS-Update das Integrationsverzeichnis ersetzen. Bewahre eine Kopie der Datei auf, bis sie direkt in das VTherm-Projekt integriert wurde.
-
 ---
+
+## Verfügbarkeit der LLM-Werkzeuge
+
+Die optionale Einstellung `llm_mode` unter `versatile_thermostat` in der Datei `configuration.yaml` legt fest, in welchen Kontexten Home Assistant die speziellen VTherm-Werkzeuge und deren Anweisungen bereitstellt.
+
+| Modus | Assist und Konversationsagenten | Offizieller Home-Assistant-MCP-Server |
+| --- | --- | --- |
+| `all` (Standard) | Verfügbar | Verfügbar |
+| `mcp_only` | Nicht verfügbar | Verfügbar |
+| `disabled` | Nicht verfügbar | Nicht verfügbar |
+
+Ohne `llm_mode` gilt das Standardverhalten. Mit `mcp_only` bleiben die erweiterten VTherm-Werkzeuge für MCP-Clients verfügbar. Konversationsagenten mit kleinen Modellen haben dadurch mehr Platz in ihrem Kontextfenster.
+
+```yaml
+versatile_thermostat:
+  llm_mode: mcp_only
+```
+
+Füge die Einstellung zum vorhandenen Abschnitt `versatile_thermostat` hinzu, falls dieser bereits vorhanden ist. Starte Home Assistant neu, damit die YAML-Einstellung wirksam wird.
+
+Thermostate, Temperaturregelung, Automatisierungen, die Standardaktionen `climate.*` und die integrierte Assist-Steuerung freigegebener Entitäten bleiben in allen Modi verfügbar. Wenn die speziellen VTherm-Werkzeuge für einen Client verfügbar sind, gelten weiterhin die Entitätsfreigaben und Berechtigungen.
 
 ## 2. Bereitgestellte Werkzeuge
 
@@ -673,16 +694,19 @@ Set climate.thermostat_salon HVAC mode to off.
 
 ## 21. Kein VTherm-Werkzeug erscheint
 
+Prüfe zuerst `llm_mode`. Verwende `all` oder `mcp_only` für Clients am offiziellen MCP-Server und `all` für Konversationsagenten.
+
 Prüfen:
 
 1. ob die Datei hier vorhanden ist:
 
    ```text
    /config/custom_components/versatile_thermostat/llm/__init__.py
-/config/custom_components/versatile_thermostat/recorder_export.py
-/config/custom_components/versatile_thermostat/tpi_history.py
-/config/custom_components/versatile_thermostat/tpi_regulation.py
-/config/custom_components/versatile_thermostat/tpi_identification.py
+   /config/custom_components/versatile_thermostat/llm/exposure.py
+   /config/custom_components/versatile_thermostat/recorder_export.py
+   /config/custom_components/versatile_thermostat/tpi_history.py
+   /config/custom_components/versatile_thermostat/tpi_regulation.py
+   /config/custom_components/versatile_thermostat/tpi_identification.py
    ```
 
 2. Home Assistant wurde neu gestartet;

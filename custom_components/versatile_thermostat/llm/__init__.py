@@ -55,6 +55,7 @@ from homeassistant.helpers import llm
 
 from ..const import DOMAIN, SERVICE_SET_TPI_PARAMETERS
 from .diagnostics import GetVThermLogsTool, GetVThermPluginsTool, _target
+from .exposure import should_expose_tools
 from .central_configuration import CentralConfigurationSnapshot
 from ..recorder_export import async_export_history
 from ..tpi_history import TPIHistory
@@ -1459,7 +1460,7 @@ def async_get_tools(
     api_id: str,
 ) -> LLMTools | None:
     """Return VTherm LLM tools for Home Assistant's Assist API."""
-    if api_id != llm.LLM_API_ASSIST:
+    if not should_expose_tools(hass, llm_context, api_id):
         return None
 
     entity_ids = _get_vtherm_entity_ids(hass, llm_context)

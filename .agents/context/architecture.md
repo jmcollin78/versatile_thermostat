@@ -107,7 +107,7 @@ Generic plugin runtime: `external_demand.py` owns demand admission, manual appli
 
 ## `llm/` package
 
-HA LLM tool provider: `llm/__init__.py::async_get_tools` returns `LLMTools` for the Assist API when VTherm entities are exposed (discovery by the HA llm integration: unverified). Tools: list, status, diagnose, history, logs, plugins, set temperature/preset/hvac mode, TPI check/analyze/set. `llm/diagnostics.py` (logs, plugins), `llm/central_configuration.py` (central config snapshot), `llm/diagnostic_time.py` (timestamps). Reads state attributes and the recorder; calls HA services; no import of thermostat classes.
+HA LLM tool provider: `llm/__init__.py::async_get_tools` returns `LLMTools` for the Assist API when VTherm entities are exposed and `llm/exposure.py::should_expose_tools` allows the context. Home Assistant discovers the platform and combines its tools and prompt with the other Assist contributions. Tools: list, status, diagnose, history, logs, plugins, set temperature/preset/hvac mode, TPI check/analyze/set. `llm/diagnostics.py` (logs, plugins), `llm/central_configuration.py` (central config snapshot), `llm/diagnostic_time.py` (timestamps). Reads state attributes and the recorder; calls HA services; no import of thermostat classes.
 
 ## Configuration
 

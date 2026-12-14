@@ -61,7 +61,7 @@ A big thank you to all my beer sponsors for their donations and encouragements. 
 
 # Native LLM/MCP integration
 
-VTherm integrates with Home Assistant's native LLM platform and exposes its tools through the official Home Assistant MCP Server. Assistants can list VTherms exposed to Assist, read their state and obtain structured diagnostics based on VTherm's own messages and reasons.
+VTherm integrates with Home Assistant's native LLM platform. The `llm_mode` YAML setting controls whether specialized tools and their instructions are available to both conversation agents and official MCP clients (default), to MCP clients only, or are disabled. Assistants can list VTherms exposed to Assist, read their state and obtain structured diagnostics based on VTherm's own messages and reasons.
 
 MCP reads include central-configuration presence and each VTherm's inheritance; diagnostics distinguish central settings, effective values, central mode and boiler participation, subject to read permissions.
 

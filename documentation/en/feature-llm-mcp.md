@@ -1,6 +1,6 @@
 # Versatile Thermostat + Home Assistant MCP
 
-This documentation describes how to add LLM/MCP tools to **Versatile Thermostat (VTherm)** through Home Assistant's official MCP server.
+**Versatile Thermostat (VTherm)** provides specialized tools and instructions to Home Assistant's Assist API. Clients can access them through a Home Assistant conversation agent or the official Home Assistant MCP server, depending on `llm_mode`.
 
 The provided `llm/` package exposes:
 
@@ -14,7 +14,7 @@ The provided `llm/` package exposes:
 
 ---
 
-## 1. File to install
+## 1. Integration files
 
 The following modules must be present together in the integration directory:
 
@@ -22,6 +22,7 @@ The following modules must be present together in the integration directory:
 /config/custom_components/versatile_thermostat/llm/__init__.py
 /config/custom_components/versatile_thermostat/llm/diagnostics.py
 /config/custom_components/versatile_thermostat/llm/diagnostic_time.py
+/config/custom_components/versatile_thermostat/llm/exposure.py
 /config/custom_components/versatile_thermostat/llm/central_configuration.py
 /config/custom_components/versatile_thermostat/recorder_export.py
 /config/custom_components/versatile_thermostat/tpi_history.py
@@ -29,7 +30,7 @@ The following modules must be present together in the integration directory:
 /config/custom_components/versatile_thermostat/tpi_identification.py
 ```
 
-Install these modules from the same revision. `TPIHistory` owns one thermostat's Home Assistant context and sources, while `TPIIdentification` owns its grid and analysis parameters; the two `llm/diagnostic*` modules provide log and plugin reads.
+Install the complete integration from one revision so its configuration schema and LLM modules match. `TPIHistory` owns one thermostat's Home Assistant context and sources, while `TPIIdentification` owns its grid and analysis parameters; the two `llm/diagnostic*` modules provide log and plugin reads.
 
 Directory structure:
 
@@ -44,7 +45,8 @@ Directory structure:
 │   ├── __init__.py
 │   ├── diagnostics.py
 │   ├── diagnostic_time.py
-│   └── central_configuration.py
+│   ├── central_configuration.py
+│   └── exposure.py
 ├── recorder_export.py
 ├── tpi_history.py
 ├── tpi_regulation.py
@@ -57,9 +59,28 @@ Home Assistant discovers integration platforms dynamically and loads `llm/__init
 
 After copying the file, perform a **full restart of Home Assistant**.
 
-> Warning: if `llm/__init__.py` was added manually to a VTherm installation managed by HACS, a future HACS update may replace the integration directory. Keep a copy of the file until it is integrated into the VTherm project itself.
-
 ---
+
+## LLM tool exposure
+
+The optional `llm_mode` setting under `versatile_thermostat` in `configuration.yaml` controls where Home Assistant includes VTherm's specialized tools and their instructions.
+
+| Mode | Assist and conversation agents | Official Home Assistant MCP server |
+| --- | --- | --- |
+| `all` (default) | Available | Available |
+| `mcp_only` | Unavailable | Available |
+| `disabled` | Unavailable | Unavailable |
+
+Omit `llm_mode` to keep the default behavior. Use `mcp_only` to keep advanced VTherm tools for MCP clients and leave more context available to conversation agents that use smaller models.
+
+```yaml
+versatile_thermostat:
+  llm_mode: mcp_only
+```
+
+Add the setting to the existing `versatile_thermostat` section if you have one. Restart Home Assistant to apply the YAML setting.
+
+In all modes, thermostats, temperature regulation, automations, standard `climate.*` actions and Home Assistant's built-in Assist controls for exposed entities remain available. When enabled for a client, specialized VTherm tools still require the appropriate entity exposure and permissions.
 
 ## 2. Exposed tools
 
@@ -687,16 +708,19 @@ Set climate.thermostat_salon HVAC mode to off.
 
 ## 21. No VTherm tool appears
 
+Check `llm_mode` first. Use `all` or `mcp_only` for clients connected through the official MCP server and `all` for conversation agents.
+
 Check:
 
 1. that the file exists here:
 
    ```text
    /config/custom_components/versatile_thermostat/llm/__init__.py
-/config/custom_components/versatile_thermostat/recorder_export.py
-/config/custom_components/versatile_thermostat/tpi_history.py
-/config/custom_components/versatile_thermostat/tpi_regulation.py
-/config/custom_components/versatile_thermostat/tpi_identification.py
+   /config/custom_components/versatile_thermostat/llm/exposure.py
+   /config/custom_components/versatile_thermostat/recorder_export.py
+   /config/custom_components/versatile_thermostat/tpi_history.py
+   /config/custom_components/versatile_thermostat/tpi_regulation.py
+   /config/custom_components/versatile_thermostat/tpi_identification.py
    ```
 
 2. Home Assistant has been restarted;

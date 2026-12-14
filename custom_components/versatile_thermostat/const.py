@@ -15,6 +15,7 @@ from homeassistant.const import CONF_NAME, Platform
 from homeassistant.components.climate.const import ClimateEntityFeature  # pylint: disable=unused-import
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
 
 from vtherm_api.const import DOMAIN, VTHERM_API_NAME, DEVICE_MANUFACTURER, DEVICE_MODEL, get_tz, NowClass, EventType
@@ -212,6 +213,12 @@ CONF_SHORT_EMA_PARAMS = "short_ema_params"
 CONF_SAFETY_MODE = "safety_mode"
 CONF_MAX_ON_PERCENT = "max_on_percent"
 CONF_LOG_BUFFER_MAX_AGE_HOURS = "log_buffer_max_age_hours"
+CONF_LLM_MODE = "llm_mode"
+LLM_MODE_ALL = "all"
+LLM_MODE_MCP_ONLY = "mcp_only"
+LLM_MODE_DISABLED = "disabled"
+DEFAULT_LLM_MODE = LLM_MODE_ALL
+DATA_LLM_MODE: HassKey[str] = HassKey(f"{DOMAIN}_{CONF_LLM_MODE}")
 
 CONF_USE_MAIN_CENTRAL_CONFIG = "use_main_central_config"
 CONF_USE_TPI_CENTRAL_CONFIG = "use_tpi_central_config"
