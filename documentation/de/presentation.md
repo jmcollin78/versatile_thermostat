@@ -101,7 +101,7 @@ Dieser Katalog ist nicht vollständig: Ein Gerät, das nicht aufgeführt ist, is
 - [Störungsbeseitigung](troubleshooting.md): häufige Probleme und ihre Lösungen.
 - [Frühere Protokolle herunterladen](feature-logs-collector.md): gezielte Protokolle sammeln und im [Log-Analyser](https://www.versatile-thermostat.org/de/debugger/) der Website öffnen.
 - [Referenzdokumentation](reference.md): Parameter, Sensoren, Aktionen, Ereignisse und Attribute.
-- [Anmerkungen zum Release](releases.md)
+- [Changelog](../../CHANGELOG.md)
 
 ### Weiterführende Themen
 

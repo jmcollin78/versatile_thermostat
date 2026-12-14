@@ -31,32 +31,14 @@ Versatile Thermostat UI Card (K dispozici na [Github](https://github.com/jmcolli
 # Co je nového?
 ![Nové](images/new-icon.png)
 
-## Verze 12.0
+## Verze 13.0
 
-- **Sledování podkladového zařízení opouští jádro**: přepínač `Follow underlying temp change` u termostatů `over_climate` a logika sledování, kterou řídil, se odstraňují. Funkci zajišťuje plugin [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes). Přidává přepínač ke každému termostatu `over_climate`, který má vlastní nastavení pluginu nebo používá jeho globální nastavení. Globální nastavení poskytuje výchozí hodnoty, nikoli společný přepínač.
-- **Stávající automatizace fungují dál**: plugin přebírá identifikátor entity přepínače, který dříve vytvářelo jádro, takže automatizace a skripty, které jej používají, není třeba měnit.
+- **Automatické spouštění/zastavení opouští jádro**: vestavěná funkce se odstraňuje — její konfigurační krok a položka menu, její algoritmus a přepínač povolení a volič režimu zastavení, které publikovala. Automatické spouštění/zastavení zajišťuje plugin [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop), který se tak stává jediným způsobem, jak ji používat.
+- **Stávající instalace se migrují**: zastaralé konfigurační klíče se odstraňují a osiřelé entity jádra se mažou z registru entit, aby plugin znovu vytvořil své ovládací prvky pod stejnými identifikátory entit. Karty, automatizace a skripty, které je používají, není třeba měnit.
+- **Jádro si ponechává to, co čtou plugin, karty a diagnostika**: zastavený termostat nadále uvádí důvod automatického spuštění/zastavení a atributy `is_auto_start_stop_configured` a `auto_start_stop_manager` i událost `versatile_thermostat_auto_start_stop_event` se nadále publikují.
+- **Úroveň detekce**: úroveň uložená funkcí jádra se nepřebírá. Termostat, který plugin zatím nepokrývá, začíná na výchozí úrovni pluginu; nastavte ji v pluginu.
 
-## Verze 11.0
-
-- **Auto TPI přepsáno** (viz [Auto TPI](documentation/cs/feature-autotpi.md)):
-  - Kint se učí na oknech nárůstu teploty dimenzovaných podle rychlosti nárůstu, směrem k cílové rychlosti dané **dobou ohřevu** topného tělesa. Zašuměné senzory nebo krok 0,1 °C již nestlačují Kint dolů.
-  - Kext se učí až po stabilizaci místnosti poblíž žádané hodnoty, jako vážený průměr. Kontinuální Kext si zachovává pevné vyhlazení a regulace jej používá okamžitě.
-  - Konfigurace si ponechává pouze dobu ohřevu a kontinuální Kext. Topný výkon, bootstrap, typ učení, pokročilé parametry, agresivita a doba chladnutí se odstraňují.
-  - Dříve naučené koeficienty mohou být chybné: oprava vyzve ke spuštění nového učebního běhu. Akce `auto_tpi_calibrate_capacity` se odstraňuje.
-- **Prahové hodnoty TPI**: horní a dolní práh fungují jako hystereze pouze na teplotu a již nezávisí na sklonu teploty.
-- **Funkce nahrazené pluginy**: čtyři funkce jádra jsou nahrazeny pluginy. Konfigurační formuláře na to upozorňují a odkazují na katalog pluginů; stávající konfigurace funguje dál:
-  - automatické spouštění/zastavení, pluginem [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop),
-  - detekce poruchy vytápění, pluginem [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection),
-  - auto-fan, pluginem [vtherm_auto_fan_extended](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_fan_extended),
-  - sledování změn teploty podřízeného zařízení (`Follow underlying temp change`), pluginem [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes).
-- **Odstranění nahrazených funkcí začátkem roku 2027**: tyto funkce jádra zmizí začátkem roku 2027. Je důležité se na to připravit a přejít na pluginy už nyní.
-- **Přichází VTherm Dashboard**: [VTherm Dashboard](https://www.versatile-thermostat.org/en/plugins/#bontiv/vtherm_dashboard) přidává do postranního menu Home Assistant stránku Versatile Thermostat. Sdružuje přehled celé domácnosti, detailní pohled na každý termostat a **celou jejich konfiguraci na jednom místě**, s náhledem účinku nastavení před uložením. Centralizuje také konfiguraci všech pluginů ekosystému. Jeho cílem je postupně nahradit současný konfigurační postup (ConfigFlow).
-
-## Verze 10.6
-
-- **Rozšířené diagnostické nástroje LLM/MCP**: čtení nabízená asistentovi zahrnují centrální konfiguraci a u každého _VTherm_ jeho skupiny dědičnosti; diagnostika rozlišuje centrální nastavení, efektivní hodnoty, centrální režim a kotel. Další nástroje pokrývají diagnostiku termostatu a historii Recorderu pouze pro čtení.
-
-Historie vydání je k dispozici [zde](documentation/cs/releases.md)
+Úplný seznam změn je k dispozici [zde](CHANGELOG.md)
 
 # 🍻 Děkuji za piva 🍻
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)
@@ -110,7 +92,7 @@ Dokumentace je nyní rozdělena do několika stránek pro snadnější čtení a
 24. [Referenční dokumentace](documentation/cs/reference.md)
 25. [Příklady ladění](documentation/cs/tuning-examples.md)
 26. [Řešení problémů](documentation/cs/troubleshooting.md)
-27. [Poznámky k verzím](documentation/cs/releases.md)
+27. [Seznam změn](CHANGELOG.md)
 
 # Některé výsledky
 

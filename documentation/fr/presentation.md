@@ -101,7 +101,7 @@ Ce catalogue n'est pas exhaustif : un matériel qui n'y figure pas n'est pas for
 - [Dépannages](troubleshooting.md) : les problèmes fréquents et leurs solutions.
 - [Télécharger les logs](feature-logs-collector.md) : collecter des logs ciblés, puis les ouvrir dans l'[analyseur de logs](https://www.versatile-thermostat.org/fr/debugger/) du site.
 - [Documentation de référence](reference.md) : paramètres, capteurs, actions, événements et attributs.
-- [Notes de versions](releases.md)
+- [Journal des modifications](../../CHANGELOG.md)
 
 ### Aller plus loin
 

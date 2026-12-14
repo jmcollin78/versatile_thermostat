@@ -27,32 +27,14 @@ Versatile Thermostat UI Card (Available on [Github](https://github.com/jmcollin7
 # What's New?
 ![New](images/new-icon.png)
 
-## Release 12.0
+## Release 13.0
 
-- **Underlying tracking leaves the core**: the `Follow underlying temp change` switch of `over_climate` thermostats and the tracking logic it drove are removed. The feature is provided by the [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes) plugin, which adds a switch to each `over_climate` thermostat with dedicated plugin settings or covered by the plugin's global settings. Global settings provide defaults; they do not have a master switch.
-- **Existing automations keep working**: the plugin takes over the entity identifier of the switch previously published by the core, so the automations and scripts that use it need no change.
+- **Auto-start/stop leaves the core**: the built-in auto-start/stop feature is removed — its configuration step and menu entry, its algorithm, and the enable switch and stop-mode selector it published. Auto-start/stop is provided by the [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop) plugin, which becomes the only way to use it.
+- **Existing installations are migrated**: the obsolete configuration keys are dropped and the orphaned core entities are removed from the entity registry, so the plugin recreates its controls under the same entity identifiers. Cards, automations and scripts that use them need no change.
+- **The core keeps what the plugin, the cards and the diagnostics read**: a stopped thermostat still reports its auto-start/stop reason, and the `is_auto_start_stop_configured` and `auto_start_stop_manager` attributes and the `versatile_thermostat_auto_start_stop_event` event are still published.
+- **Detection level**: the level stored by the core feature is not handed over. A thermostat that the plugin does not cover yet starts at the plugin's default level; set it in the plugin.
 
-## Release 11.0
-
-- **Auto TPI rewritten** (see [Auto TPI](documentation/en/feature-autotpi.md)):
-  - Kint is learned over temperature-rise windows sized from the rise speed, towards a target speed set by the emitter's **heating time**. Noisy sensors or 0.1 °C steps no longer drive Kint downwards.
-  - Kext is learned once the room is stable near the setpoint, as a weighted average. The continuous Kext keeps a fixed smoothing and is used immediately by the regulation.
-  - The configuration keeps only the heating time and the continuous Kext. Heating capacity, bootstrap, learning type, advanced parameters, aggressiveness and cooling time are removed.
-  - Coefficients learned before may be wrong: a repair asks you to start a new learning session. The `auto_tpi_calibrate_capacity` action is removed.
-- **TPI thresholds**: the high and low thresholds act as a hysteresis on temperature only and no longer depend on the temperature slope.
-- **Features replaced by plugins**: four core features are replaced by plugins. The configuration forms say so and point to the plugins catalog; the existing configuration keeps working:
-  - auto-start/stop, by [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop),
-  - heating failure detection, by [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection),
-  - auto-fan, by [vtherm_auto_fan_extended](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_fan_extended),
-  - following the underlying temperature changes (`Follow underlying temp change`), by [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes).
-- **Replaced features removed in early 2027**: these core features will disappear in early 2027. It matters to prepare for it by switching to the plugins now.
-- **VTherm Dashboard arrives**: [VTherm Dashboard](https://www.versatile-thermostat.org/en/plugins/#bontiv/vtherm_dashboard) adds a Versatile Thermostat page to the Home Assistant sidebar. It brings the whole-home overview, a detailed view of every thermostat and **all their configuration in one place**, with a preview of the effect of the settings before saving. It also centralises the configuration of every ecosystem plugin. Its goal is to eventually replace the current configuration flow (ConfigFlow).
-
-## Release 10.6
-
-- **Enriched LLM/MCP diagnostic tools** (see [LLM/MCP integration](documentation/en/feature-llm-mcp.md)): the readings exposed to the assistant include the central configuration and, for each _VTherm_, its inheritance groups; diagnostics distinguish central settings, effective values, central mode and boiler. Additional tools cover the diagnosis of a thermostat and the Recorder history in read-only mode.
-
-The release history is available [here](documentation/en/releases.md)
+The complete changelog is available [here](CHANGELOG.md)
 
 # 🍻 Thanks for the beers 🍻
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)
@@ -124,7 +106,7 @@ The documentation is now divided into several pages for easier reading and searc
 24. [Reference documentation](documentation/en/reference.md)
 25. [Tuning examples](documentation/en/tuning-examples.md)
 26. [Troubleshooting](documentation/en/troubleshooting.md)
-27. [Release notes](documentation/en/releases.md)
+27. [Changelog](CHANGELOG.md)
 
 # Some results
 
