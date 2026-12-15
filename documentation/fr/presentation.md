@@ -84,7 +84,7 @@ Ce catalogue n'est pas exhaustif : un matériel qui n'y figure pas n'est pas for
   - [Verrouillage](feature-lock.md) : empêcher les modifications depuis l'interface ou les automatisations.
 - **Sécurité**
   - [Configuration avancée et mode sécurité](feature-advanced.md) : capteur qui ne répond plus, état incohérent des équipements.
-  - [Détection d'anomalie de chauffe](feature-heating-failure-detection.md) : la température ne suit pas la commande.
+  - [Plugin de détection d'anomalie de chauffe](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_heating_failure_detection) : la température ne suit pas la commande.
 
 ### Régulation
 

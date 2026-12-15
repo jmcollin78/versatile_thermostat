@@ -2,7 +2,7 @@
 
 """Test the Security featrure"""
 
-from unittest.mock import patch, call, PropertyMock, MagicMock
+from unittest.mock import patch, call, PropertyMock, MagicMock, AsyncMock
 from datetime import timedelta, datetime
 import logging
 import asyncio
@@ -18,6 +18,7 @@ from custom_components.versatile_thermostat.thermostat_switch import (
 from custom_components.versatile_thermostat import (
     _remove_core_auto_start_stop_entities,
     async_migrate_entry,
+    async_setup_entry,
 )
 from .commons import *  # pylint: disable=wildcard-import, unused-wildcard-import
 
@@ -423,3 +424,48 @@ async def test_cleanup_without_created_entities_is_harmless(hass: HomeAssistant,
         assert _remove_core_auto_start_stop_entities(hass, entry) == 0
 
     assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
+
+
+@pytest.mark.parametrize("minor_version", [5, 6])
+@pytest.mark.parametrize("enabled", [False, True])
+async def test_heating_failure_cleanup_for_old_and_current_entries(hass: HomeAssistant, minor_version, enabled, caplog):
+    """The cleanup preserves unrelated entries and plugin entities at either version."""
+    from homeassistant.helpers import entity_registry as er
+
+    entry = MockConfigEntry(
+        version=2,
+        minor_version=minor_version,
+        domain=DOMAIN,
+        title="Migration",
+        data={CONF_NAME: "Migration", CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH,
+              **{key: "legacy" for key in OBSOLETE_HEATING_FAILURE_DETECTION_KEYS},
+              "use_heating_failure_detection_feature": enabled},
+    )
+    other = MockConfigEntry(domain=DOMAIN, title="Other", data={CONF_NAME: "Other"})
+    entry.add_to_hass(hass)
+    other.add_to_hass(hass)
+    registry = er.async_get(hass)
+    legacy = _register_feature_entity(registry, entry, "binary_sensor.renamed", "old_name_heating_failure_state")
+    other_legacy = _register_feature_entity(registry, other, "binary_sensor.other", "other_heating_failure_state")
+    plugin = registry.async_get_or_create("binary_sensor", "vtherm_heating_failure_detection",
+                                          "plugin_heating_failure_state", config_entry=entry)
+    unrelated = _register_feature_entity(registry, entry, "binary_sensor.safety", "old_name_safety_state")
+
+    if minor_version == 5:
+        assert await async_migrate_entry(hass, entry)
+    else:
+        with patch("custom_components.versatile_thermostat.VersatileThermostatAPI.get_vtherm_api") as get_api, \
+             patch.object(hass.config_entries, "async_forward_entry_setups", new_callable=AsyncMock):
+            get_api.return_value.init_vtherm_links = AsyncMock()
+            assert await async_setup_entry(hass, entry)
+            assert await async_setup_entry(hass, entry)
+
+    assert (entry.version, entry.minor_version) == (2, 6)
+    assert not any(key in entry.data for key in OBSOLETE_HEATING_FAILURE_DETECTION_KEYS)
+    assert entry.data[CONF_NAME] == "Migration"
+    assert registry.async_get(legacy.entity_id) is None
+    assert registry.async_get(other_legacy.entity_id) == other_legacy
+    assert registry.async_get(plugin.entity_id) == plugin
+    assert registry.async_get(unrelated.entity_id) == unrelated
+    notices = [record for record in caplog.records if "removed legacy heating failure detection settings" in record.message]
+    assert len(notices) == int(enabled)

@@ -31,7 +31,6 @@
                     "valve_regulation": "阀门调节配置",
                     "sync_device_internal_temp": "同步设备温度",
                     "lock": "锁定",
-                    "heating_failure_detection": "加热故障检测 (已弃用)",
                     "auto_tpi_configuration": "Auto TPI - 配置",
                     "finalize": "全部完成",
                     "configuration_not_complete": "配置未完成",
@@ -91,11 +90,7 @@
                     "use_motion_feature": "使用运动检测",
                     "use_power_feature": "使用功率管理",
                     "use_presence_feature": "使用在家状态检测",
-                    "use_central_boiler_feature": "使用中央锅炉。勾选后为中央锅炉添加控制。此复选框生效后，还需要配置将控制中央锅炉的 VTherm。如果某个 VTherm 需要加热，锅炉将开启；如果没有 VTherm 需要加热，锅炉将关闭。开启/关闭中央锅炉的命令在相关配置页面中设置。",
-                    "use_heating_failure_detection_feature": "使用加热故障检测"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "已弃用：已由插件 {heating_failure_detection_plugin_link} 取代。核心配置仍可正常使用，但新安装应使用该插件。"
+                    "use_central_boiler_feature": "使用中央锅炉。勾选后为中央锅炉添加控制。此复选框生效后，还需要配置将控制中央锅炉的 VTherm。如果某个 VTherm 需要加热，锅炉将开启；如果没有 VTherm 需要加热，锅炉将关闭。开启/关闭中央锅炉的命令在相关配置页面中设置。"
                 }
             },
             "type": {
@@ -329,28 +324,6 @@
                     "sync_entity_ids": "用于同步底层设备内部温度的实体列表。每个底层设备应该有一个。如果选中复选框，则应为校准实体，否则应为温度实体。两者都是 `number` 实体。"
                 }
             },
-            "heating_failure_detection": {
-                "title": "加热故障检测",
-                "description": "配置加热故障检测功能。当预期加热但温度不升高时，或者当加热关闭但温度持续升高时，该功能会检测到异常情况。 已弃用的功能，已由插件 {heating_failure_detection_plugin_link} 取代。核心配置仍可正常使用，但新安装应使用该插件。",
-                "data": {
-                    "use_heating_failure_detection_feature": "启用加热故障检测",
-                    "use_heating_failure_detection_central_config": "使用中央加热故障检测配置",
-                    "heating_failure_threshold": "加热故障阈值",
-                    "cooling_failure_threshold": "冷却故障阈值",
-                    "heating_failure_detection_delay": "检测延迟（分钟）",
-                    "temperature_change_tolerance": "温度变化容限 (°C)",
-                    "failure_detection_enable_template": "检测启用模板"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "使用 TPI 启用 VTherms 加热异常检测",
-                    "use_heating_failure_detection_central_config": "勾选使用中央加热故障检测配置。取消选中为此 VTherm 使用特定参数",
-                    "heating_failure_threshold": "开启百分比阈值，高于该阈值加热将导致温度升高 (0.9 = 90%)",
-                    "cooling_failure_threshold": "开启百分比阈值，低于该阈值温度不应升高 (0.0 = 0%)",
-                    "heating_failure_detection_delay": "检查温度是否按预期变化前需要等待的时间（分钟）",
-                    "temperature_change_tolerance": "考虑显著的最小温度变化度。忽略较小的变化以过滤传感器噪声（默认值：0.5°C）",
-                    "failure_detection_enable_template": "可选的 Jinja2 模板，必须返回 True 才能启用检测。当外部热源处于活动状态时（例如，双花括号中的 `is_state('binary_sensor.wood_stove', 'off')`），可用于暂时禁用检测。如果为空，则始终启用检测。"
-                }
-            },
             "humidity": {
                 "title": "湿度",
                 "description": "使用外部湿度传感器。检测到的传感器：{humidity_detected}",
@@ -413,7 +386,6 @@
                     "valve_regulation": "阀门调节配置",
                     "sync_device_internal_temp": "同步设备温度",
                     "lock": "锁定",
-                    "heating_failure_detection": "加热故障检测 (已弃用)",
                     "finalize": "全部完成",
                     "configuration_not_complete": "配置未完成",
                     "humidity": "湿度"
@@ -472,11 +444,7 @@
                     "use_motion_feature": "使用运动检测",
                     "use_power_feature": "使用功率管理",
                     "use_presence_feature": "使用在家状态检测",
-                    "use_central_boiler_feature": "使用中央锅炉。勾选后为中央锅炉添加控制。此复选框生效后，还需要配置将控制中央锅炉的 VTherm。如果某个 VTherm 需要加热，锅炉将开启；如果没有 VTherm 需要加热，锅炉将关闭。开启/关闭中央锅炉的命令在相关配置页面中设置。",
-                    "use_heating_failure_detection_feature": "使用加热故障检测"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "已弃用：已由插件 {heating_failure_detection_plugin_link} 取代。核心配置仍可正常使用，但新安装应使用该插件。"
+                    "use_central_boiler_feature": "使用中央锅炉。勾选后为中央锅炉添加控制。此复选框生效后，还需要配置将控制中央锅炉的 VTherm。如果某个 VTherm 需要加热，锅炉将开启；如果没有 VTherm 需要加热，锅炉将关闭。开启/关闭中央锅炉的命令在相关配置页面中设置。"
                 }
             },
             "type": {
@@ -712,28 +680,6 @@
                     "auto_tpi_continuous_kext": "选中以启用 AutoTPI 会话之外的外部系数 (Kext) 的持续学习。"
                 }
             },
-            "heating_failure_detection": {
-                "title": "加热故障检测 - {name}",
-                "description": "配置加热故障检测功能。当预期加热但温度不升高时，或者当加热关闭但温度持续升高时，该功能会检测到异常情况。 已弃用的功能，已由插件 {heating_failure_detection_plugin_link} 取代。核心配置仍可正常使用，但新安装应使用该插件。",
-                "data": {
-                    "use_heating_failure_detection_feature": "启用加热故障检测",
-                    "use_heating_failure_detection_central_config": "使用中央加热故障检测配置",
-                    "heating_failure_threshold": "加热故障阈值",
-                    "cooling_failure_threshold": "冷却故障阈值",
-                    "heating_failure_detection_delay": "检测延迟（分钟）",
-                    "temperature_change_tolerance": "温度变化容限 (°C)",
-                    "failure_detection_enable_template": "检测启用模板"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "使用 TPI 启用 VTherms 加热异常检测",
-                    "use_heating_failure_detection_central_config": "勾选使用中央加热故障检测配置。取消选中为此 VTherm 使用特定参数",
-                    "heating_failure_threshold": "开启百分比阈值，高于该阈值加热将导致温度升高 (0.9 = 90%)",
-                    "cooling_failure_threshold": "开启百分比阈值，低于该阈值温度不应升高 (0.0 = 0%)",
-                    "heating_failure_detection_delay": "检查温度是否按预期变化前需要等待的时间（分钟）",
-                    "temperature_change_tolerance": "考虑显著的最小温度变化度。忽略较小的变化以过滤传感器噪声（默认值：0.5°C）",
-                    "failure_detection_enable_template": "可选的 Jinja2 模板，必须返回 True 才能启用检测。当外部热源处于活动状态时（例如，双花括号中的 `is_state('binary_sensor.wood_stove', 'off')`），可用于暂时禁用检测。如果为空，则始终启用检测。"
-                }
-            },
             "humidity": {
                 "title": "湿度 - {name}",
                 "description": "使用外部湿度传感器。检测到的传感器：{humidity_detected}",
@@ -842,9 +788,6 @@
         "binary_sensor": {
             "safety_state": {
                 "name": "安全状态"
-            },
-            "heating_failure_state": {
-                "name": "加热故障状态"
             },
             "overpowering_state": {
                 "name": "过载状态"

@@ -677,19 +677,6 @@ def _read_plugins(hass, entity_id, target, observed_at):
     if not isinstance(config, Mapping):
         categories["CAT-01"]["status"] = "partial"
         categories["CAT-01"]["reasons"].append("target_configuration_unavailable")
-    elif config.get("use_heating_failure_detection_feature"):
-        unresolved.append(
-            {
-                "observation_id": f"legacy_failure:{target[1]}",
-                "link_proof": "unproven",
-                "relation": "legacy_merged",
-                "target": entity_id,
-                "source": "merged_target_configuration.use_heating_failure_detection_feature",
-                "facts": {"external_plugin_application": _fact(reason="native_or_external_producer_unverifiable")},
-            }
-        )
-        categories["CAT-02"]["status"] = "partial"
-        categories["CAT-02"]["reasons"].append("native_or_external_producer_unverifiable")
     partial_discovery = any(item["status"] != "complete" for item in categories.values())
     diagnostic_statuses = [plugin["diagnostics"]["status"] for plugin in plugins]
     if unresolved:

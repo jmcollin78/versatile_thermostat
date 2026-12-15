@@ -96,7 +96,7 @@ Dla wygody Użytkownika, a także w celu dostępu do pomocy kontekstowej podczas
 25. [Przykłady dostrajania układu](documentation/pl/tuning-examples.md)
 26. [Usuwanie problemów](documentation/pl/troubleshooting.md)
 27. [Lista zmian](CHANGELOG.md)
-28. [Wykrywanie awarii ogrzewania](documentation/pl/feature-heating-failure-detection.md)
+28. [Wtyczka wykrywania awarii ogrzewania](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection)
 
 ---
 # Kilka przykładów...

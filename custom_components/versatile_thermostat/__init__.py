@@ -19,6 +19,7 @@ from homeassistant.const import UnitOfTemperature
 from homeassistant.helpers.entity_registry import (
     RegistryEntry,
     async_get as async_get_entity_registry,
+    async_entries_for_config_entry,
 )
 
 from vtherm_api.log_collector import VThermLogHandler, async_export_logs, async_register_log_download_endpoint, DEFAULT_MAX_AGE_HOURS
@@ -149,6 +150,17 @@ async def reload_all_vtherm(hass):
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Versatile Thermostat from a config entry."""
+
+    _remove_core_heating_failure_entity(hass, entry)
+    if any(key in entry.data for key in OBSOLETE_HEATING_FAILURE_DETECTION_KEYS):
+        was_enabled = entry.data.get("use_heating_failure_detection_feature") is True
+        data = {key: value for key, value in entry.data.items() if key not in OBSOLETE_HEATING_FAILURE_DETECTION_KEYS}
+        hass.config_entries.async_update_entry(entry, data=data)
+        if was_enabled:
+            _LOGGER.warning(
+                "%s - removed legacy heating failure detection settings; configure the external plugin to use detection",
+                entry.data.get(CONF_NAME),
+            )
 
     name = entry.data.get(CONF_NAME)
     _LOGGER.debug(
@@ -350,6 +362,14 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry):
             for key in OBSOLETE_AUTO_START_STOP_KEYS:
                 new.pop(key, None)
             _remove_core_auto_start_stop_entities(hass, config_entry)
+            if new.get("use_heating_failure_detection_feature") is True:
+                _LOGGER.warning(
+                    "%s - removed legacy heating failure detection settings; configure the external plugin to use detection",
+                    config_entry.data.get(CONF_NAME),
+                )
+            for key in OBSOLETE_HEATING_FAILURE_DETECTION_KEYS:
+                new.pop(key, None)
+            _remove_core_heating_failure_entity(hass, config_entry)
 
         # Update the config entry with migrated data
         hass.config_entries.async_update_entry(config_entry, data=new, version=CONFIG_VERSION, minor_version=CONFIG_MINOR_VERSION)
@@ -359,6 +379,19 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry):
         _LOGGER.info("No migration needed")
 
     return True
+
+
+def _remove_core_heating_failure_entity(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove only the legacy core failure sensor belonging to this entry."""
+    registry = async_get_entity_registry(hass)
+    for entity in async_entries_for_config_entry(registry, entry.entry_id):
+        if (
+            entity.platform == DOMAIN
+            and entity.domain == "binary_sensor"
+            and entity.unique_id.endswith("_heating_failure_state")
+        ):
+            registry.async_remove(entity.entity_id)
+            _LOGGER.info("%s - removed legacy heating failure sensor %s", entry.data.get(CONF_NAME), entity.entity_id)
 
 
 # Unique-id suffixes of the legacy core auto-start/stop entities cleaned up on migration.

@@ -181,8 +181,8 @@ class FakeHeatingFailureFeatureManagerFactory(FakeExternalFeatureManagerFactory)
     name = "heating_failure_detection"
 
 
-async def test_heating_failure_detection_prefers_the_plugin_over_the_core(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event):
-    """The heating failure detection resolves to the plugin manager when one is registered, not to the core one."""
+async def test_heating_failure_detection_uses_external_manager(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event):
+    """The stable heating failure slot resolves to the external manager."""
     api = VersatileThermostatAPI.get_vtherm_api(hass)
     api.register_feature_manager(FakeHeatingFailureFeatureManagerFactory())
 
@@ -193,9 +193,15 @@ async def test_heating_failure_detection_prefers_the_plugin_over_the_core(hass: 
 
         external_manager = entity.get_feature_manager("heating_failure_detection")
         assert isinstance(external_manager, FakeExternalFeatureManager)
-        assert external_manager is not entity.heating_failure_detection_manager
     finally:
         api.unregister_feature_manager("heating_failure_detection")
+
+
+async def test_heating_failure_detection_absent_without_plugin(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event):
+    """No built-in manager occupies the heating failure slot."""
+    await _setup_only_entry(hass)
+    entity: ThermostatOverClimate = search_entity(hass, "climate.theoverclimatemockname", "climate")
+    assert entity.get_feature_manager("heating_failure_detection") is None
 
 
 async def test_auto_start_stop_manager_is_none_without_external_plugin(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event):

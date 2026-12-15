@@ -376,16 +376,14 @@ async def test_local_diagnostic_failure_preserves_plugin(fixture, monkeypatch):
     assert "private failure" not in json.dumps(result.data)
 
 
-async def test_failure_global_and_legacy_are_not_claimed_applied(fixture):
+async def test_failure_global_is_not_claimed_applied(fixture):
     domain = "vtherm_heating_failure_detection"
     fixture.entries[domain] = [entry(domain, "global", {"enabled": False})]
     fixture.hass.data[domain] = {"entries": {"global": {"enabled": False}}}
-    fixture.thermostat.entry_infos["use_heating_failure_detection_feature"] = True
     result = await call(diag.GetVThermPluginsTool(llm.READ_ONLY_ANNOTATIONS), fixture)
     plugin = result.data["plugins"][0]
     assert plugin["links"][0]["applies_to_target"]["knowledge"] == "unknown"
     assert plugin["facts"]["configuration_applied"]["knowledge"] == "unknown"
-    assert result.data["unresolved_links"][0]["link_proof"] == "unproven"
 
 
 async def test_unloaded_failure_global_is_not_claimed_applicable(fixture):

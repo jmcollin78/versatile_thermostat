@@ -77,7 +77,6 @@ from .feature_window_manager import FeatureWindowManager
 from .feature_safety_manager import FeatureSafetyManager
 from .feature_lock_manager import FeatureLockManager
 from .feature_timed_preset_manager import FeatureTimedPresetManager
-from .feature_heating_failure_detection_manager import FeatureHeatingFailureDetectionManager
 from .feature_repair_incorrect_state_manager import FeatureRepairIncorrectStateManager
 from .feature_humidity_manager import FeatureHumidityManager
 from .inhibition_manager import InhibitionManager, ATTR_INHIBITION
@@ -105,7 +104,7 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         .union(FeatureSafetyManager.unrecorded_attributes)
         .union(FeatureLockManager.unrecorded_attributes)
         .union(FeatureTimedPresetManager.unrecorded_attributes)
-        .union(FeatureHeatingFailureDetectionManager.unrecorded_attributes)
+        .union(frozenset({"is_heating_failure_detection_configured", "heating_failure_detection_manager"}))
         .union(FeatureRepairIncorrectStateManager.unrecorded_attributes)
         .union(FeatureHumidityManager.unrecorded_attributes)
     )
@@ -227,7 +226,6 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         self._safety_manager: FeatureSafetyManager = FeatureSafetyManager(self, hass)
         self._lock_manager: FeatureLockManager = FeatureLockManager(self, hass)
         self._timed_preset_manager: FeatureTimedPresetManager = FeatureTimedPresetManager(self, hass)
-        self._heating_failure_detection_manager: FeatureHeatingFailureDetectionManager = FeatureHeatingFailureDetectionManager(self, hass)
         self._repair_incorrect_state_manager: FeatureRepairIncorrectStateManager = FeatureRepairIncorrectStateManager(self, hass)
         self._humidity_manager: FeatureHumidityManager = FeatureHumidityManager(self, hass)
 
@@ -238,7 +236,6 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         self.register_manager(self._safety_manager)
         self.register_manager(self._lock_manager)
         self.register_manager(self._timed_preset_manager)
-        self.register_manager(self._heating_failure_detection_manager)
         self.register_manager(self._repair_incorrect_state_manager)
         self.register_manager(self._humidity_manager)
 
@@ -1300,11 +1297,6 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         return self._timed_preset_manager
 
     @property
-    def heating_failure_detection_manager(self) -> FeatureHeatingFailureDetectionManager:
-        """Get the heating failure detection manager"""
-        return self._heating_failure_detection_manager
-
-    @property
     def repair_incorrect_state_manager(self) -> FeatureRepairIncorrectStateManager:
         """Get the repair incorrect state manager"""
         return self._repair_incorrect_state_manager
@@ -2036,11 +2028,6 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
                     manager.name,
                     exc,
                 )
-
-        # Preserve the legacy manager until existing entries have migrated, but
-        # let an external manager with the same stable name take precedence.
-        if not self._external_managers.has_manager(HEATING_FAILURE_DETECTION_STABLE_NAME):
-            await self._heating_failure_detection_manager.refresh_state()
 
         # Check and repair state discrepancies
         await self._repair_incorrect_state_manager.check_and_repair()

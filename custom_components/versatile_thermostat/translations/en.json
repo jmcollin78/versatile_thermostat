@@ -32,7 +32,6 @@
                     "sync_device_internal_temp": "Synchronize device temperature",
                     "humidity": "Humidity",
                     "lock": "Lock",
-                    "heating_failure_detection": "Heating failure detection (deprecated)",
                     "auto_tpi_configuration": "Auto TPI - Configuration",
                     "finalize": "All done",
                     "configuration_not_complete": "Configuration not complete"
@@ -91,11 +90,7 @@
                     "use_motion_feature": "Use motion detection",
                     "use_power_feature": "Use power management",
                     "use_presence_feature": "Use presence detection",
-                    "use_central_boiler_feature": "Use a central boiler. Check to add a control to your central boiler. You will have to configure the VTherm which will have a control of the central boiler after selecting this checkbox to take effect. If one VTherm requires heating, the boiler will be turned on. If no VTherm requires heating, the boiler will be turned off. Commands for turning on/off the central boiler are given in the related configuration page",
-                    "use_heating_failure_detection_feature": "Use heating failure detection"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Deprecated: replaced by the {heating_failure_detection_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin."
+                    "use_central_boiler_feature": "Use a central boiler. Check to add a control to your central boiler. You will have to configure the VTherm which will have a control of the central boiler after selecting this checkbox to take effect. If one VTherm requires heating, the boiler will be turned on. If no VTherm requires heating, the boiler will be turned off. Commands for turning on/off the central boiler are given in the related configuration page"
                 }
             },
             "type": {
@@ -340,28 +335,6 @@
                     "use_humidity_feature": "Disable this option to use the underlying climate humidity only.",
                     "humidity_sensor_entity_id": "Leave empty to automatically use the detected sensor."
                 }
-            },
-            "heating_failure_detection": {
-                "title": "Heating failure detection",
-                "description": "Configure the heating failure detection feature. This detects anomalies when heating is expected but temperature doesn't increase, or when heating is off but temperature keeps rising. Deprecated feature, replaced by the {heating_failure_detection_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin.",
-                "data": {
-                    "use_heating_failure_detection_feature": "Enable heating failure detection",
-                    "use_heating_failure_detection_central_config": "Use central heating failure detection configuration",
-                    "heating_failure_threshold": "Heating failure threshold",
-                    "cooling_failure_threshold": "Cooling failure threshold",
-                    "heating_failure_detection_delay": "Detection delay (minutes)",
-                    "temperature_change_tolerance": "Temperature change tolerance (°C)",
-                    "failure_detection_enable_template": "Detection enable template"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Enable the detection of heating anomalies for VTherms with TPI",
-                    "use_heating_failure_detection_central_config": "Check to use the central heating failure detection configuration. Uncheck to use specific parameters for this VTherm",
-                    "heating_failure_threshold": "On percent threshold above which heating should cause temperature increase (0.9 = 90%)",
-                    "cooling_failure_threshold": "On percent threshold below which temperature should not increase (0.0 = 0%)",
-                    "heating_failure_detection_delay": "Time in minutes to wait before checking if temperature has changed as expected",
-                    "temperature_change_tolerance": "Minimum temperature change in degrees to consider significant. Smaller changes are ignored to filter sensor noise (default: 0.5°C)",
-                    "failure_detection_enable_template": "An optional Jinja2 template that must return True to enable detection. Useful to temporarily disable detection when an external heat source is active (e.g., `is_state('binary_sensor.wood_stove', 'off')` in double curly braces). If empty, detection is always enabled."
-                }
             }
         },
         "error": {
@@ -414,7 +387,6 @@
                     "sync_device_internal_temp": "Synchronize device temperature",
                     "humidity": "Humidity",
                     "lock": "Lock",
-                    "heating_failure_detection": "Heating failure detection (deprecated)",
                     "finalize": "All done",
                     "configuration_not_complete": "Configuration not complete"
                 }
@@ -470,11 +442,7 @@
                     "use_motion_feature": "Use motion detection",
                     "use_power_feature": "Use power management",
                     "use_presence_feature": "Use presence detection",
-                    "use_central_boiler_feature": "Use a central boiler. Check to add a control to your central boiler. You will have to configure the VTherm which will have a control of the central boiler after selecting this checkbox to take effect. If one VTherm requires heating, the boiler will be turned on. If no VTherm requires heating, the boiler will be turned off. Commands for turning on/off the central boiler are given in the related configuration page",
-                    "use_heating_failure_detection_feature": "Use heating failure detection"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Deprecated: replaced by the {heating_failure_detection_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin."
+                    "use_central_boiler_feature": "Use a central boiler. Check to add a control to your central boiler. You will have to configure the VTherm which will have a control of the central boiler after selecting this checkbox to take effect. If one VTherm requires heating, the boiler will be turned on. If no VTherm requires heating, the boiler will be turned off. Commands for turning on/off the central boiler are given in the related configuration page"
                 }
             },
             "type": {
@@ -721,28 +689,6 @@
                     "heater_heating_time": "Time for the heater to reach full power after it is switched on (minutes). Auto TPI uses it to set the target response speed of the regulation.\n\n| Type | Heating time |\n| :--- | :--- |\n| Electric radiator | 5mn |\n| Water radiator | 15mn |\n| Underfloor heating | 30mn |",
                     "auto_tpi_continuous_kext": "Check to enable continuous learning of the external coefficient (Kext) outside of AutoTPI sessions."
                 }
-            },
-            "heating_failure_detection": {
-                "title": "Heating failure detection - {name}",
-                "description": "Configure the heating failure detection feature. This detects anomalies when heating is expected but temperature doesn't increase, or when heating is off but temperature keeps rising. Deprecated feature, replaced by the {heating_failure_detection_plugin_link} plugin. The core configuration keeps working, but new installations should use the plugin.",
-                "data": {
-                    "use_heating_failure_detection_feature": "Enable heating failure detection",
-                    "use_heating_failure_detection_central_config": "Use central heating failure detection configuration",
-                    "heating_failure_threshold": "Heating failure threshold",
-                    "cooling_failure_threshold": "Cooling failure threshold",
-                    "heating_failure_detection_delay": "Detection delay (minutes)",
-                    "temperature_change_tolerance": "Temperature change tolerance (°C)",
-                    "failure_detection_enable_template": "Detection enable template"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Enable the detection of heating anomalies for VTherms with TPI",
-                    "use_heating_failure_detection_central_config": "Check to use the central heating failure detection configuration. Uncheck to use specific parameters for this VTherm",
-                    "heating_failure_threshold": "On percent threshold above which heating should cause temperature increase (0.9 = 90%)",
-                    "cooling_failure_threshold": "On percent threshold below which temperature should not increase (0.0 = 0%)",
-                    "heating_failure_detection_delay": "Time in minutes to wait before checking if temperature has changed as expected",
-                    "temperature_change_tolerance": "Minimum temperature change in degrees to consider significant. Smaller changes are ignored to filter sensor noise (default: 0.5°C)",
-                    "failure_detection_enable_template": "An optional Jinja2 template that must return True to enable detection. Useful to temporarily disable detection when an external heat source is active (e.g., `is_state('binary_sensor.wood_stove', 'off')` in double curly braces). If empty, detection is always enabled."
-                }
             }
         },
         "error": {
@@ -840,9 +786,6 @@
         "binary_sensor": {
             "safety_state": {
                 "name": "Safety state"
-            },
-            "heating_failure_state": {
-                "name": "Heating failure state"
             },
             "overpowering_state": {
                 "name": "Overpowering state"

@@ -31,7 +31,6 @@
                     "valve_regulation": "Konfigurace regulace ventilu",
                     "sync_device_internal_temp": "Synchronizace teploty zařízení",
                     "humidity": "Vlhkost",
-                    "heating_failure_detection": "Detekce poruchy vytápění (zastaralé)",
                     "lock": "Správa zámku",
                     "finalize": "Vše hotovo",
                     "configuration_not_complete": "Konfigurace není kompletní",
@@ -91,11 +90,7 @@
                     "use_motion_feature": "Použít detekci pohybu",
                     "use_power_feature": "Použít správu výkonu",
                     "use_presence_feature": "Použít detekci přítomnosti",
-                    "use_central_boiler_feature": "Použít centrální kotel. Zaškrtněte pro přidání ovládání centrálního kotle. Po zaškrtnutí budete muset nakonfigurovat VTherm, který bude mít kontrolu nad centrálním kotlem. Pokud jeden VTherm vyžaduje vytápění, kotel se zapne. Pokud žádný VTherm nevyžaduje vytápění, kotel se vypne. Příkazy pro zapnutí/vypnutí centrálního kotle jsou uvedeny na související konfigurační stránce",
-                    "use_heating_failure_detection_feature": "Použít detekci poruchy vytápění"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Zastaralé: nahrazeno pluginem {heating_failure_detection_plugin_link}. Konfigurace v jádru funguje dál, ale nové instalace by měly používat plugin."
+                    "use_central_boiler_feature": "Použít centrální kotel. Zaškrtněte pro přidání ovládání centrálního kotle. Po zaškrtnutí budete muset nakonfigurovat VTherm, který bude mít kontrolu nad centrálním kotlem. Pokud jeden VTherm vyžaduje vytápění, kotel se zapne. Pokud žádný VTherm nevyžaduje vytápění, kotel se vypne. Příkazy pro zapnutí/vypnutí centrálního kotle jsou uvedeny na související konfigurační stránce"
                 }
             },
             "type": {
@@ -329,28 +324,6 @@
                     "humidity_sensor_entity_id": "Ponechte prázdné pro automatické použití zjištěného senzoru."
                 }
             },
-            "heating_failure_detection": {
-                "title": "Detekce poruchy vytápění",
-                "description": "Nakonfigurujte funkci detekce poruchy vytápění. To detekuje anomálie, když se očekává ohřev, ale teplota se nezvyšuje, nebo když je topení vypnuté, ale teplota stále stoupá. Zastaralá funkce, nahrazena pluginem {heating_failure_detection_plugin_link}. Konfigurace v jádru funguje dál, ale nové instalace by měly používat plugin.",
-                "data": {
-                    "use_heating_failure_detection_feature": "Povolit detekci poruchy vytápění",
-                    "use_heating_failure_detection_central_config": "Použít centrální konfiguraci detekce poruchy vytápění",
-                    "heating_failure_threshold": "Prahová hodnota poruchy vytápění",
-                    "cooling_failure_threshold": "Prahová hodnota poruchy chlazení",
-                    "heating_failure_detection_delay": "Zpoždění detekce (minuty)",
-                    "temperature_change_tolerance": "Tolerance změny teploty (°C)",
-                    "failure_detection_enable_template": "Šablona povolení detekce"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Povolte detekci anomálií ohřevu pro VTherm s TPI",
-                    "use_heating_failure_detection_central_config": "Zaškrtněte pro použití centrální konfigurace detekce poruchy vytápění. Odškrtněte pro použití specifické konfigurace pro tento VTherm",
-                    "heating_failure_threshold": "Prahová hodnota on_percent nad kterou by mělo zahřívání způsobit zvýšení teploty (0,9 = 90 %)",
-                    "cooling_failure_threshold": "Prahová hodnota on_percent pod kterou by se teplota neměla zvýšit (0,0 = 0 %)",
-                    "heating_failure_detection_delay": "Doba v minutách před zkontrolováním, zda se teplota změnila podle očekávání",
-                    "temperature_change_tolerance": "Minimální změna teploty ve stupních, kterou je třeba považovat za významnou. Menší změny jsou ignorovány pro filtrování šumu senzoru (výchozí: 0,5 °C)",
-                    "failure_detection_enable_template": "An optional Jinja2 template that must return True to enable detection. Useful to temporarily disable detection when an external heat source is active (e.g., is_state('binary_sensor.wood_stove', 'off') in double curly braces). If empty, detection is always enabled."
-                }
-            },
             "auto_tpi_configuration": {
                 "title": "Auto TPI - Konfigurace",
                 "description": "Obecná nastavení pro automatické učení TPI.",
@@ -413,7 +386,6 @@
                     "valve_regulation": "Konfigurace regulace ventilu",
                     "sync_device_internal_temp": "Synchronizace teploty zařízení",
                     "humidity": "Vlhkost",
-                    "heating_failure_detection": "Detekce poruchy vytápění (zastaralé)",
                     "lock": "Zámek",
                     "finalize": "Vše hotovo",
                     "configuration_not_complete": "Konfigurace není kompletní"
@@ -470,11 +442,7 @@
                     "use_motion_feature": "Použít detekci pohybu",
                     "use_power_feature": "Použít správu výkonu",
                     "use_presence_feature": "Použít detekci přítomnosti",
-                    "use_central_boiler_feature": "Použít centrální kotel. Zaškrtněte pro přidání ovládání centrálního kotle. Po zaškrtnutí budete muset nakonfigurovat VTherm, který bude mít kontrolu nad centrálním kotlem. Pokud jeden VTherm vyžaduje vytápění, kotel se zapne. Pokud žádný VTherm nevyžaduje vytápění, kotel se vypne. Příkazy pro zapnutí/vypnutí centrálního kotle jsou uvedeny na související konfigurační stránce",
-                    "use_heating_failure_detection_feature": "Použít detekci poruchy vytápění"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Zastaralé: nahrazeno pluginem {heating_failure_detection_plugin_link}. Konfigurace v jádru funguje dál, ale nové instalace by měly používat plugin."
+                    "use_central_boiler_feature": "Použít centrální kotel. Zaškrtněte pro přidání ovládání centrálního kotle. Po zaškrtnutí budete muset nakonfigurovat VTherm, který bude mít kontrolu nad centrálním kotlem. Pokud jeden VTherm vyžaduje vytápění, kotel se zapne. Pokud žádný VTherm nevyžaduje vytápění, kotel se vypne. Příkazy pro zapnutí/vypnutí centrálního kotle jsou uvedeny na související konfigurační stránce"
                 }
             },
             "type": {
@@ -710,28 +678,6 @@
                     "humidity_sensor_entity_id": "Ponechte prázdné pro automatické použití zjištěného senzoru."
                 }
             },
-            "heating_failure_detection": {
-                "title": "Detekce poruchy vytápění - {name}",
-                "description": "Nakonfigurujte funkci detekce poruchy vytápění. To detekuje anomálie, když se očekává ohřev, ale teplota se nezvyšuje, nebo když je topení vypnuté, ale teplota stále stoupá. Zastaralá funkce, nahrazena pluginem {heating_failure_detection_plugin_link}. Konfigurace v jádru funguje dál, ale nové instalace by měly používat plugin.",
-                "data": {
-                    "use_heating_failure_detection_feature": "Povolit detekci poruchy vytápění",
-                    "use_heating_failure_detection_central_config": "Použít centrální konfiguraci detekce poruchy vytápění",
-                    "heating_failure_threshold": "Prahová hodnota poruchy vytápění",
-                    "cooling_failure_threshold": "Prahová hodnota poruchy chlazení",
-                    "heating_failure_detection_delay": "Zpoždění detekce (minuty)",
-                    "temperature_change_tolerance": "Tolerance změny teploty (°C)",
-                    "failure_detection_enable_template": "Šablona povolení detekce"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Povolte detekci anomálií ohřevu pro VTherm s TPI",
-                    "use_heating_failure_detection_central_config": "Zaškrtněte pro použití centrální konfigurace detekce poruchy vytápění. Odškrtněte pro použití specifické konfigurace pro tento VTherm",
-                    "heating_failure_threshold": "Prahová hodnota on_percent nad kterou by mělo zahřívání způsobit zvýšení teploty (0,9 = 90 %)",
-                    "cooling_failure_threshold": "Prahová hodnota on_percent pod kterou by se teplota neměla zvýšit (0,0 = 0 %)",
-                    "heating_failure_detection_delay": "Doba v minutách před zkontrolováním, zda se teplota změnila podle očekávání",
-                    "temperature_change_tolerance": "Minimální změna teploty ve stupních, kterou je třeba považovat za významnou. Menší změny jsou ignorovány pro filtrování šumu senzoru (výchozí: 0,5 °C)",
-                    "failure_detection_enable_template": "An optional Jinja2 template that must return True to enable detection. Useful to temporarily disable detection when an external heat source is active (e.g., is_state('binary_sensor.wood_stove', 'off') in double curly braces). If empty, detection is always enabled."
-                }
-            },
             "auto_tpi_configuration": {
                 "title": "Automatické TPI – Konfigurace – {name}",
                 "description": "Obecná nastavení pro automatické učení TPI.",
@@ -887,9 +833,6 @@
         "binary_sensor": {
             "safety_state": {
                 "name": "Bezpečnostní stav"
-            },
-            "heating_failure_state": {
-                "name": "Stav poruchy vytápění"
             },
             "overpowering_state": {
                 "name": "Stav přetížení"

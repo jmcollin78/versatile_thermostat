@@ -82,7 +82,7 @@ Dokumentace je nyní rozdělena do několika stránek pro snadnější čtení a
 14. [Centralizované řízení všech VTherm](documentation/cs/feature-central-mode.md)
 15. [Řízení ústredního vytápění](documentation/cs/feature-central-boiler.md)
 16. [Pokročilé aspekty, bezpečnostní režim](documentation/cs/feature-advanced.md)
-17. [Detekce poruchy vytápění](documentation/cs/feature-heating-failure-detection.md)
+17. [Plugin detekce poruchy vytápění](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection)
 18. [Samoregulace](documentation/cs/self-regulation.md)
 19. [Auto TPI učení](documentation/cs/feature-autotpi.md)
 20. [Algoritmy](documentation/cs/algorithms.md)
