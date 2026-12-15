@@ -115,7 +115,7 @@ Un plugin construit sur le paquet [`vtherm_api`](https://github.com/jmcollin78/v
 4. tant que la configuration centrale est déchargée (pendant son rechargement, par exemple), le plugin n'est pas interrogé,
 5. dans les logs, la ligne `NEW EVENT` qui annonce une activation ou une désactivation contient `decided by` suivi du nom du module et de la classe du décideur du plugin, quand c'est la réponse du plugin qui a été appliquée.
 
-_VTherm_ n'ajoute aucune règle à la décision du plugin ; par exemple, il ne vérifie pas qu'un radiateur demande de la chauffe. Réglez les seuils sur des valeurs sûres par elles-mêmes : ils reprennent la main dès que le plugin ne décide pas. Les plugins sont listés dans le [catalogue des plugins](https://www.versatile-thermostat.org/en/plugins/) du site.
+_VTherm_ n'ajoute aucune règle à la décision du plugin ; par exemple, il ne vérifie pas qu'un radiateur demande de la chauffe. Réglez les seuils sur des valeurs sûres par elles-mêmes : ils reprennent la main dès que le plugin ne décide pas. Les plugins sont listés dans le [catalogue des plugins](https://www.versatile-thermostat.org/fr/plugins/) du site.
 
 ## Les évènements
 

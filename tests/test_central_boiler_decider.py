@@ -437,7 +437,7 @@ async def test_after_the_central_configuration_is_unloaded_the_decider_is_neithe
     assert len(decider.requests) > asked and pump.is_on  # the re-setup itself asks the decider again
 
 
-# === Both versions: without a decider (as today) and with one ===============================================================================
+# === Both versions: without a decider and with one ==========================================================================================
 # "none": no decider registered, the thresholds decide. "on" / "off": a decider registered with that answer.
 
 VERSIONS = {"without a decider": None, "decider ON": True, "decider OFF": False}
@@ -538,7 +538,7 @@ async def test_both_versions_nothing_is_decided_while_the_boiler_is_not_ready(ha
     assert manager.is_on is None and (decider is None or decider.requests == [])
     assert not _vt_warnings(caplog)  # a request while not ready is silent
     with caplog.at_level(logging.WARNING):
-        await manager.calculate_central_boiler_state(None)  # a direct call warns, as without this change
+        await manager.calculate_central_boiler_state(None)  # a direct call warns, with or without a decider
     assert manager.is_on is None and "is not ready" in caplog.text
 
 
@@ -575,7 +575,7 @@ async def test_both_versions_a_central_configuration_without_commands_cannot_be_
 
 @pytest.mark.parametrize("version", ["without a decider", "decider ON"])
 async def test_both_versions_after_the_central_configuration_is_unloaded(hass: HomeAssistant, init_central_config_with_boiler_fixture, version):
-    """Without a decider VT behaves as without this change; with one, the decider is neither asked nor obeyed."""
+    """Without a decider the manager keeps its own behaviour; with one, the decider is neither asked nor obeyed."""
     pump = MockSwitch(hass, "pompe_chaudiere", "SwitchPompeChaudiere")
     await register_mock_entity(hass, pump, "switch")
     api = VersatileThermostatAPI.get_vtherm_api(hass)
@@ -602,7 +602,7 @@ async def test_both_versions_after_the_central_configuration_is_unloaded(hass: H
     assert not pump.is_on  # the thresholds decide after the unload, in both versions (no demand: OFF)
 
 
-async def test_without_a_decider_the_api_is_dropped_with_the_last_entry_as_today(hass: HomeAssistant, init_central_config_with_boiler_fixture):
+async def test_without_a_decider_the_api_is_dropped_with_the_last_entry(hass: HomeAssistant, init_central_config_with_boiler_fixture):
     api = VersatileThermostatAPI.get_vtherm_api(hass)
     await reload_all_vtherm(hass)
     await hass.async_block_till_done()
@@ -643,22 +643,50 @@ async def test_a_base_exception_of_the_decider_is_not_caught_as_for_every_plugin
     assert manager.is_on is None
 
 
-async def test_a_decider_requesting_from_inside_its_answer_chains_bounded_decisions_without_breaking_the_boiler(hass: HomeAssistant):
-    """Forbidden by the contract; bounded here to show that each request queues one decision, never a nested one."""
-    api, manager = await _ready_boiler(hass)
+async def test_a_decider_requesting_from_inside_its_answer_is_refused_and_the_thresholds_decide(hass: HomeAssistant, caplog):
+    """Forbidden by the contract: the request raises inside the answer, the decision falls back to the thresholds
+    (logged), and no decision is queued, so no chain of decisions starts."""
+    api, manager = await _ready_boiler(hass, power=2000.0)  # the thresholds say ON, the decider OFF
     calls = {"n": 0}
 
     class Requests:
         def decide_central_boiler(self, request):
             calls["n"] += 1
-            if calls["n"] <= 3:
+            if calls["n"] <= 10:  # bounded, so that a chain would end and fail the assertions instead of hanging
                 api.request_central_boiler_decision()
-            return True
+            return False
 
-    api.register_central_boiler_decider(Requests())
-    await hass.async_block_till_done()  # returns: the chain stops with the decider's requests
-    # The immediate activation asks the decider twice in one decision (allowed by the contract)
-    assert calls["n"] >= 4 and _relay(hass) == "on" and manager.is_on is True
+    with caplog.at_level(logging.ERROR):
+        api.register_central_boiler_decider(Requests())
+        await hass.async_block_till_done()
+    asked = calls["n"]
+    assert 1 <= asked < 10 and _relay(hass) == "on" and manager.is_on is True
+    assert "cannot be requested while the decider answers" in caplog.text
+    await hass.async_block_till_done()
+    assert calls["n"] == asked
+
+
+async def test_a_decider_removing_itself_from_inside_its_answer_hands_the_boiler_to_the_thresholds(hass: HomeAssistant, caplog):
+    """Forbidden by the contract: the registration is removed, the request of the removal raises inside the answer,
+    so the thresholds decide at once (ON here) instead of the decider's last answer."""
+    api, manager = await _ready_boiler(hass, power=2000.0)
+    decider = FixedDecider(False)
+    remove = api.register_central_boiler_decider(decider)
+    await hass.async_block_till_done()
+    assert _relay(hass) == "off"
+
+    class RemovesItself:
+        def decide_central_boiler(self, request):
+            remove()
+            return False
+
+    decider.decide_central_boiler = RemovesItself().decide_central_boiler
+    with caplog.at_level(logging.ERROR):
+        api.request_central_boiler_decision()
+        await hass.async_block_till_done()
+    assert api.get_central_boiler_decider() is None
+    assert _relay(hass) == "on" and manager.is_on is True
+    assert "cannot be requested while the decider answers" in caplog.text
 
 
 async def test_rapid_changes_of_mind_end_with_the_last_answer(hass: HomeAssistant):
@@ -672,7 +700,7 @@ async def test_rapid_changes_of_mind_end_with_the_last_answer(hass: HomeAssistan
     assert _relay(hass) == "off" and manager.is_on is False
 
 
-# === Added after the critique of the tests ====================================================================================================
+# === Request content, unload, startup, waiting command entity, real VTherm ====================================================================
 
 
 async def test_the_request_carries_the_threshold_decision_and_the_state_the_core_applied(hass: HomeAssistant):
@@ -699,7 +727,7 @@ def _unload_central_configuration(manager) -> None:
 
 @pytest.mark.parametrize("version", ["without a decider", "decider ON"])
 async def test_both_versions_a_pending_activation_when_the_central_configuration_is_unloaded(hass: HomeAssistant, version):
-    """Without a decider, a pending activation still fires after the unload, as without this change. With a decider,
+    """Without a decider, a pending activation still fires after the unload (the manager's own behaviour). With a decider,
     the re-check at the end of the delay no longer asks it: the thresholds (OFF here) cancel the activation."""
     power = 2000.0 if version == "without a decider" else 0.0
     api, manager, decider = await _boiler_in_version(hass, version, power=power, delay=30)
@@ -713,7 +741,7 @@ async def test_both_versions_a_pending_activation_when_the_central_configuration
 
     await _fire_after(hass, 30)
     if decider is None:
-        assert _relay(hass) == "on"  # as without this change
+        assert _relay(hass) == "on"  # the manager's own behaviour
     else:
         assert _relay(hass) == "off" and len(decider.requests) == asked
 

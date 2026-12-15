@@ -111,7 +111,7 @@ Ein Plugin, das auf dem Paket [`vtherm_api`](https://github.com/jmcollin78/vther
 4. wird das Plugin nicht gefragt, solange die zentrale Konfiguration nicht geladen ist (zum Beispiel während sie neu geladen wird),
 5. enthält in den Logs die Zeile `NEW EVENT`, die eine Aktivierung oder Deaktivierung ankündigt, `decided by` gefolgt vom Modul- und Klassennamen des Entscheiders des Plugins, wenn die Antwort des Plugins angewendet wurde.
 
-_VTherm_ fügt der Entscheidung des Plugins keine eigene Regel hinzu; zum Beispiel prüft es nicht, ob ein Heizkörper Wärme anfordert. Halten Sie die Schwellenwerte auf Werten, die für sich allein sicher sind: Sie übernehmen, sobald das Plugin nicht entscheidet. Die Plugins sind im [Plugin-Katalog](https://www.versatile-thermostat.org/en/plugins/) der Website aufgeführt.
+_VTherm_ fügt der Entscheidung des Plugins keine eigene Regel hinzu; zum Beispiel prüft es nicht, ob ein Heizkörper Wärme anfordert. Halten Sie die Schwellenwerte auf Werten, die für sich allein sicher sind: Sie übernehmen, sobald das Plugin nicht entscheidet. Die Plugins sind im [Plugin-Katalog](https://www.versatile-thermostat.org/de/plugins/) der Website aufgeführt.
 
 ## Ereignisse
 

@@ -8,7 +8,8 @@ bool, the two thresholds decide, as they do without any plugin.
 A decision requested by the plugin runs after the current one, never inside the request: a
 non-blocking service call starts its handler at once, so a plugin that follows the boiler entity
 could otherwise run a decision inside the command of another one, before that one has recorded
-the new state of the boiler.
+the new state of the boiler. A request made by the decider from inside its own answer is refused:
+the decision it would queue would ask the decider again, endlessly.
 """
 
 from __future__ import annotations
@@ -41,6 +42,8 @@ class CentralBoilerDecision:
         self._central_configuration_loaded = False
         # Name of the decider whose answer the last decision applied; None when the thresholds decided
         self._decided_by: str | None = None
+        # True while the decider is answering
+        self._decider_answering = False
 
     def central_configuration_changed(self, loaded: bool) -> None:
         """The central configuration that holds the boiler commands is set up (True) or unloaded (False).
@@ -59,11 +62,15 @@ class CentralBoilerDecision:
         """Decide the state of the central boiler again, after the caller returns to the event loop.
 
         Never decides inside the call. While the central boiler is not ready, nothing is decided:
-        the decision taken when it becomes ready asks the decider.
+        the decision taken when it becomes ready asks the decider. Raises RuntimeError when called
+        while the decider answers: the decision then falls back to the thresholds, as for any error
+        of the decider, and no chain of decisions starts.
         """
         # Checked before the coroutine is built, so that a call from another thread fails cleanly
         hass = self._manager.hass
         hass.verify_event_loop_thread("request_central_boiler_decision")
+        if self._decider_answering:
+            raise RuntimeError("A central boiler decision cannot be requested while the decider answers")
         hass.async_create_task(self._async_decide_if_ready(), "central boiler decision", eager_start=False)
 
     async def _async_decide_if_ready(self) -> None:
@@ -81,11 +88,14 @@ class CentralBoilerDecision:
             return threshold_decision
 
         request = CentralBoilerDecisionRequest(threshold_decision=threshold_decision, is_on=manager.is_on)
+        self._decider_answering = True
         try:
             answer = decider.decide_central_boiler(request)
         except Exception as exc:  # pylint: disable=broad-except  # a failing plugin never breaks the boiler decision
             _LOGGER.error("%s - the central boiler decider %s raised %r. The thresholds decide", manager, _class_name(decider), exc)
             return threshold_decision
+        finally:
+            self._decider_answering = False
         if answer is None:
             _LOGGER.debug("%s - the central boiler decider %s leaves the decision to the thresholds", manager, _class_name(decider))
             return threshold_decision
