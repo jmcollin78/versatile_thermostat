@@ -895,6 +895,15 @@
       }
     },
     "sensor": {
+      "energy": {
+        "name": "Énergie"
+      },
+      "mean_power_cycle": {
+        "name": "Puissance moyenne du cycle"
+      },
+      "power_percent": {
+        "name": "Pourcentage de puissance"
+      },
       "auto_tpi_learning": {
         "name": "État de l'apprentissage Auto TPI",
         "state": {
@@ -902,6 +911,36 @@
           "active": "Actif",
           "off": "Inactif"
         }
+      },
+      "valve_open_percent": {
+        "name": "Ouverture de la vanne"
+      },
+      "on_time": {
+        "name": "Durée de marche"
+      },
+      "off_time": {
+        "name": "Durée d'arrêt"
+      },
+      "last_temperature_date": {
+        "name": "Date de la dernière température"
+      },
+      "last_external_temperature_date": {
+        "name": "Date de la dernière température extérieure"
+      },
+      "temperature_slope": {
+        "name": "Pente de température"
+      },
+      "regulated_temperature": {
+        "name": "Température régulée"
+      },
+      "ema_temperature": {
+        "name": "Température EMA"
+      },
+      "nb_device_active_boiler": {
+        "name": "Nombre d'équipements actifs pour la chaudière"
+      },
+      "total_power_active_boiler": {
+        "name": "Puissance active totale pour la chaudière"
       }
     },
     "number": {
