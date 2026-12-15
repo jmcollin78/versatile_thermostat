@@ -111,7 +111,6 @@
                     "max_closing_degree": "最大关闭度",
                     "auto_regulation_use_device_temp": "使用底层内部温度",
                     "inverse_switch_command": "反向开关指令",
-                    "auto_fan_mode": "自动风扇模式",
                     "on_command_text": "开启命令自定义",
                     "vswitch_on_command": "可选开启命令",
                     "off_command_text": "关闭命令自定义",
@@ -132,7 +131,6 @@
                     "max_closing_degree": "关闭度最大值。阀门永远不会在高于该值时关闭。将其设置为 100 以完全关闭阀门",
                     "auto_regulation_use_device_temp": "使用底层设备可能提供的内部温度传感器来加速自调节（大多数情况下不需要）",
                     "inverse_switch_command": "对于带导引线和二极管的开关，可能需要反转命令",
-                    "auto_fan_mode": "当需要大量加热/冷却时自动启动风扇",
                     "on_command_text": "对于 `select` 或 `climate` 类型的底层，您必须自定义命令。"
                 }
             },
@@ -461,7 +459,6 @@
                     "auto_regulation_periode_min": "调节最短周期",
                     "auto_regulation_use_device_temp": "使用底层内部温度",
                     "inverse_switch_command": "反向开关指令",
-                    "auto_fan_mode": "自动风扇模式",
                     "on_command_text": "开启命令自定义",
                     "vswitch_on_command": "可选开启命令",
                     "off_command_text": "关闭命令自定义",
@@ -482,7 +479,6 @@
                     "auto_regulation_periode_min": "两次调节更新之间的时间间隔（分钟）",
                     "auto_regulation_use_device_temp": "使用底层设备可能提供的内部温度传感器来加速自调节（大多数情况下不需要）",
                     "inverse_switch_command": "对于带导引线和二极管的开关，可能需要反转命令",
-                    "auto_fan_mode": "当需要大量加热/冷却时自动启动风扇",
                     "on_command_text": "对于 `select` 或 `climate` 类型的底层，您必须自定义命令。",
                     "opening_threshold_degree": "阀门开度低于此值时应视为关闭（并应用 max_closing_degree）",
                     "min_opening_degrees": "当超过先前阈值时每个底层设备的开度最小值，以逗号分隔。默认为 0。示例：20,25,30",
@@ -729,15 +725,6 @@
                 "auto_regulation_expert": "专家",
                 "auto_regulation_none": "无自动调节",
                 "auto_regulation_valve": "阀门直接控制"
-            }
-        },
-        "auto_fan_mode": {
-            "options": {
-                "auto_fan_none": "无自动风扇",
-                "auto_fan_low": "低",
-                "auto_fan_medium": "中速",
-                "auto_fan_high": "高",
-                "auto_fan_turbo": "涡轮"
             }
         },
         "window_action": {

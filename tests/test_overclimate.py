@@ -22,6 +22,49 @@ from .commons import *
 logging.getLogger().setLevel(logging.DEBUG)
 
 
+async def test_plugin_fan_command_waits_after_temperature_command(
+    hass: HomeAssistant, skip_hass_states_is_state, skip_send_event
+):
+    """Fan commands through the runtime retain the underlying command delay."""
+    climate = await create_and_register_mock_climate(
+        hass=hass, unique_id="mockUniqueId", name="MockClimateName",
+        fan_modes=["low", "high", "auto"],
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="TheOverClimateMockName", unique_id="uniqueId",
+        data={
+            CONF_NAME: "TheOverClimateMockName",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CLIMATE,
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_UNDERLYING_LIST: [climate.entity_id],
+            CONF_SAFETY_DELAY_MIN: 5,
+            CONF_SAFETY_MIN_ON_PERCENT: 0.3,
+        },
+    )
+    entity = await create_thermostat(hass, entry, "climate.theoverclimatemockname")
+    assert not hass.services.has_service(DOMAIN, "set_auto_fan_mode")
+    assert entity.underlying_fan_modes == ["low", "high", "auto"]
+    underlying = entity.underlying_entity(0)
+    underlying._last_command_sent_datetime = entity.now - timedelta(seconds=10)
+
+    with patch("custom_components.versatile_thermostat.underlyings.async_call_later") as call_later:
+        await underlying.set_temperature(20, None, None)
+        await entity.async_set_underlying_fan_mode("high")
+        call_later.assert_called_once()
+        assert call_later.call_args.args[1] == 2.0
+        callback = call_later.call_args.args[2]
+        underlying._last_command_sent_datetime = entity.now - timedelta(seconds=10)
+        with patch.object(underlying, "hass_services_async_call", new_callable=AsyncMock) as send:
+            await callback(None)
+        assert send.call_args.args[1] == "set_fan_mode"
+        assert send.call_args.args[2]["fan_mode"] == "high"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_over_climate_not_initialized(
     hass: HomeAssistant,
     skip_hass_states_is_state,
@@ -656,7 +699,6 @@ async def test_bug_524(hass: HomeAssistant, skip_hass_states_is_state):
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,
             CONF_SAFETY_DELAY_MIN: 5,
             CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_TURBO,
             CONF_AC_MODE: True,
         },
         # | temps,
@@ -907,7 +949,6 @@ async def test_manual_hvac_off_should_take_the_lead_over_window(
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,
             CONF_SAFETY_DELAY_MIN: 5,
             CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_TURBO,
             CONF_AC_MODE: True,
         },
     )
@@ -1051,7 +1092,6 @@ async def test_multi_climate(
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_STRONG,
             CONF_AUTO_REGULATION_DTEMP: 0.5,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_NONE,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_MINIMAL_ACTIVATION_DELAY: 30,
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,

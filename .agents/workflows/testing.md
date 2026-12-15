@@ -39,7 +39,7 @@ Run targeted files first, the full suite once at the end of a task. With `pytest
 | Presets, timed preset, setpoint | `test_timed_preset.py`, `test_set_temperature_hvac_mode.py`, `test_setpoint_modifier.py`, `test_manual_override.py` |
 | Over switch / cycles | `test_start.py`, `test_multiple_switch.py`, `test_switch_ac.py`, `test_switch_keep_alive.py`, `test_cycle_scheduler.py`, `test_cycle_tick_logic.py`, `test_inverted_switch.py`, `test_virtual_switch.py` |
 | Over valve | `test_valve.py`, `test_recalibrate_valves.py` |
-| Over climate | `test_overclimate.py`, `test_overclimate_valve.py`, `test_overclimate_sync_device_temp.py`, `test_auto_regulation.py`, `test_auto_fan_mode.py`, `test_swing_mode.py` |
+| Over climate | `test_overclimate.py`, `test_overclimate_valve.py`, `test_overclimate_sync_device_temp.py`, `test_auto_regulation.py`, `test_swing_mode.py` |
 | Auto start/stop | `test_auto_start_stop.py` (plugin slot arbitration) |
 | TPI and PI algorithms | `test_tpi.py`, `test_tpi_regulation.py`, `test_tpi_class_isolation.py`, `test_pi.py`, `test_ema.py` |
 | Auto TPI, identification | `test_auto_tpi*.py`, `test_tpi_identification.py`, `test_tpi_identification_safety.py`, `test_tpi_history.py`, `test_tpi_valve_history.py` |

@@ -70,13 +70,7 @@ The diagnostics under `vtherm_over_climate_valve.underlying_valves` expose `seed
 
 ### Auto-Fan (Auto Ventilation)
 
-This mode, introduced in version 4.3, forces the use of ventilation if the temperature difference is significant. By activating ventilation, heat distribution occurs more quickly, which helps achieve the target temperature faster.
-You can choose which ventilation level to activate from the following options: Low, Medium, High, Turbo.
-
-Of course, your underlying equipment must have ventilation, and it must be controllable for this to work. If your equipment doesn't include the Turbo mode, the High mode will be used instead. Once the temperature difference becomes small again, the ventilation will switch to a "normal" mode, which depends on your equipment (in order): `Mute`, `Quiet`, `Auto`, `Low`. The first available mode for your equipment will be chosen.
-
-> ![Tip](images/tips.png) _*External plugin*_
-> An enhanced version of auto-fan is available as an external plugin. This plugin offers additional configuration options and finer control of automatic ventilation. Check the [plugins](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_fan_extended) page to discover this plugin.
+Automatic ventilation is provided by the external [vtherm_auto_fan_extended plugin](https://github.com/jmcollin78/vtherm_auto_fan_extended). Install and configure the plugin for the thermostat; the underlying device must support controllable fan modes. See the plugin documentation for its settings and actions.
 
 ### Compensating for the Internal Temperature of the Underlying Equipment
 

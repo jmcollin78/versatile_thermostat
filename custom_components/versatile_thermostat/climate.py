@@ -119,16 +119,6 @@ async def async_setup_entry(
     )
 
     platform.async_register_entity_service(
-        SERVICE_SET_AUTO_FAN_MODE,
-        {
-            vol.Required("auto_fan_mode"): vol.In(
-                ["None", "Low", "Medium", "High", "Turbo"]
-            ),
-        },
-        "service_set_auto_fan_mode_deprecated",
-    )
-
-    platform.async_register_entity_service(
         SERVICE_SET_HVAC_MODE_SLEEP,
         {},
         "service_set_hvac_mode_sleep",

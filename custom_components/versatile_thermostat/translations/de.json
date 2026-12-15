@@ -111,7 +111,6 @@
           "max_closing_degree": "Maximale Schließweite",
           "auto_regulation_use_device_temp": "Interne Bezugstemperatur ausgleichen",
           "inverse_switch_command": "Umgekehrter Schalterbefehl",
-          "auto_fan_mode": "Automatischer Lüftermodus",
           "on_command_text": "Anpassung Einschaltbefehl",
           "vswitch_on_command": "Einschaltbefehl (optional)",
           "off_command_text": "Anpassung Ausschaltbefehl",
@@ -132,7 +131,6 @@
           "max_closing_degree": "Maximale Schließung. Das Ventil wird niemals über diesen Wert hinaus geschlossen. Zum vollständigen Schliessen auf 100 einstellen.",
           "auto_regulation_use_device_temp": "Geräteinnentemperatur ausgleichen, zur Selbstregulierungsbeschleunigung (in den meisten Fällen nicht erforderlich)",
           "inverse_switch_command": "Schaltersteuerung umkehren für Installationen mit Pilotdraht und Diode.",
-          "auto_fan_mode": "Automatisch Belüftung bei großen Abweichungen",
           "on_command_text": "Für verknüpfte Geräte des Typs `select` oder `climate` müssen die Befehle angepasst werden."
         }
       },
@@ -463,7 +461,6 @@
           "max_closing_degree": "Maximale Schließweite",
           "auto_regulation_use_device_temp": "Ausgleich der Innentemperatur vom Gerät",
           "inverse_switch_command": "Umgekehrter Schaltbefehl",
-          "auto_fan_mode": "Automatischer Lüfterbetrieb",
           "on_command_text": "Anpassung der Einschaltsteuerung",
           "vswitch_on_command": "Einschaltbefehl (optional)",
           "off_command_text": "Anpassung der Abschaltsteuerung",
@@ -484,7 +481,6 @@
           "max_closing_degree": "Maximale Schließung. Das Ventil wird niemals über diesen Wert hinaus geschlossen. Zum vollständigen Schliessen auf 100 einstellen.",
           "auto_regulation_use_device_temp": "Ausgleich der eventuell vorhandenen Innentemperatur vom zugeordneten Gerät benutzen, zur Beschleunigung der Selbstregulierung (ist in den meisten Fällen nicht erforderlich)",
           "inverse_switch_command": "Kehrt die Schaltersteuerung bei Installationen mit Pilotdraht und Diode um.",
-          "auto_fan_mode": "Aktiviert die Belüftung automatisch bei großen Abweichugnen.",
           "on_command_text": "Für zugeordnete Geräte des Typs `select` oder `climate`."
         }
       },
@@ -727,15 +723,6 @@
         "auto_regulation_expert": "Experte",
         "auto_regulation_none": "Keine",
         "auto_regulation_valve": "Direkte Ventilsteuerung"
-      }
-    },
-    "auto_fan_mode": {
-      "options": {
-        "auto_fan_none": "Ohne Lüfterautomatik",
-        "auto_fan_low": "Schwach",
-        "auto_fan_medium": "Mittel",
-        "auto_fan_high": "Hoch",
-        "auto_fan_turbo": "Turbo"
       }
     },
     "window_action": {

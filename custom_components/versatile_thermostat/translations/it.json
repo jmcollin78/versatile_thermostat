@@ -111,7 +111,6 @@
                     "max_closing_degree": "Grado di chiusura massimo",
                     "auto_regulation_use_device_temp": "Utilizzare la temperatura interna del sottostante",
                     "inverse_switch_command": "Invertire il comando di commutazione",
-                    "auto_fan_mode": " Modo Auto fan",
                     "on_command_text": "Personalizzazione comando di accensione",
                     "vswitch_on_command": "Comando di accensione opzionale",
                     "off_command_text": "Personalizzazione comando di spegnimento",
@@ -132,7 +131,6 @@
                     "max_closing_degree": "Valore massimo del grado di chiusura. La valvola non sarà mai chiusa più di questo valore. Impostare a 100 per chiudere completamente la valvola",
                     "auto_regulation_use_device_temp": "Utilizzare l'eventuale sensore di temperatura interno del sottostante per accelerare l'autoregolazione (non necessario nella maggior parte dei casi)",
                     "inverse_switch_command": "Per gli interruttori con filo pilota e diodo potrebbe essere necessario invertire il comando",
-                    "auto_fan_mode": "Attivare automaticamente la ventilazione quando è necessario un riscaldamento/raffreddamento intenso",
                     "on_command_text": "Per i sottostanti di tipo “select” o “climate” è necessario personalizzare i comandi."
                 }
             },
@@ -451,7 +449,6 @@
                     "max_closing_degree": "Grado di chiusura massimo",
                     "auto_regulation_use_device_temp": "Utilizzare la temperatura interna del sottostante",
                     "inverse_switch_command": "Invertire il comando di commutazione",
-                    "auto_fan_mode": "Modo Auto fan",
                     "on_command_text": "Personalizzazione comando di accensione",
                     "vswitch_on_command": "Comando di accensione opzionale",
                     "off_command_text": "Personalizzazione comando di spegnimento",
@@ -472,7 +469,6 @@
                     "max_closing_degree": "Valore massimo del grado di chiusura. La valvola non sarà mai chiusa più di questo valore. Impostare a 100 per chiudere completamente la valvola",
                     "auto_regulation_use_device_temp": "Utilizzare l'eventuale sensore di temperatura interno del sottostante per accelerare l'autoregolazione (non necessario nella maggior parte dei casi)",
                     "inverse_switch_command": "Per gli interruttori con filo pilota e diodo potrebbe essere necessario invertire il comando",
-                    "auto_fan_mode": "Attivare automaticamente la ventilazione quando è necessario un riscaldamento/raffreddamento intenso",
                     "on_command_text": "Per i sottostanti di tipo “select” o “climate” è necessario personalizzare i comandi."
                 }
             },
@@ -703,15 +699,6 @@
                 "auto_regulation_expert": "Esperto",
                 "auto_regulation_none": "Nessuna auto-regolazione",
                 "auto_regulation_valve": "Controllo diretto di una valvola"
-            }
-        },
-        "auto_fan_mode": {
-            "options": {
-                "auto_fan_none": "Nessuna ventilazione automatica",
-                "auto_fan_low": "Basso",
-                "auto_fan_medium": "Medio",
-                "auto_fan_high": "Alto",
-                "auto_fan_turbo": "Turbo"
             }
         },
         "window_action": {

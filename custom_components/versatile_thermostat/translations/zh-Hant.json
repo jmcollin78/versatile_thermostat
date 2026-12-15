@@ -111,7 +111,6 @@
                     "max_closing_degree": "最大關閉度",
                     "auto_regulation_use_device_temp": "使用底層裝置的內部溫度",
                     "inverse_switch_command": "反轉開關指令",
-                    "auto_fan_mode": "自動風扇模式",
                     "on_command_text": "自訂開啟指令",
                     "vswitch_on_command": "選填的開啟指令",
                     "off_command_text": "自訂關閉指令",
@@ -132,7 +131,6 @@
                     "max_closing_degree": "最大關閉度數值。閥門的關閉程度永遠不會超過此數值。設為 100 可完全關閉閥門",
                     "auto_regulation_use_device_temp": "使用底層裝置可能具備的內部溫度感測器來加快自我調節（大多數情況下不需要）",
                     "inverse_switch_command": "對於使用導引線與二極體的開關，您可能需要反轉指令",
-                    "auto_fan_mode": "需要大幅加熱／製冷時自動啟動風扇",
                     "on_command_text": "對於 `select` 或 `climate` 類型的底層裝置，您必須自訂指令。"
                 }
             },
@@ -463,7 +461,6 @@
                     "max_closing_degree": "最大關閉度",
                     "auto_regulation_use_device_temp": "使用底層裝置的內部溫度",
                     "inverse_switch_command": "反轉開關指令",
-                    "auto_fan_mode": "自動風扇模式",
                     "on_command_text": "自訂開啟指令",
                     "vswitch_on_command": "選填的開啟指令",
                     "off_command_text": "自訂關閉指令",
@@ -484,7 +481,6 @@
                     "max_closing_degree": "最大關閉度數值。閥門的關閉程度永遠不會超過此數值。設為 100 可完全關閉閥門",
                     "auto_regulation_use_device_temp": "使用底層裝置可能具備的內部溫度感測器來加快自我調節（大多數情況下不需要）",
                     "inverse_switch_command": "對於使用導引線與二極體的開關，您可能需要反轉指令",
-                    "auto_fan_mode": "需要大幅加熱／製冷時自動啟動風扇",
                     "on_command_text": "對於 `select` 或 `climate` 類型的底層裝置，您必須自訂指令。"
                 }
             },
@@ -727,15 +723,6 @@
                 "auto_regulation_expert": "專家",
                 "auto_regulation_none": "不使用自動調節",
                 "auto_regulation_valve": "直接控制閥門"
-            }
-        },
-        "auto_fan_mode": {
-            "options": {
-                "auto_fan_none": "不使用自動風扇",
-                "auto_fan_low": "低",
-                "auto_fan_medium": "中",
-                "auto_fan_high": "高",
-                "auto_fan_turbo": "Turbo"
             }
         },
         "window_action": {

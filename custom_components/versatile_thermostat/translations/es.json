@@ -111,7 +111,6 @@
           "max_closing_degree": "Grado máximo de cierre",
           "auto_regulation_use_device_temp": "Usar la temperatura interna del dispositivo controlado",
           "inverse_switch_command": "Invertir la orden del interruptor",
-          "auto_fan_mode": "Modo de ventilador automático",
           "on_command_text": "Personalizar las órdenes de encendido",
           "vswitch_on_command": "Órdenes de encendido opcionales",
           "off_command_text": "Personalizar las órdenes de apagado",
@@ -132,7 +131,6 @@
           "max_closing_degree": "Grado máximo de cierre. La válvula nunca se cerrará más allá de este valor. Indica 100 para cerrarla por completo.",
           "auto_regulation_use_device_temp": "Usar el sensor de temperatura interno del dispositivo controlado, si existe, para acelerar la autorregulación (no suele ser necesario)",
           "inverse_switch_command": "En interruptores de hilo piloto con diodo puede ser necesario invertir la orden",
-          "auto_fan_mode": "Activar automáticamente el ventilador cuando se necesite mucha calefacción o refrigeración",
           "on_command_text": "Debes personalizar las órdenes de los dispositivos controlados de tipo `select` o `climate`."
         }
       },
@@ -463,7 +461,6 @@
           "max_closing_degree": "Grado máximo de cierre",
           "auto_regulation_use_device_temp": "Usar la temperatura interna del dispositivo controlado",
           "inverse_switch_command": "Invertir la orden del interruptor",
-          "auto_fan_mode": "Modo de ventilador automático",
           "on_command_text": "Personalizar las órdenes de encendido",
           "vswitch_on_command": "Órdenes de encendido opcionales",
           "off_command_text": "Personalizar las órdenes de apagado",
@@ -484,7 +481,6 @@
           "max_closing_degree": "Grado máximo de cierre. La válvula nunca se cerrará más allá de este valor. Indica 100 para cerrarla por completo.",
           "auto_regulation_use_device_temp": "Usar el sensor de temperatura interno del dispositivo controlado, si existe, para acelerar la autorregulación (no suele ser necesario)",
           "inverse_switch_command": "En interruptores de hilo piloto con diodo puede ser necesario invertir la orden",
-          "auto_fan_mode": "Activar automáticamente el ventilador cuando se necesite mucha calefacción o refrigeración",
           "on_command_text": "Debes personalizar las órdenes de los dispositivos controlados de tipo `select` o `climate`."
         }
       },
@@ -727,15 +723,6 @@
         "auto_regulation_expert": "Experto",
         "auto_regulation_none": "Sin autorregulación",
         "auto_regulation_valve": "Control directo de la válvula"
-      }
-    },
-    "auto_fan_mode": {
-      "options": {
-        "auto_fan_none": "Sin ventilador automático",
-        "auto_fan_low": "Baja",
-        "auto_fan_medium": "Media",
-        "auto_fan_high": "Alta",
-        "auto_fan_turbo": "Turbo"
       }
     },
     "window_action": {

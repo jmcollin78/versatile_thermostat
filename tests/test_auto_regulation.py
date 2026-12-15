@@ -834,7 +834,6 @@ async def test_over_climate_no_regulation_outside_heat_cool(
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_MEDIUM,
             CONF_AUTO_REGULATION_DTEMP: 0.5,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_NONE,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_MINIMAL_ACTIVATION_DELAY: 30,
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,

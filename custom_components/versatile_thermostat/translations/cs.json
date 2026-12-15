@@ -111,7 +111,6 @@
                     "max_closing_degree": "Maximální stupeň zavření",
                     "auto_regulation_use_device_temp": "Použít vnitřní teplotu podřízeného zařízení",
                     "inverse_switch_command": "Invertovat příkaz spínače",
-                    "auto_fan_mode": "Automatický režim ventilátoru",
                     "on_command_text": "Přizpůsobení příkazu zapnutí",
                     "vswitch_on_command": "Volitelné příkazy zapnutí",
                     "off_command_text": "Přizpůsobení příkazu vypnutí",
@@ -132,7 +131,6 @@
                     "max_closing_degree": "Maximální hodnota stupně zavření. Ventil nebude nikdy uzavřen více než tato hodnota. Nastavte na 100 pro úplné zavření ventilu",
                     "auto_regulation_use_device_temp": "Použít případný vnitřní teplotní senzor podřízeného zařízení pro zrychlení samoregulace",
                     "inverse_switch_command": "Pro spínače s pilotem a diodou možná budete muset invertovat příkaz",
-                    "auto_fan_mode": "Automaticky aktivovat ventilátor při nutnosti velkého vytápění/chlazení",
                     "on_command_text": "Pro podřízená zařízení typu `select` nebo `climate` musíte přizpůsobit příkazy."
                 }
             },
@@ -463,7 +461,6 @@
                     "max_closing_degree": "Maximální stupeň zavření",
                     "auto_regulation_use_device_temp": "Použít vnitřní teplotu podřízeného zařízení",
                     "inverse_switch_command": "Invertovat příkaz spínače",
-                    "auto_fan_mode": "Automatický režim ventilátoru",
                     "on_command_text": "Přizpůsobení příkazu zapnutí",
                     "vswitch_on_command": "Volitelné příkazy zapnutí",
                     "off_command_text": "Přizpůsobení příkazu vypnutí",
@@ -484,7 +481,6 @@
                     "max_closing_degree": "Maximální hodnota stupně zavření. Ventil nebude nikdy uzavřen více než tato hodnota. Nastavte na 100 pro úplné zavření ventilu",
                     "auto_regulation_use_device_temp": "Použít případný vnitřní teplotní senzor podřízeného zařízení pro zrychlení samoregulace",
                     "inverse_switch_command": "Pro spínače s pilotem a diodou možná budete muset invertovat příkaz",
-                    "auto_fan_mode": "Automaticky aktivovat ventilátor při nutnosti velkého vytápění/chlazení",
                     "on_command_text": "Pro podřízená zařízení typu `select` nebo `climate` musíte přizpůsobit příkazy."
                 }
             },
@@ -727,15 +723,6 @@
                 "auto_regulation_expert": "Expertní",
                 "auto_regulation_none": "Žádná autoregulace",
                 "auto_regulation_valve": "Přímé ovládání ventilu"
-            }
-        },
-        "auto_fan_mode": {
-            "options": {
-                "auto_fan_none": "Žádný automatický ventilátor",
-                "auto_fan_low": "Nízká",
-                "auto_fan_medium": "Střední",
-                "auto_fan_high": "Vysoká",
-                "auto_fan_turbo": "Turbo režim"
             }
         },
         "window_action": {

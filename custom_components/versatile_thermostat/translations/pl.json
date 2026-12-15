@@ -111,7 +111,6 @@
           "max_closing_degree": "Maksymalny stopień zamknięcia",
           "auto_regulation_use_device_temp": "Użyj temperatury wewnętrznej urządzenia",
           "inverse_switch_command": "Polecenie odwrócenia przełącznika",
-          "auto_fan_mode": "Tryb autowentylacji",
           "on_command_text": "Dostosowanie polecenia załączenia",
           "vswitch_on_command": "Opcjonalne polecenia załączenia",
           "off_command_text": "Dostosowanie polecenia wyłączenia",
@@ -132,7 +131,6 @@
           "max_closing_degree": "Maksymalna wartość stopnia zamknięcia zaworu. Powyżej tej wartości zawór nigdy nie zostanie zamknięty. Ustaw wartość tego parametru na `100`, aby całkowicie zamknąć zawór, jeśli ogrzewanie jest już niepotrzebne",
           "auto_regulation_use_device_temp": "Użyj ewentualnego wewnętrznego czujnika temperatury urządzenia, aby przyspieszyć autoregulację (w większości przypadków nie jest to konieczne)",
           "inverse_switch_command": "W przypadku przełącznika z przewodem sterującym może być konieczne odwrócenie kolejności poleceń",
-          "auto_fan_mode": "Automatycznie uruchom wentylator, gdy konieczne jest intensywne ogrzewanie/chłodzenie",
           "on_command_text": "W przypadku typu `select` lub `climate` należy dostosować polecenia sterujące."
         }
       },
@@ -463,7 +461,6 @@
           "max_closing_degree": "Maksymalny stopień zamknięcia",
           "auto_regulation_use_device_temp": "Użyj temperatury wewnętrznej z urządzenia",
           "inverse_switch_command": "Polecenie odwrócenia przełącznika",
-          "auto_fan_mode": "Tryb autowentylacji",
           "on_command_text": "Dostosowanie polecenia załączenia",
           "vswitch_on_command": "Opcjonalne polecenia załączenia",
           "off_command_text": "Dostosowanie polecenia wyłączenia",
@@ -484,7 +481,6 @@
           "max_closing_degree": "Maksymalna wartość stopnia zamknięcia zaworu. Powyżej tej wartości zawór nigdy nie zostanie zamknięty. Ustaw wartość tego parametru na `100`, aby całkowicie zamknąć zawór, jeśli ogrzewanie jest już niepotrzebne",
           "auto_regulation_use_device_temp": "Użyj ewentualnego wewnętrznego sensora temperatury urządzenia, aby przyspieszyć autoregulację (w większości przypadków nie jest to konieczne)",
           "inverse_switch_command": "W przypadku przełącznika z przewodem sterującym może być konieczna odwrotna kolejność polecenia",
-          "auto_fan_mode": "Automatycznie aktywuj wentylator, gdy konieczne jest intensywne ogrzewanie/chłodzenie",
           "on_command_text": "W przypadku typu `select` lub `climate` należy dostosować polecenia."
         }
       },
@@ -714,15 +710,6 @@
         "auto_regulation_expert": "Ekspert",
         "auto_regulation_none": "Brak autoregulacji",
         "auto_regulation_valve": "Bezpośrednie sterowanie zaworu"
-      }
-    },
-    "auto_fan_mode": {
-      "options": {
-        "auto_fan_none": "Brak autowentylacji",
-        "auto_fan_low": "Niski",
-        "auto_fan_medium": "Średni",
-        "auto_fan_high": "Wysoki",
-        "auto_fan_turbo": "Turbo"
       }
     },
     "window_action": {

@@ -499,6 +499,7 @@ async def test_user_config_flow_over_climate(
     assert result["step_id"] == "type"
     assert result.get("errors") == {}
 
+    assert "auto_fan_mode" not in result["data_schema"].schema
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -507,7 +508,6 @@ async def test_user_config_flow_over_climate(
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_STRONG,
             CONF_AUTO_REGULATION_DTEMP: 10,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
         },
     )
@@ -1011,7 +1011,6 @@ async def test_user_config_flow_over_climate_valve(
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
             CONF_AUTO_REGULATION_DTEMP: 0.5,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
         },
     )
@@ -1473,7 +1472,6 @@ async def test_user_config_flow_valve_min_max_opening_degrees_error(hass: HomeAs
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
             CONF_AUTO_REGULATION_DTEMP: 0.5,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
         },
     )

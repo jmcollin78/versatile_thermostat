@@ -25,7 +25,7 @@ For heat pumps and air conditioners:
 1. Create a _VTherm_ of type [`over_climate`](over-climate.md) on top of the existing `climate` entity of your heat pump or air conditioner. The device keeps its own regulation and _VTherm_ adds its features on top of it.
 2. The [heat pump quick start](https://www.versatile-thermostat.org/en/quick-start/heat-pump/) of the website details the configuration step by step.
 3. If the device does not reach the target temperature, enable [self-regulation](self-regulation.md): _VTherm_ then adjusts the setpoint sent to the device.
-4. Add the useful features: the [`vtherm_auto_start_stop`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop) plugin to stop the device when it is not needed, [window detection](feature-window.md), [presence management](feature-presence.md), and the [auto-fan](over-climate.md#auto-fan-auto-ventilation) to speed up the fan when the temperature gap is large.
+4. Add the useful features: the [`vtherm_auto_start_stop`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop) plugin to stop the device when it is not needed, [window detection](feature-window.md), [presence management](feature-presence.md), and the [auto-fan plugin](over-climate.md#auto-fan-auto-ventilation) for automatic ventilation.
 
 ## Supported Equipment
 

@@ -205,7 +205,6 @@ def climate_entry(**extra) -> MockConfigEntry:
         CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_STRONG,
         CONF_AUTO_REGULATION_DTEMP: 0.1,
         CONF_AUTO_REGULATION_PERIOD_MIN: 0,
-        CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
         CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
         CONF_REPAIR_INCORRECT_STATE: True,
     }
@@ -1219,7 +1218,7 @@ async def test_set_before_ready_defers_the_entry_stop(hass: HomeAssistant, fake_
 async def test_climate_swing_and_humidity_dropped_with_warning(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, caplog):
     """User settings outside the requested state are dropped with one warning per service"""
     await create_and_register_mock_climate(hass, "mock_climate", "MockClimateName", {}, swing_mode="on", swing_modes=["on", "off"], swing_horizontal_mode="on", swing_horizontal_modes=["on", "off"])
-    vtherm = await create_thermostat(hass, climate_entry(**{CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_NONE}), "climate.theoverclimatemockname", temps=PRESETS)
+    vtherm = await create_thermostat(hass, climate_entry(), "climate.theoverclimatemockname", temps=PRESETS)
     vtherm._set_now(datetime.now(tz=get_tz(hass)))
     await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
     with spy_services([CLIMATE]) as spy:
