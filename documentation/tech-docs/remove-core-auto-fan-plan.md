@@ -93,6 +93,7 @@ Ce document suit l'avancement du retrait complet de l'implémentation cœur de l
   - `context/architecture.md`, `context/config-flow.md`, `context/plugin-api.md` si des références à l'auto-fan cœur y subsistent.
 
 ### Vérification finale
+- [x] Manual functional testing confirmed by the user.
 - [x] Exécuter les tests ciblés (`pytest -q tests/test_overclimate.py tests/test_overclimate_valve.py tests/test_config_flow.py tests/test_migration.py tests/test_external_feature_manager.py tests/test_external_runtime_contracts.py tests/test_unrecorded_attributes.py tests/test_llm_diagnostics.py`)
 - [x] Exécuter la suite complète (`pytest -q tests`) en arrière-plan
 - [x] Vérifications statiques : grep cœur (`AUTO_FAN` / `auto_fan`), validité JSON des 13 fichiers de traduction et `git diff --check`
