@@ -55,7 +55,6 @@ async def test_over_climate_swing_horizontal_mode(
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,
             CONF_SAFETY_DELAY_MIN: 5,
             CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_NONE,
         },  # 5 minutes security delay
     )
 
@@ -125,7 +124,6 @@ async def test_over_climate_swing_mode(
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,
             CONF_SAFETY_DELAY_MIN: 5,
             CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_NONE,
         },  # 5 minutes security delay
     )
 

@@ -151,6 +151,11 @@ async def reload_all_vtherm(hass):
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Versatile Thermostat from a config entry."""
 
+    if any(key in entry.data for key in OBSOLETE_AUTO_FAN_KEYS):
+        data = dict(entry.data)
+        _remove_core_auto_fan_config(data)
+        hass.config_entries.async_update_entry(entry, data=data)
+
     _remove_core_heating_failure_entity(hass, entry)
     if any(key in entry.data for key in OBSOLETE_HEATING_FAILURE_DETECTION_KEYS):
         was_enabled = entry.data.get("use_heating_failure_detection_feature") is True
@@ -370,6 +375,7 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry):
             for key in OBSOLETE_HEATING_FAILURE_DETECTION_KEYS:
                 new.pop(key, None)
             _remove_core_heating_failure_entity(hass, config_entry)
+            _remove_core_auto_fan_config(new)
 
         # Update the config entry with migrated data
         hass.config_entries.async_update_entry(config_entry, data=new, version=CONFIG_VERSION, minor_version=CONFIG_MINOR_VERSION)
@@ -379,6 +385,18 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry):
         _LOGGER.info("No migration needed")
 
     return True
+
+
+def _remove_core_auto_fan_config(data: dict) -> None:
+    """Remove obsolete auto-fan configuration and warn when it was enabled."""
+    mode = data.get("auto_fan_mode")
+    if mode is not None and mode != "auto_fan_none":
+        _LOGGER.warning(
+            "%s - removed legacy auto fan settings; configure the external plugin to use auto fan",
+            data.get(CONF_NAME),
+        )
+    for key in OBSOLETE_AUTO_FAN_KEYS:
+        data.pop(key, None)
 
 
 def _remove_core_heating_failure_entity(hass: HomeAssistant, entry: ConfigEntry) -> None:

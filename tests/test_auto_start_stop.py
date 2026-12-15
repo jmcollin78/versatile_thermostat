@@ -135,7 +135,6 @@ def _build_over_climate_entry(
         CONF_MINIMAL_DEACTIVATION_DELAY: 0,
         CONF_SAFETY_DELAY_MIN: 5,
         CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-        CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_TURBO,
         CONF_AC_MODE: True,
     }
     if use_presence:

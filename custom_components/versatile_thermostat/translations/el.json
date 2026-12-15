@@ -85,8 +85,7 @@
           "min_opening_degrees": "Ελάχιστοι βαθμοί ανοίγματος",
           "max_opening_degrees": "Μέγιστος βαθμός ανοίγματος",
           "max_closing_degree": "Μέγιστος βαθμός κλεισίματος",
-          "inverse_switch_command": "Αντίστροφη εντολή διακόπτη",
-          "auto_fan_mode": "Auto fan mode"
+          "inverse_switch_command": "Αντίστροφη εντολή διακόπτη"
         },
         "data_description": {
           "heater_entity_id": "Υποχρεωτική ταυτότητα οντότητας θερμαντήρα",
@@ -111,8 +110,7 @@
           "min_opening_degrees": "Ελάχιστη τιμή βαθμού ανοίγματος για κάθε υποκείμενη συσκευή, διαχωρισμένη με κόμμα. Προεπιλεγμένη τιμή 0. Παράδειγμα: 20, 25, 30",
           "max_opening_degrees": "Μέγιστη τιμή του βαθμού ανοίγματος. Η βαλβίδα δεν θα ανοίξει ποτέ περισσότερο από αυτήν την τιμή",
           "max_closing_degree": "Μέγιστη τιμή του βαθμού κλεισίματος. Η βαλβίδα δεν θα κλείσει ποτέ περισσότερο από αυτήν την τιμή. Ορίστε το στο 100 για πλήρες κλείσιμο της βαλβίδας",
-          "inverse_switch_command": "Για διακόπτη με πιλοτικό καλώδιο και δίοδο μπορεί να χρειαστεί να αντιστρέψετε την εντολή",
-          "auto_fan_mode": "Automatically activate fan when huge heating/cooling is necessary"
+          "inverse_switch_command": "Για διακόπτη με πιλοτικό καλώδιο και δίοδο μπορεί να χρειαστεί να αντιστρέψετε την εντολή"
         }
       },
       "tpi": {
@@ -354,7 +352,6 @@
           "auto_regulation_dtemp": "Όριο ρύθμισης",
           "auto_regulation_periode_min": "Ελάχιστη περίοδος ρύθμισης",
           "inverse_switch_command": "Αντίστροφη εντολή διακόπτη",
-          "auto_fan_mode": "Auto fan mode",
           "opening_threshold_degree": "Κατώφλι ανοίγματος",
           "min_opening_degrees": "Ελάχιστοι βαθμοί ανοίγματος",
           "max_opening_degrees": "Μέγιστος βαθμός ανοίγματος",
@@ -380,7 +377,6 @@
           "auto_regulation_dtemp": "Το κατώφλι σε °C κάτω από το οποίο η αλλαγή της θερμοκρασίας δεν θα αποστέλλεται",
           "auto_regulation_periode_min": "Διάρκεια σε λεπτά μεταξύ δύο ενημερώσεων ρύθμισης",
           "inverse_switch_command": "Για διακόπτες με πιλοτικό καλώδιο και δίοδο μπορεί να χρειαστεί να αντιστραφεί η εντολή",
-          "auto_fan_mode": "Automatically activate fan when huge heating/cooling is necessary",
           "opening_threshold_degree": "Τιμή ανοίγματος της βαλβίδας κάτω από την οποία η βαλβίδα πρέπει να θεωρείται κλειστή (και τότε θα ισχύει το 'max_closing_degree')",
           "min_opening_degrees": "Ελάχιστη τιμή βαθμού ανοίγματος για κάθε υποκείμενη συσκευή, διαχωρισμένη με κόμμα. Προεπιλεγμένη τιμή 0. Παράδειγμα: 20, 25, 30",
           "max_opening_degrees": "Μέγιστη τιμή του βαθμού ανοίγματος. Η βαλβίδα δεν θα ανοίξει ποτέ περισσότερο από αυτήν την τιμή",
@@ -601,15 +597,6 @@
         "auto_regulation_light": "Ελαφριά",
         "auto_regulation_expert": "Εμπειρογνώμων",
         "auto_regulation_none": "Χωρίς αυτόματη ρύθμιση"
-      }
-    },
-    "auto_fan_mode": {
-      "options": {
-        "auto_fan_none": "No auto fan",
-        "auto_fan_low": "Low",
-        "auto_fan_medium": "Medium",
-        "auto_fan_high": "High",
-        "auto_fan_turbo": "Turbo"
       }
     },
     "power_unit": {

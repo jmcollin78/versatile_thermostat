@@ -111,7 +111,6 @@
                     "max_closing_degree": "最大閉度",
                     "auto_regulation_use_device_temp": "配下の機器の内部温度を使用",
                     "inverse_switch_command": "スイッチのコマンドを反転",
-                    "auto_fan_mode": "自動ファンモード",
                     "on_command_text": "オンにするコマンドのカスタマイズ",
                     "vswitch_on_command": "オンにするコマンド（任意）",
                     "off_command_text": "オフにするコマンドのカスタマイズ",
@@ -132,7 +131,6 @@
                     "max_closing_degree": "閉度の最大値です。バルブはこの値を超えて閉じることはありません。バルブを完全に閉じるには 100 に設定します",
                     "auto_regulation_use_device_temp": "調整を速めるため、配下の機器に内部温度センサーがあれば使用します（ほとんどの場合は不要です）",
                     "inverse_switch_command": "パイロットワイヤーとダイオードを使うスイッチでは、コマンドを反転する必要がある場合があります",
-                    "auto_fan_mode": "大きな暖房/冷房が必要なときにファンを自動で有効にします",
                     "on_command_text": "`select` または `climate` タイプの配下の機器では、コマンドをカスタマイズする必要があります。"
                 }
             },
@@ -463,7 +461,6 @@
                     "max_closing_degree": "最大閉度",
                     "auto_regulation_use_device_temp": "配下の機器の内部温度を使用",
                     "inverse_switch_command": "スイッチのコマンドを反転",
-                    "auto_fan_mode": "自動ファンモード",
                     "on_command_text": "オンにするコマンドのカスタマイズ",
                     "vswitch_on_command": "オンにするコマンド（任意）",
                     "off_command_text": "オフにするコマンドのカスタマイズ",
@@ -484,7 +481,6 @@
                     "max_closing_degree": "閉度の最大値です。バルブはこの値を超えて閉じることはありません。バルブを完全に閉じるには 100 に設定します",
                     "auto_regulation_use_device_temp": "調整を速めるため、配下の機器に内部温度センサーがあれば使用します（ほとんどの場合は不要です）",
                     "inverse_switch_command": "パイロットワイヤーとダイオードを使うスイッチでは、コマンドを反転する必要がある場合があります",
-                    "auto_fan_mode": "大きな暖房/冷房が必要なときにファンを自動で有効にします",
                     "on_command_text": "`select` または `climate` タイプの配下の機器では、コマンドをカスタマイズする必要があります。"
                 }
             },
@@ -727,15 +723,6 @@
                 "auto_regulation_expert": "エキスパート",
                 "auto_regulation_none": "自己調整なし",
                 "auto_regulation_valve": "バルブの直接制御"
-            }
-        },
-        "auto_fan_mode": {
-            "options": {
-                "auto_fan_none": "自動ファンなし",
-                "auto_fan_low": "低",
-                "auto_fan_medium": "中",
-                "auto_fan_high": "高",
-                "auto_fan_turbo": "ターボ"
             }
         },
         "window_action": {

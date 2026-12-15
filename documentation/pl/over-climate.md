@@ -61,13 +61,7 @@ Nieprawidłowe ustawienie tych progów może uniemożliwić prawidłową samoreg
 
 ### Autowentylacja
 
-Ten tryb, wprowadzony w wersji 4.3, wymusza użycie wentylacji, jeśli różnica temperatur jest znacząca. Aktywując wentylację, rozprowadzanie ciepła następuje szybciej, co pomaga szybciej osiągnąć temperaturę docelową.
-Możesz wybrać poziom wentylacji do aktywacji spośród następujących opcji: Niski, Średni, Wysoki, Turbo.
-
-Oczywiście Twoje urządzenie musi posiadać funkcję wentylacji i musi być sterowalne, aby ten tryb działał. Jeśli urządzenie nie obsługuje trybu Turbo, zostanie użyty tryb 'Wysoki'High. Gdy różnica temperatur ponownie stanie się niewielka, wentylacja przełączy się na tryb 'normalny, który zależy od Twojego urządzenia (w kolejności): `Mute`, `Quiet`, `Auto`, `Low`. Zostanie wybrany pierwszy dostępny tryb dla Twojego sprzętu.
-
-> ![Wskazówka](images/tips.png) _*Wtyczka zewnętrzna*_
-> Rozszerzona wersja autowentylacji jest dostępna jako wtyczka zewnętrzna. Ta wtyczka oferuje dodatkowe opcje konfiguracji i dokładniejszą kontrolę automatycznej wentylacji. Sprawdź stronę [wtyczki](https://www.versatile-thermostat.org/fr/plugins/), aby poznać tę wtyczkę.
+Automatyczną wentylację zapewnia zewnętrzna [wtyczka vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended). Zainstaluj i skonfiguruj wtyczkę dla termostatu; sterowane urządzenie musi obsługiwać tryby wentylacji. Ustawienia i akcje opisano w dokumentacji wtyczki.
 
 ### Kompensacja temperatury wewnętrznej urządzeń bazowych
 

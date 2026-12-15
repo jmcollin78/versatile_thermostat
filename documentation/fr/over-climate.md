@@ -71,15 +71,7 @@ Les diagnostics sous `vtherm_over_climate_valve.underlying_valves` exposent `see
 
 ### L'auto-ventilation (auto-fan)
 
-Ce mode introduit en 4.3 permet de forcer l'usage de la ventilation si l'écart de température est important. En effet, en activant la ventilation, la répartition se fait plus rapidement ce qui permet de gagner du temps dans l'atteinte de la température cible.
-Vous pouvez choisir quelle ventilation vous voulez activer entre les paramètres suivants : Faible, Moyenne, Forte, Turbo.
-
-Il faut évidemment que votre équipement sous-jacent soit équipé d'une ventilation et qu'il soit pilotable pour que cela fonctionne.
-Si votre équipement ne comprend pas le mode Turbo, le mode `Forte` sera utilisé en remplacement.
-Une fois l'écart de température redevenu faible, la ventilation se mettra dans un mode "normal" qui dépend de votre équipement à savoir (dans l'ordre) : `Silence (mute ou quiet)`, `Auto (auto)`, `Faible (low)`. La première valeur qui est possible pour votre équipement sera choisie.
-
-> ![Astuce](images/tips.png) _*Plugin externe*_
-> Une version enrichie de l'auto-fan est disponible sous forme de plugin externe. Ce plugin offre des possibilités de configuration supplémentaires et une gestion plus fine de la ventilation automatique. Consultez la page [plugins](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_auto_fan_extended) pour découvrir ce plugin.
+La ventilation automatique est assurée par le [plugin externe vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended). Installez et configurez le plugin pour le thermostat ; l'équipement sous-jacent doit disposer de modes de ventilation pilotables. Consultez la documentation du plugin pour ses réglages et ses actions.
 
 ### Compenser la température interne du sous-jacent
 

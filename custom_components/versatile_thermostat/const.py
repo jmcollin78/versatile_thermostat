@@ -133,12 +133,6 @@ CONF_AUTO_REGULATION_DTEMP = "auto_regulation_dtemp"
 CONF_AUTO_REGULATION_PERIOD_MIN = "auto_regulation_periode_min"
 CONF_AUTO_REGULATION_USE_DEVICE_TEMP = "auto_regulation_use_device_temp"
 CONF_INVERSE_SWITCH = "inverse_switch_command"
-CONF_AUTO_FAN_MODE = "auto_fan_mode"
-CONF_AUTO_FAN_NONE = "auto_fan_none"
-CONF_AUTO_FAN_LOW = "auto_fan_low"
-CONF_AUTO_FAN_MEDIUM = "auto_fan_medium"
-CONF_AUTO_FAN_HIGH = "auto_fan_high"
-CONF_AUTO_FAN_TURBO = "auto_fan_turbo"
 CONF_STEP_TEMPERATURE = "step_temperature"
 CONF_OFFSET_CALIBRATION_LIST = "offset_calibration_entity_ids"
 CONF_OPENING_DEGREE_LIST = "opening_degree_entity_ids"
@@ -213,6 +207,8 @@ OBSOLETE_HEATING_FAILURE_DETECTION_KEYS = (
     "temperature_change_tolerance",
     "failure_detection_enable_template",
 )
+
+OBSOLETE_AUTO_FAN_KEYS = ("auto_fan_mode",)
 
 
 # Global params into configuration.yaml
@@ -388,7 +384,6 @@ ALL_CONF = (
         CONF_AUTO_REGULATION_PERIOD_MIN,
         CONF_AUTO_REGULATION_USE_DEVICE_TEMP,
         CONF_INVERSE_SWITCH,
-        CONF_AUTO_FAN_MODE,
         CONF_USE_MAIN_CENTRAL_CONFIG,
         CONF_USE_TPI_CENTRAL_CONFIG,
         CONF_USE_PRESETS_CENTRAL_CONFIG,
@@ -442,14 +437,6 @@ CONF_THERMOSTAT_TYPES = [
     CONF_THERMOSTAT_VALVE,
 ]
 
-CONF_AUTO_FAN_MODES = [
-    CONF_AUTO_FAN_NONE,
-    CONF_AUTO_FAN_LOW,
-    CONF_AUTO_FAN_MEDIUM,
-    CONF_AUTO_FAN_HIGH,
-    CONF_AUTO_FAN_TURBO,
-]
-
 CONF_WINDOW_TURN_OFF = "window_turn_off"
 CONF_WINDOW_FAN_ONLY = "window_fan_only"
 CONF_WINDOW_FROST_TEMP = "window_frost_temp"
@@ -468,7 +455,6 @@ SERVICE_SET_PRESENCE = "set_presence"
 SERVICE_SET_SAFETY = "set_safety"
 SERVICE_SET_WINDOW_BYPASS = "set_window_bypass"
 SERVICE_SET_AUTO_REGULATION_MODE = "set_auto_regulation_mode"
-SERVICE_SET_AUTO_FAN_MODE = "set_auto_fan_mode"
 SERVICE_SET_HVAC_MODE_SLEEP = "set_hvac_mode_sleep"
 SERVICE_LOCK = "lock"
 SERVICE_UNLOCK = "unlock"
@@ -503,9 +489,6 @@ DEFAULT_STEP_TEMPERATURE = 0.1
 ATTR_TOTAL_ENERGY = "total_energy"
 ATTR_TOTAL_ENERGY_UNIT = "total_energy_unit"
 ATTR_MEAN_POWER_CYCLE = "mean_cycle_power"
-
-AUTO_FAN_DTEMP_THRESHOLD = 2
-AUTO_FAN_DEACTIVATED_MODES = ["mute", "quiet", "low", "quiet", "1", "one", "speed_1", "auto"]
 
 CENTRAL_CONFIG_NAME = "Central configuration"
 

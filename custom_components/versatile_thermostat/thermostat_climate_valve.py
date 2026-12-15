@@ -444,12 +444,6 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
         write_event_log(_LOGGER, self, "Calling SERVICE_SET_HVAC_MODE_SLEEP")
         await self.async_set_hvac_mode(hvac_mode=VThermHvacMode_SLEEP)
 
-    @overrides
-    def choose_auto_fan_mode(self, auto_fan_mode: str):
-        """Force no auto_fan for climate with valve regulation"""
-        self._current_auto_fan_mode = CONF_AUTO_FAN_NONE
-        self._auto_activated_fan_mode = self._auto_deactivated_fan_mode = None
-
     @property
     def vtherm_type(self) -> str | None:
         """Return the type of thermostat"""

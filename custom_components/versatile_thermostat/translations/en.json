@@ -111,7 +111,6 @@
                     "max_closing_degree": "Max closing degree",
                     "auto_regulation_use_device_temp": "Use internal temperature of the underlying",
                     "inverse_switch_command": "Inverse switch command",
-                    "auto_fan_mode": "Auto fan mode",
                     "on_command_text": "Turn on command customization",
                     "vswitch_on_command": "Optional turn on commands",
                     "off_command_text": "Turn off command customization",
@@ -132,7 +131,6 @@
                     "max_closing_degree": "Closing degree maximum value. The valve will never be closed above this value. Set it to 100 to fully close the valve",
                     "auto_regulation_use_device_temp": "Use the eventual internal temperature sensor of the underlying to speedup the self-regulation (not needed in most cases)",
                     "inverse_switch_command": "For switch with pilot wire and diode you may need to inverse the command",
-                    "auto_fan_mode": "Automatically activate fan when huge heating/cooling is necessary",
                     "on_command_text": "For underlying of type `select` or `climate` you have to customize the commands."
                 }
             },
@@ -463,7 +461,6 @@
                     "max_closing_degree": "Max closing degree",
                     "auto_regulation_use_device_temp": "Use internal temperature of the underlying",
                     "inverse_switch_command": "Inverse switch command",
-                    "auto_fan_mode": "Auto fan mode",
                     "on_command_text": "Turn on command customization",
                     "vswitch_on_command": "Optional turn on commands",
                     "off_command_text": "Turn off command customization",
@@ -484,7 +481,6 @@
                     "max_closing_degree": "Closing degree maximum value. The valve will never be closed above this value. Set it to 100 to fully close the valve",
                     "auto_regulation_use_device_temp": "Use the eventual internal temperature sensor of the underlying to speedup the self-regulation (not needed in most cases)",
                     "inverse_switch_command": "For switch with pilot wire and diode you may need to inverse the command",
-                    "auto_fan_mode": "Automatically activate fan when huge heating/cooling is necessary",
                     "on_command_text": "For underlying of type `select` or `climate` you have to customize the commands."
                 }
             },
@@ -727,15 +723,6 @@
                 "auto_regulation_expert": "Expert",
                 "auto_regulation_none": "No auto-regulation",
                 "auto_regulation_valve": "Direct control of valve"
-            }
-        },
-        "auto_fan_mode": {
-            "options": {
-                "auto_fan_none": "No auto fan",
-                "auto_fan_low": "Low",
-                "auto_fan_medium": "Medium",
-                "auto_fan_high": "High",
-                "auto_fan_turbo": "Turbo"
             }
         },
         "window_action": {

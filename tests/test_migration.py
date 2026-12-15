@@ -469,3 +469,31 @@ async def test_heating_failure_cleanup_for_old_and_current_entries(hass: HomeAss
     assert registry.async_get(unrelated.entity_id) == unrelated
     notices = [record for record in caplog.records if "removed legacy heating failure detection settings" in record.message]
     assert len(notices) == int(enabled)
+
+
+@pytest.mark.parametrize("minor_version", [5, 6])
+@pytest.mark.parametrize("mode", ["auto_fan_high", "auto_fan_none", None])
+async def test_auto_fan_cleanup_for_old_and_current_entries(hass: HomeAssistant, minor_version, mode, caplog):
+    """Remove obsolete settings once without modifying unrelated entry data."""
+    data = {CONF_NAME: "Migration", CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CLIMATE}
+    if mode is not None:
+        data["auto_fan_mode"] = mode
+    entry = MockConfigEntry(
+        version=2, minor_version=minor_version, domain=DOMAIN, title="Migration", data=data
+    )
+    entry.add_to_hass(hass)
+    if minor_version == 5:
+        assert await async_migrate_entry(hass, entry)
+        assert await async_migrate_entry(hass, entry)
+    else:
+        with patch("custom_components.versatile_thermostat.VersatileThermostatAPI.get_vtherm_api") as get_api, \
+             patch.object(hass.config_entries, "async_forward_entry_setups", new_callable=AsyncMock):
+            get_api.return_value.init_vtherm_links = AsyncMock()
+            assert await async_setup_entry(hass, entry)
+            assert await async_setup_entry(hass, entry)
+    assert (entry.version, entry.minor_version) == (2, 6)
+    assert "auto_fan_mode" not in entry.data
+    assert entry.data[CONF_NAME] == "Migration"
+    assert entry.data[CONF_THERMOSTAT_TYPE] == CONF_THERMOSTAT_CLIMATE
+    notices = [record for record in caplog.records if "removed legacy auto fan settings" in record.message]
+    assert len(notices) == int(mode == "auto_fan_high")

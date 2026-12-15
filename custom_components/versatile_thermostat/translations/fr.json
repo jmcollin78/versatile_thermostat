@@ -112,7 +112,6 @@
           "max_closing_degree": "Fermetures maximale",
           "auto_regulation_use_device_temp": "Compenser la température interne du sous-jacent",
           "inverse_switch_command": "Inverser la commande",
-          "auto_fan_mode": " Auto ventilation mode",
           "on_command_text": "Personnalisation des commandes d'allumage",
           "vswitch_on_command": "Commande d'allumage (optionnel)",
           "off_command_text": "Personnalisation des commandes d'extinction",
@@ -133,7 +132,6 @@
           "max_closing_degree": "Fermeture maximale. La vanne ne sera jamais fermée au-delà de cette valeur. Mettez à 100 pour fermer complètement la vanne",
           "auto_regulation_use_device_temp": "Compenser la temperature interne du sous-jacent pour accélérer l'auto-régulation (n'est pas nécessaire dans la plupart des cas)",
           "inverse_switch_command": "Inverse la commande du switch pour une installation avec fil pilote et diode",
-          "auto_fan_mode": "Active la ventilation automatiquement en cas d'écart important",
           "on_command_text": "Pour les sous-jacents de type `select` ou `climate` vous devez personnaliser les commandes."
         }
       },
@@ -465,7 +463,6 @@
           "max_closing_degree": "Fermetures maximale",
           "auto_regulation_use_device_temp": "Compenser la température interne du sous-jacent",
           "inverse_switch_command": "Inverser la commande",
-          "auto_fan_mode": "Auto ventilation mode",
           "on_command_text": "Personnalisation des commandes d'allumage",
           "vswitch_on_command": "Commande d'allumage (optionnel)",
           "off_command_text": "Personnalisation des commandes d'extinction",
@@ -486,7 +483,6 @@
           "max_closing_degree": "Fermeture maximale. La vanne ne sera jamais fermée au-delà de cette valeur. Mettez à 100 pour fermer complètement la vanne",
           "auto_regulation_use_device_temp": "Compenser la temperature interne du sous-jacent pour accélérer l'auto-régulation (n'est pas nécessaire dans la plupart des cas)",
           "inverse_switch_command": "Inverse la commande du switch pour une installation avec fil pilote et diode",
-          "auto_fan_mode": "Active la ventilation automatiquement en cas d'écart important",
           "on_command_text": "Pour les sous-jacents de type `select` ou `climate`"
         }
       },
@@ -729,15 +725,6 @@
         "auto_regulation_expert": "Expert",
         "auto_regulation_none": "Aucune",
         "auto_regulation_valve": "Contrôle direct de la vanne"
-      }
-    },
-    "auto_fan_mode": {
-      "options": {
-        "auto_fan_none": "Pas d'auto fan",
-        "auto_fan_low": "Faible",
-        "auto_fan_medium": "Moyenne",
-        "auto_fan_high": "Forte",
-        "auto_fan_turbo": "Turbo"
       }
     },
     "window_action": {
