@@ -89,6 +89,15 @@ async def _fire_after(hass: HomeAssistant, seconds: int) -> None:
     await hass.async_block_till_done()
 
 
+def _vt_warnings(caplog) -> list:
+    """Warnings and errors, except the one Home Assistant's loader writes for every new hass about a custom integration."""
+    return [
+        record
+        for record in caplog.records
+        if record.levelno >= logging.WARNING and not (record.name == "homeassistant.loader" and "We found a custom integration" in record.getMessage())
+    ]
+
+
 def _event_lines(caplog) -> list[str]:
     return [record.getMessage() for record in caplog.records if "NEW EVENT: Central boiler is being turned" in record.getMessage()]
 
@@ -107,7 +116,7 @@ async def test_without_a_decider_the_thresholds_decide_and_the_event_line_is_unc
     assert f"Central boiler is being turned on (nb_active= 0/0,total_power= 2000.0/{POWER_THRESHOLD}) ----" in on_line
     assert f"Central boiler is being turned off (nb_active= 0/0,total_power= 0.0/{POWER_THRESHOLD}) ----" in off_line
     assert _relay(hass) == "off" and manager.is_on is False
-    assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
+    assert not _vt_warnings(caplog)
 
 
 # --- the decider in place of the thresholds ------------------------------------------------------------------------------------------------
@@ -346,7 +355,7 @@ async def test_a_decider_registered_before_the_boiler_is_ready_is_asked_when_the
     with caplog.at_level(logging.WARNING):
         api.register_central_boiler_decider(decider)
         await hass.async_block_till_done()
-    assert not [record for record in caplog.records if record.levelno >= logging.WARNING]  # a request while not ready is silent
+    assert not _vt_warnings(caplog)  # a request while not ready is silent
     assert decider.requests == [] and _relay(hass) == "off"
 
     manager._is_ready = True
@@ -527,7 +536,7 @@ async def test_both_versions_nothing_is_decided_while_the_boiler_is_not_ready(ha
         api.request_central_boiler_decision()
         await hass.async_block_till_done()
     assert manager.is_on is None and (decider is None or decider.requests == [])
-    assert not [record for record in caplog.records if record.levelno >= logging.WARNING]  # a request while not ready is silent
+    assert not _vt_warnings(caplog)  # a request while not ready is silent
     with caplog.at_level(logging.WARNING):
         await manager.calculate_central_boiler_state(None)  # a direct call warns, as without this change
     assert manager.is_on is None and "is not ready" in caplog.text
