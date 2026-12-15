@@ -21,6 +21,7 @@ from homeassistant.helpers.template import Template
 from homeassistant.util import dt as dt_util
 
 from .base_manager import BaseFeatureManager
+from .central_boiler_decision import CentralBoilerDecision
 from .commons import check_and_extract_service_configuration, write_event_log
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
 from vtherm_api.log_collector import get_vtherm_logger
@@ -40,6 +41,7 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
         """Initialize the FeatureCentralBoilerManager."""
         super().__init__(vtherm_api, hass)
         self._vtherm_api = vtherm_api
+        self._decision = CentralBoilerDecision(self, vtherm_api)
         self._is_configured: bool = False
         self._is_ready: bool = False
         self._is_on: bool | None = None
@@ -96,6 +98,7 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
         self._last_activated_service = None
         if self._keep_alive_boiler_state_enabled and self._is_on is not None:
             self._last_activated_service = self._service_activate if self._is_on else self._service_deactivate
+        self._decision.central_configuration_changed(loaded=True)
 
     @overrides
     async def start_listening(self, force: bool = False):
@@ -141,6 +144,11 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
         """Stop all listeners, including the one which waits for the boiler command entity"""
         self._stop_waiting_for_boiler_command_entity()
         return super().stop_listening()
+
+    @property
+    def decision(self) -> CentralBoilerDecision:
+        """The central boiler as the vtherm_api facade reaches it, and the decision of its state"""
+        return self._decision
 
     def notify_vtherms_starting(self) -> None:
         """The VTherms are starting (HA startup, reload of all VTherms).
@@ -196,7 +204,7 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
                 self._call_later_handle = None
 
             # the condition may have changed during the delay, so we check it again before activating the boiler
-            active = self.is_nb_active_active_for_boiler_exceeded or self.is_total_power_active_for_boiler_exceeded
+            active = self._decision.decide()
             if not active:
                 _LOGGER.info("%s - central boiler delayed activation cancelled because condition is not valid anymore", self)
                 return
@@ -240,7 +248,7 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
             _LOGGER.debug("%s - the demand is not known yet. Central boiler state is not calculated", self)
             return
 
-        active = self.is_nb_active_active_for_boiler_exceeded or self.is_total_power_active_for_boiler_exceeded
+        active = self._decision.decide()
 
         if not active:
             self._activation_delay_elapsed = False
@@ -259,7 +267,7 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
                         _LOGGER,
                         self,
                         f"Central boiler is being turned on (nb_active= {self.nb_active_device_for_boiler}/{self.nb_active_device_for_boiler_threshold},"
-                        f"total_power= {self.total_power_active_for_boiler}/{self.total_power_active_for_boiler_threshold})",
+                        f"total_power= {self.total_power_active_for_boiler}/{self.total_power_active_for_boiler_threshold}){self._decision.log_suffix}",
                     )
                     if self._call_later_handle:
                         _LOGGER.debug("%s - central boiler activation is already scheduled", self)
@@ -281,7 +289,7 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
                         _LOGGER,
                         self,
                         f"Central boiler is being turned off (nb_active= {self.nb_active_device_for_boiler}/{self.nb_active_device_for_boiler_threshold},"
-                        f"total_power= {self.total_power_active_for_boiler}/{self.total_power_active_for_boiler_threshold})",
+                        f"total_power= {self.total_power_active_for_boiler}/{self.total_power_active_for_boiler_threshold}){self._decision.log_suffix}",
                     )
 
                     # call deactivation service

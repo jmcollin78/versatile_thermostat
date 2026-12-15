@@ -258,6 +258,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if entry.data.get(CONF_THERMOSTAT_TYPE) == CONF_THERMOSTAT_CENTRAL_CONFIG:
                 api.reset_central_config()
                 api.central_boiler_manager.stop_listening()
+                api.central_boiler_manager.decision.central_configuration_changed(loaded=False)
             api.remove_entry(entry)
             await api.central_boiler_manager.reload_central_boiler_entities_list()
 
