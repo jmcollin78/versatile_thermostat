@@ -45,14 +45,13 @@ Created in `BaseThermostat.__init__` and registered with `register_manager` (lis
 | `feature_lock_manager.py`                      | `FeatureLockManager`                        | Lock by code for users and/or automations; `check_is_locked` used by `BaseThermostat.check_lock`                               |
 | `feature_timed_preset_manager.py`              | `FeatureTimedPresetManager`                 | Timed preset and manual override with expiry timer, resume of the interrupted preset                                           |
 | `external_manager.py`                          | `ExternalManager`                           | External manager collection and isolated optional-hook dispatch                                                                |
-| `feature_heating_failure_detection_manager.py` | `FeatureHeatingFailureDetectionManager`     | Heating/cooling failure from on percent vs temperature trend; stuck valve analysis                                             |
 | `feature_repair_incorrect_state_manager.py`    | `FeatureRepairIncorrectStateManager`        | `check_and_repair` each cycle: re-sends the desired command when an underlying differs; bounded attempts                       |
 | `feature_humidity_manager.py`                  | `FeatureHumidityManager`                    | Optional humidity sensor resolution (`humidity.py`), exposed as `current_humidity`                                             |
 | `feature_central_power_manager.py`             | `FeatureCentralPowerManager`                | Central power/max power sensors, shedding (`calculate_shedding`), sorted by temperature gap                                    |
 | `feature_central_boiler_manager.py`            | `FeatureCentralBoilerManager`               | Counts active VTherms/power, activates/deactivates a boiler by service call, keep-alive                                        |
 | `inhibition_manager.py`                        | `InhibitionManager` (not a feature manager) | Command gate towards underlyings for plugin inhibition; owned as `BaseThermostat._inhibition`                                  |
 
-Central managers are owned by `vtherm_central_api.py::VersatileThermostatAPI` (not by a thermostat). External (plugin) managers are built in `BaseThermostat._load_external_feature_managers` from the `vtherm_api` factory registry; they go into `_managers` and `_external_managers`. Lookups by stable name use `get_feature_manager`: it returns the plugin manager built by the factory of that name, or a core manager whose `stable_name` equals the key. `"heating_failure_detection"` has a core legacy manager that is refreshed directly per cycle when no plugin owns the slot.
+Central managers are owned by `vtherm_central_api.py::VersatileThermostatAPI` (not by a thermostat). External (plugin) managers are built in `BaseThermostat._load_external_feature_managers` from the `vtherm_api` factory registry; they go into `_managers` and `_external_managers`. Lookups by stable name use `get_feature_manager`: it returns the plugin manager built by the factory of that name, or a core manager whose `stable_name` equals the key. The `"heating_failure_detection"` slot is provided by an external plugin.
 
 ## Underlyings (`underlyings.py`, `underlying_state_manager.py`)
 
@@ -102,7 +101,7 @@ Generic plugin runtime: `external_demand.py` owns demand admission, manual appli
 - `vtherm_central_api.py::VersatileThermostatAPI(VThermAPI)`: singleton in `hass.data[DOMAIN]`; `find_central_configuration`, registry of preset `Number` entities, central mode select, `init_vtherm_links`, `notify_central_mode_change`, `skip_reload_on_config_update`, global YAML params (`CONF_AUTO_REGULATION_EXPERT`, `CONF_SHORT_EMA_PARAMS`, `CONF_SAFETY_MODE`, `CONF_MAX_ON_PERCENT`).
 - `__init__.py`: `async_setup`, `async_setup_entry`, `update_listener`, `async_unload_entry`, `async_migrate_entry`, `reload_all_vtherm`.
 - `PLATFORMS` (`const.py`), in order: climate, sensor, number, binary_sensor, select. Each `async_setup_entry` branches on `CONF_THERMOSTAT_TYPE` (central config entry creates only central entities).
-- `climate.py`: builds the thermostat, registers entity services. `sensor.py`: per-VTherm diagnostics sensors (last temps, slope, EMA, energy, mean power, on percent/time, valve percent, regulated temp, Auto TPI) and central boiler sensors. `binary_sensor.py`: safety, window, bypass, motion, presence, overpowering, heating failure, central boiler. `number.py`: `TemperatureNumber` (per-VTherm preset temperatures), `CentralConfigTemperatureNumber`, boiler thresholds. `select.py`: `CentralModeSelect`.
+- `climate.py`: builds the thermostat, registers entity services. `sensor.py`: per-VTherm diagnostics sensors (last temps, slope, EMA, energy, mean power, on percent/time, valve percent, regulated temp, Auto TPI) and central boiler sensors. `binary_sensor.py`: safety, window, bypass, motion, presence, overpowering, central boiler. `number.py`: `TemperatureNumber` (per-VTherm preset temperatures), `CentralConfigTemperatureNumber`, boiler thresholds. `select.py`: `CentralModeSelect`.
 
 ## `llm/` package
 
@@ -168,7 +167,6 @@ Read by symbol (`grep -n "def "`) then by range.
 | `tpi_identification.py`                        | ~700          |
 | `thermostat_climate_valve.py`                  | ~600          |
 | `feature_central_boiler_manager.py`            | ~600          |
-| `feature_heating_failure_detection_manager.py` | ~600          |
 | `number.py`                                    | ~600          |
 | `config_schema.py`                             | ~600          |
 | `prop_handler_tpi.py`                          | ~600          |

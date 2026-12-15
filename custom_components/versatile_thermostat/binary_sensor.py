@@ -33,7 +33,6 @@ from .const import (
     CONF_USE_PRESENCE_FEATURE,
     CONF_USE_MOTION_FEATURE,
     CONF_USE_WINDOW_FEATURE,
-    CONF_USE_HEATING_FAILURE_DETECTION_FEATURE,
     CONF_THERMOSTAT_TYPE,
     CONF_THERMOSTAT_CENTRAL_CONFIG,
     CONF_USE_CENTRAL_BOILER_FEATURE,
@@ -79,8 +78,6 @@ async def async_setup_entry(
             entities.append(PresenceBinarySensor(hass, unique_id, name, entry.data))
         if entry.data.get(CONF_USE_POWER_FEATURE):
             entities.append(OverpoweringBinarySensor(hass, unique_id, name, entry.data))
-        if entry.data.get(CONF_USE_HEATING_FAILURE_DETECTION_FEATURE):
-            entities.append(HeatingFailureBinarySensor(hass, unique_id, name, entry.data))
 
     if entities:
         async_add_entities(entities, True)
@@ -125,46 +122,6 @@ class SafetyBinarySensor(VersatileThermostatBaseEntity, BinarySensorEntity):
             return "mdi:shield-alert"
         else:
             return "mdi:shield-check-outline"
-
-
-class HeatingFailureBinarySensor(VersatileThermostatBaseEntity, BinarySensorEntity):
-    """Representation of a BinarySensor which exposes the heating failure state"""
-
-    _attr_has_entity_name = True
-    _attr_translation_key = "heating_failure_state"
-
-    def __init__(
-        self,
-        hass: HomeAssistant,
-        unique_id,
-        name,  # pylint: disable=unused-argument
-        entry_infos,
-    ) -> None:
-        """Initialize the HeatingFailure Binary sensor"""
-        super().__init__(hass, unique_id, name)
-        self._attr_unique_id = f"{self._device_name}_heating_failure_state"
-        self._attr_is_on = False
-
-    @callback
-    async def async_my_climate_changed(self, event: Event = None):
-        """Called when my climate have change"""
-
-        old_state = self._attr_is_on
-        self._attr_is_on = self.my_climate.heating_failure_detection_manager.is_failure_detected
-        if old_state != self._attr_is_on:
-            self.async_write_ha_state()
-        return
-
-    @property
-    def device_class(self) -> BinarySensorDeviceClass | None:
-        return BinarySensorDeviceClass.PROBLEM
-
-    @property
-    def icon(self) -> str | None:
-        if self._attr_is_on:
-            return "mdi:radiator-off"
-        else:
-            return "mdi:radiator"
 
 
 class OverpoweringBinarySensor(VersatileThermostatBaseEntity, BinarySensorEntity):

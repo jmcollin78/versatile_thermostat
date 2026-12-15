@@ -4,6 +4,10 @@ All notable changes to Versatile Thermostat are recorded in this file. It is the
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow `MAJOR.MINOR.PATCH`. Versions are listed newest first. The published releases, their assets, the complete list of merged pull requests and the comparison links between versions are on the [GitHub releases page](https://github.com/jmcollin78/versatile_thermostat/releases/).
 
+## Unreleased
+
+- Heating failure detection is provided by the [`vtherm_heating_failure_detection`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection) plugin. The core feature, its configuration and sensor are removed. Configure the plugin separately: legacy settings are deleted and not transferred. The former core sensor is removed from the entity registry; its entity ID, including any custom name, may change.
+
 ## [13.0.0] - 2026-12-14
 
 - **Auto-start/stop is no longer part of the core**: the feature is entirely removed from the integration — the configuration step and its menu entry, the detection algorithm, the `switch` platform it required and the stop-mode selector entity. Auto-start/stop is provided by the [`vtherm_auto_start_stop`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop) plugin, which becomes the only way to use it. Install it, then create its configuration: it covers the thermostats you select and publishes its own controls on each of them.
@@ -57,7 +61,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [9.3.0] - 2026-03-22
 
-- **Stuck valve detection**: the heating failure detection now diagnoses whether an anomaly on an `over_climate_valve` VTherm is caused by a stuck TRV valve (stuck open or closed) by comparing the commanded state with the real state. This information - `root_cause` - is sent in the anomaly event, allowing you to take appropriate actions (notification, valve recovery, etc.). More information [here](documentation/en/feature-heating-failure-detection.md).
+- **Stuck valve detection**: the heating failure detection now diagnoses whether an anomaly on an `over_climate_valve` VTherm is caused by a stuck TRV valve (stuck open or closed) by comparing the commanded state with the real state. This information - `root_cause` - is sent in the anomaly event, allowing you to take appropriate actions (notification, valve recovery, etc.). More information [here](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection).
 - **Auto-relock after unlock**: added the `auto_relock_sec` parameter to the lock feature. When configured, the thermostat automatically re-locks after the specified number of seconds following an unlock. The feature is disabled by setting it to 0; the default is 30 seconds. More information [here](documentation/en/feature-lock.md).
 - **Command resend**: new feature that automatically detects and corrects discrepancies between the state desired by the thermostat and the actual state of the underlying devices. A command that is not properly applied to the device is resent, which improves reliability in unstable environments or with unreliable equipment. More information [here](documentation/en/feature-advanced.md).
 - **Timed preset restoration after restart**: the configured timed preset is restored after a thermostat or Home Assistant restart, and keeps working normally. More information [here](documentation/en/feature-timed-preset.md).
@@ -90,7 +94,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - **heating failure**: the radiator heats strongly (high `on_percent`) but the temperature does not increase,
   - **cooling failure**: the radiator does not heat (`on_percent` at 0) but the temperature keeps rising.
 
-  These anomalies may indicate an open window, a faulty radiator or an external heat source. The feature sends events that can be used to trigger automations (notifications, alerts, etc.). More information [here](documentation/en/feature-heating-failure-detection.md).
+  These anomalies may indicate an open window, a faulty radiator or an external heat source. The feature sends events that can be used to trigger automations (notifications, alerts, etc.). More information [here](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection).
 
 ## [8.4.0] - 2025-12-30
 

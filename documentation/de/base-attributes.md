@@ -33,7 +33,6 @@ Wählen Sie das Menü "Eigenschaften".
 | **Mit Bewegungserkennung**       | Passt Solltemperatur bei Bewegungserkennung im Raum an. (siehe [Bewegungserkennung](feature-motion.md))                                                                                                                   | `is_motion_configured`                    |
 | **Mit Energieverwaltung**        | Stoppt Gerät bei Überschreitung des Stromverbrauchsschwellenwerts. (siehe [Energieverwaltung](feature-power.md))                                                                                                          | `is_power_configured`                     |
 | **Mit Anwesenheitserkennung**    | Ändert Solltemperatur basierend auf Anwesenheit/Abwesenheit. Unterscheidet sich von Bewegungserkennung (Wohnung vs Raum). (siehe [Anwesenheitserkennung](feature-presence.md))                                            | `is_presence_configured`                  |
-| **Mit Heizungsausfallerkennung** | Für `over_switch`, `over_valve` und `over_climate` mit direkter Ventilsteuerung: erkennt, wenn die Temperatur dem Heizbefehl nicht folgt. (siehe [Erkennung von Heizungsstörungen](feature-heating-failure-detection.md)) | `is_heating_failure_detection_configured` |
 
 > ![Tip](images/tips.png) _*Hinweise*_
 > 1. Die Liste der verfügbaren Eigenschaften passt sich an Ihren VTherm-Typ an.

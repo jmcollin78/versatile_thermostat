@@ -32,7 +32,6 @@ Choisissez le menu "Fonctions".
 | **Avec détection de mouvement**          | Adapte la consigne de température à la détection de mouvement dans la pièce. (cf. [détection du mouvement](feature-motion.md))                                                                                                     | `is_motion_configured`                    |
 | **Avec gestion de la puissance**         | Stoppe l'équipement si la puissance consommée dépasse un seuil. (cf. [gestion du délestage](feature-power.md))                                                                                                                     | `is_power_configured`                     |
 | **Avec détection de présence**           | Change la température de consigne selon présence/absence. Diffère de la détection de mouvement (habitation vs pièce). (cf. [gestion de la présence](feature-presence.md))                                                          | `is_presence_configured`                  |
-| **Avec détection de panne de chauffage** | Pour `over_switch`, `over_valve` et `over_climate` avec contrôle direct de la vanne : détecte que la température ne suit pas la commande de chauffe. (cf. [détection d'anomalie de chauffe](feature-heating-failure-detection.md)) | `is_heating_failure_detection_configured` |
 
 
 > ![Astuce](images/tips.png) _*Notes*_

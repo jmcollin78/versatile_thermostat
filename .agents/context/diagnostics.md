@@ -19,11 +19,11 @@ Package: `custom_components/versatile_thermostat/`; bare file names below are re
 ## 2. Diagnostic entities
 Created per VTherm depending on type and features (reference "Sensors"); classes in `sensor.py`, `binary_sensor.py`, `select.py`, `number.py`:
 - sensors: last temperature / last external temperature received, mean power, on percent, on time, off time, valve open percent, temperature slope, regulated temperature, EMA temperature, energy, Auto TPI learning (unique id suffix `_auto_tpi_learning`);
-- binary sensors: safety, overpowering, heating failure, window, window bypass, motion, presence, central boiler;
+- binary sensors: safety, overpowering, window, window bypass, motion, presence, central boiler; heating failure is provided by an external plugin;
 - central: number-of-active-devices / total-power sensors for the boiler, central mode select, boiler threshold number.
 
 ## 3. Events (bus)
-Sent by `send_vtherm_event` (`const.py`; payload = data + `entity_id`, `name`, `state_attributes`). Enum `EventType` comes from `vtherm_api.const`: `versatile_thermostat_` + `safety_event`, `power_event`, `temperature_event`, `hvac_mode_event`, `preset_event`, `central_boiler_event`, `window_auto_event`, `auto_start_stop_event`, `timed_preset_event`, `heating_failure_event`. Emitters are the matching `feature_*_manager.py` files (preset/hvac events in `base_thermostat.py`). Every send is also logged at info level ("Sending event ...").
+Sent by `send_vtherm_event` (`const.py`; payload = data + `entity_id`, `name`, `state_attributes`). Enum `EventType` comes from `vtherm_api.const`: `versatile_thermostat_` + `safety_event`, `power_event`, `temperature_event`, `hvac_mode_event`, `preset_event`, `central_boiler_event`, `window_auto_event`, `auto_start_stop_event`, `timed_preset_event`, `heating_failure_event`. Emitters include core managers, `base_thermostat.py` for preset/hvac events and external plugins for auto-start/stop and heating failure. Every send is also logged at info level ("Sending event ...").
 
 ## 4. Logging
 - Modules use `get_vtherm_logger(__name__)` from `vtherm_api.log_collector` (a `Logger` subclass that always feeds the collector, whatever the configured level). Logger root: `custom_components.versatile_thermostat`. Messages are prefixed with the thermostat name (`"%s - ..."`), which the collector uses to filter per VTherm.
@@ -47,7 +47,7 @@ Sent by `send_vtherm_event` (`const.py`; payload = data + `entity_id`, `name`, `
 | Wrong preset / target temperature | `preset_mode`, `temperature`, `hvac_mode_reason`, messages `target_temp_*`; `preset_temperatures`; `vtherm_preset.py`, `state_manager.py`; central mode (`last_central_mode`), timed preset, presence/motion sections |
 | Window not detected / not restored | `window_manager` (`window_state`, `window_auto_state`, `window_action`, `is_window_bypass`, delays, auto thresholds); `feature_window_manager.py`, `open_window_algorithm.py`; `window_auto_event`; reference "Window" parameters |
 | Valve not following (over_valve) | `valve_open_percent`, `on_percent`, `min_opening_degrees`, `auto_regulation_dpercent`, `auto_regulation_period_min`, `last_calculation_timestamp`; `thermostat_valve.py`, `opening_degree_algorithm.py`, `valve_command.py` |
-| Climate valve (TRV) stuck or no heat | `thermostat_climate_valve.py`, `heating_failure_detection_manager` section, `heating_failure_event` (`root_cause`), `HeatingFailureBinarySensor` |
+| Climate valve (TRV) stuck or no heat | `thermostat_climate_valve.py`, external heating failure manager attributes and `heating_failure_event` (`root_cause`) |
 | Overpowering / power shedding | `power_manager` (`overpowering_state`, `current_power`, `current_max_power`, `device_power`, `power_temp`), message `overpowering_detected`, `power_event`; `feature_power_manager.py`, `feature_central_power_manager.py`, power sensors' unit/scale |
 | Central boiler not switching | `central_boiler_manager` on the central boiler binary sensor (`is_ready`, counters vs thresholds, `activation_scheduled`, service_activate/deactivate); `feature_central_boiler_manager.py`, `central_boiler_event`; per-VTherm `is_used_by_central_boiler` |
 | Safety mode triggered | `safety_manager.safety_state`, `last_temperature_datetime` / `last_ext_temperature_datetime` vs `safety_delay_min`, `safety_event`, `temperature_event`; `feature_safety_manager.py`; troubleshooting "Safety Mode" (only `over_switch`/`over_valve`) |
