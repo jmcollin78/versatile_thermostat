@@ -153,14 +153,6 @@ CONF_SYNC_DEVICE_INTERNAL_TEMP = "sync_device_internal_temp"
 CONF_SYNC_WITH_CALIBRATION = "sync_with_calibration"
 CONF_SYNC_ENTITY_LIST = "sync_entity_ids"
 
-CONF_USE_HEATING_FAILURE_DETECTION_FEATURE = "use_heating_failure_detection_feature"
-CONF_USE_HEATING_FAILURE_DETECTION_CENTRAL_CONFIG = "use_heating_failure_detection_central_config"
-CONF_HEATING_FAILURE_THRESHOLD = "heating_failure_threshold"
-CONF_COOLING_FAILURE_THRESHOLD = "cooling_failure_threshold"
-CONF_HEATING_FAILURE_DETECTION_DELAY = "heating_failure_detection_delay"
-CONF_TEMPERATURE_CHANGE_TOLERANCE = "temperature_change_tolerance"
-CONF_FAILURE_DETECTION_ENABLE_TEMPLATE = "failure_detection_enable_template"
-
 CONF_LOCK_CODE = "lock_code"
 CONF_LOCK_USERS = "lock_users"
 CONF_LOCK_AUTOMATIONS = "lock_automations"
@@ -211,6 +203,16 @@ OBSOLETE_AUTO_START_STOP_KEYS = (
     "auto_start_stop_level",
     "auto_start_stop_migrated_by",
     "auto_start_stop_entity_ids",
+)
+
+OBSOLETE_HEATING_FAILURE_DETECTION_KEYS = (
+    "use_heating_failure_detection_feature",
+    "use_heating_failure_detection_central_config",
+    "heating_failure_threshold",
+    "cooling_failure_threshold",
+    "heating_failure_detection_delay",
+    "temperature_change_tolerance",
+    "failure_detection_enable_template",
 )
 
 
@@ -417,13 +419,6 @@ ALL_CONF = (
         CONF_AUTO_TPI_CONTINUOUS_KEXT,
         CONF_SYNC_DEVICE_INTERNAL_TEMP,
         CONF_SYNC_WITH_CALIBRATION,
-        CONF_USE_HEATING_FAILURE_DETECTION_FEATURE,
-        CONF_USE_HEATING_FAILURE_DETECTION_CENTRAL_CONFIG,
-        CONF_HEATING_FAILURE_THRESHOLD,
-        CONF_COOLING_FAILURE_THRESHOLD,
-        CONF_HEATING_FAILURE_DETECTION_DELAY,
-        CONF_TEMPERATURE_CHANGE_TOLERANCE,
-        CONF_FAILURE_DETECTION_ENABLE_TEMPLATE,
         CONF_REPAIR_INCORRECT_STATE,
         CONF_MANUAL_OVERRIDE_DURATION_MIN,
     ]
@@ -507,12 +502,6 @@ DEFAULT_KEEP_ALIVE_BOILER_DELAY_SEC = 0
 # The synchronized device temperature is written again after this delay even if the room temperature did not change,
 # because some devices drop an external temperature that is not refreshed (SONOFF TRVZB after about 2 hours)
 SYNC_DEVICE_TEMP_REFRESH_SEC = 30 * 60
-
-# Heating failure detection defaults
-DEFAULT_HEATING_FAILURE_THRESHOLD = 0.9  # 90%
-DEFAULT_COOLING_FAILURE_THRESHOLD = 0.0  # 0%
-DEFAULT_HEATING_FAILURE_DETECTION_DELAY = 15  # 15 minutes
-DEFAULT_TEMPERATURE_CHANGE_TOLERANCE = 0.5  # 0.5°C
 
 # Smallest temperature step VTherm can drive. Any other value (zero, negative,
 # missing) is replaced by it so the temperature entities always stay editable.

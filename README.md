@@ -96,7 +96,7 @@ The documentation is now divided into several pages for easier reading and searc
 14. [Centralized control of all VTherms](documentation/en/feature-central-mode.md)
 15. [Central heating control](documentation/en/feature-central-boiler.md)
 16. [Advanced aspects, security mode](documentation/en/feature-advanced.md)
-17. [Heating Failure Detection](documentation/en/feature-heating-failure-detection.md)
+17. [Heating Failure Detection plugin](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection)
 18. [Self-regulation](documentation/en/self-regulation.md)
 19. [Auto TPI learning](documentation/en/feature-autotpi.md)
 20. [Algorithms](documentation/en/algorithms.md)

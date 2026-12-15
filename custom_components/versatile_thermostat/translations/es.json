@@ -32,7 +32,6 @@
           "sync_device_internal_temp": "Sincronizar la temperatura del dispositivo",
           "humidity": "Humedad",
           "lock": "Bloqueo",
-          "heating_failure_detection": "Detección de fallos de calefacción (en desuso)",
           "auto_tpi_configuration": "Auto TPI - Configuración",
           "finalize": "Todo listo",
           "configuration_not_complete": "Configuración incompleta"
@@ -91,11 +90,7 @@
           "use_motion_feature": "Usar la detección de movimiento",
           "use_power_feature": "Usar la gestión de potencia",
           "use_presence_feature": "Usar la detección de presencia",
-          "use_central_boiler_feature": "Usar una caldera central. Marca esta opción para añadir el control de la caldera central. Después, debes configurar qué VTherm participarán en ese control para que surta efecto. Si algún VTherm requiere calefacción, se encenderá la caldera; si ninguno la necesita, se apagará. Las órdenes de encendido y apagado se indican en la página de configuración correspondiente.",
-          "use_heating_failure_detection_feature": "Usar la detección de fallos de calefacción"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Obsoleto: sustituido por el plugin {heating_failure_detection_plugin_link}. La configuración del núcleo sigue funcionando, pero las nuevas instalaciones deberían usar el plugin."
+          "use_central_boiler_feature": "Usar una caldera central. Marca esta opción para añadir el control de la caldera central. Después, debes configurar qué VTherm participarán en ese control para que surta efecto. Si algún VTherm requiere calefacción, se encenderá la caldera; si ninguno la necesita, se apagará. Las órdenes de encendido y apagado se indican en la página de configuración correspondiente."
         }
       },
       "type": {
@@ -340,28 +335,6 @@
           "use_humidity_feature": "Desactiva esta opción para utilizar únicamente la humedad del dispositivo `climate` controlado.",
           "humidity_sensor_entity_id": "Déjalo vacío para utilizar automáticamente el sensor detectado."
         }
-      },
-      "heating_failure_detection": {
-        "title": "Detección de fallos de calefacción",
-        "description": "Configura la detección de fallos de calefacción. Detecta anomalías cuando se solicita calefacción pero la temperatura no aumenta, o cuando la calefacción está apagada pero la temperatura sigue subiendo. Función obsoleta, sustituida por el plugin {heating_failure_detection_plugin_link}. La configuración del núcleo sigue funcionando, pero las nuevas instalaciones deberían usar el plugin.",
-        "data": {
-          "use_heating_failure_detection_feature": "Activar la detección de fallos de calefacción",
-          "use_heating_failure_detection_central_config": "Usar la configuración central de detección de fallos de calefacción",
-          "heating_failure_threshold": "Umbral de detección de fallo de calefacción",
-          "cooling_failure_threshold": "Umbral de detección de fallo de refrigeración",
-          "heating_failure_detection_delay": "Retardo de detección (minutos)",
-          "temperature_change_tolerance": "Tolerancia de variación de temperatura (°C)",
-          "failure_detection_enable_template": "Plantilla de habilitación de la detección"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Activar la detección de anomalías de calefacción en los VTherm con TPI",
-          "use_heating_failure_detection_central_config": "Marca esta opción para usar la configuración central de detección de fallos de calefacción. Desmárcala para configurar los parámetros específicamente en este VTherm.",
-          "heating_failure_threshold": "Umbral del porcentaje de activación a partir del cual debería aumentar la temperatura (0,9 = 90 %)",
-          "cooling_failure_threshold": "Umbral del porcentaje de activación por debajo del cual la temperatura no debería aumentar (0,0 = 0 %)",
-          "heating_failure_detection_delay": "Tiempo de espera, en minutos, antes de comprobar si la temperatura ha cambiado según lo previsto",
-          "temperature_change_tolerance": "Variación mínima de temperatura, en grados, que se considera significativa. Se ignoran los cambios menores para filtrar el ruido del sensor (valor predeterminado: 0,5 °C).",
-          "failure_detection_enable_template": "Plantilla Jinja2 opcional que debe devolver `True` para habilitar la detección. Permite desactivarla temporalmente cuando hay una fuente de calor externa activa (p. ej., `is_state('binary_sensor.wood_stove', 'off')` entre dos pares de llaves). Si se deja vacía, la detección siempre está habilitada."
-        }
       }
     },
     "error": {
@@ -414,7 +387,6 @@
           "sync_device_internal_temp": "Sincronizar la temperatura del dispositivo",
           "humidity": "Humedad",
           "lock": "Bloqueo",
-          "heating_failure_detection": "Detección de fallos de calefacción (en desuso)",
           "finalize": "Todo listo",
           "configuration_not_complete": "Configuración incompleta"
         }
@@ -470,11 +442,7 @@
           "use_motion_feature": "Usar la detección de movimiento",
           "use_power_feature": "Usar la gestión de potencia",
           "use_presence_feature": "Usar la detección de presencia",
-          "use_central_boiler_feature": "Usar una caldera central. Marca esta opción para añadir el control de la caldera central. Después, debes configurar qué VTherm participarán en ese control para que surta efecto. Si algún VTherm requiere calefacción, se encenderá la caldera; si ninguno la necesita, se apagará. Las órdenes de encendido y apagado se indican en la página de configuración correspondiente.",
-          "use_heating_failure_detection_feature": "Usar la detección de fallos de calefacción"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Obsoleto: sustituido por el plugin {heating_failure_detection_plugin_link}. La configuración del núcleo sigue funcionando, pero las nuevas instalaciones deberían usar el plugin."
+          "use_central_boiler_feature": "Usar una caldera central. Marca esta opción para añadir el control de la caldera central. Después, debes configurar qué VTherm participarán en ese control para que surta efecto. Si algún VTherm requiere calefacción, se encenderá la caldera; si ninguno la necesita, se apagará. Las órdenes de encendido y apagado se indican en la página de configuración correspondiente."
         }
       },
       "type": {
@@ -721,28 +689,6 @@
           "heater_heating_time": "Tiempo hasta alcanzar la potencia máxima (minutos)\n\n| Tipo | Tiempo de calentamiento |\n| :--- | :--- |\n| Radiador eléctrico | 5 min |\n| Radiador de agua | 15 min |\n| Suelo radiante | 30 min |",
           "auto_tpi_continuous_kext": "Marca esta opción para permitir el aprendizaje continuo del coeficiente exterior (Kext) fuera de las sesiones de Auto TPI."
         }
-      },
-      "heating_failure_detection": {
-        "title": "Detección de fallos de calefacción - {name}",
-        "description": "Configura la detección de fallos de calefacción. Detecta anomalías cuando se solicita calefacción pero la temperatura no aumenta, o cuando la calefacción está apagada pero la temperatura sigue subiendo. Función obsoleta, sustituida por el plugin {heating_failure_detection_plugin_link}. La configuración del núcleo sigue funcionando, pero las nuevas instalaciones deberían usar el plugin.",
-        "data": {
-          "use_heating_failure_detection_feature": "Activar la detección de fallos de calefacción",
-          "use_heating_failure_detection_central_config": "Usar la configuración central de detección de fallos de calefacción",
-          "heating_failure_threshold": "Umbral de detección de fallo de calefacción",
-          "cooling_failure_threshold": "Umbral de detección de fallo de refrigeración",
-          "heating_failure_detection_delay": "Retardo de detección (minutos)",
-          "temperature_change_tolerance": "Tolerancia de variación de temperatura (°C)",
-          "failure_detection_enable_template": "Plantilla de habilitación de la detección"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Activar la detección de anomalías de calefacción en los VTherm con TPI",
-          "use_heating_failure_detection_central_config": "Marca esta opción para usar la configuración central de detección de fallos de calefacción. Desmárcala para configurar los parámetros específicamente en este VTherm.",
-          "heating_failure_threshold": "Umbral del porcentaje de activación a partir del cual debería aumentar la temperatura (0,9 = 90 %)",
-          "cooling_failure_threshold": "Umbral del porcentaje de activación por debajo del cual la temperatura no debería aumentar (0,0 = 0 %)",
-          "heating_failure_detection_delay": "Tiempo de espera, en minutos, antes de comprobar si la temperatura ha cambiado según lo previsto",
-          "temperature_change_tolerance": "Variación mínima de temperatura, en grados, que se considera significativa. Se ignoran los cambios menores para filtrar el ruido del sensor (valor predeterminado: 0,5 °C).",
-          "failure_detection_enable_template": "Plantilla Jinja2 opcional que debe devolver `True` para habilitar la detección. Permite desactivarla temporalmente cuando hay una fuente de calor externa activa (p. ej., `is_state('binary_sensor.wood_stove', 'off')` entre dos pares de llaves). Si se deja vacía, la detección siempre está habilitada."
-        }
       }
     },
     "error": {
@@ -840,9 +786,6 @@
     "binary_sensor": {
       "safety_state": {
         "name": "Estado de seguridad"
-      },
-      "heating_failure_state": {
-        "name": "Estado de fallo de calefacción"
       },
       "overpowering_state": {
         "name": "Estado de sobrecarga"

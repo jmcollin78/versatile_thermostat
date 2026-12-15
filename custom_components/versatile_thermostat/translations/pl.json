@@ -34,7 +34,6 @@
           "lock": "Zarządzanie blokadą",
           "finalize": "Wszystko zrobione",
           "configuration_not_complete": "Konfiguracja niekompletna",
-          "heating_failure_detection": "Wykrywanie awarii ogrzewania (przestarzałe)",
           "auto_tpi_configuration": "Auto TPI - Konfiguracja"
         }
       },
@@ -91,11 +90,7 @@
           "use_motion_feature": "Użyj detekcji ruchu",
           "use_power_feature": "Użyj zarządzania energią",
           "use_presence_feature": "Użyj detekcji obecności",
-          "use_central_boiler_feature": "Użyj kotła centralnego. Zaznacz, aby dodać sterowanie kotłem centralnym. Po zaznaczeniu tej opcji musisz skonfigurować termostat sterujący kotłem centralnym. Jeśli któryś z termostatów zażąda ogrzewania, kocioł się załączy. Jeśli żaden termostat nie będzie żądał ogrzewania, kocioł pozostanie wyłączony. Polecenia załączenia i wyłączenia kotła centralnego są podane na odpowiedniej stronie konfiguracyjnej",
-          "use_heating_failure_detection_feature": "Użyj wykrywania awarii ogrzewania"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Przestarzałe: zastąpione przez wtyczkę {heating_failure_detection_plugin_link}. Konfiguracja w rdzeniu działa nadal, ale nowe instalacje powinny używać wtyczki."
+          "use_central_boiler_feature": "Użyj kotła centralnego. Zaznacz, aby dodać sterowanie kotłem centralnym. Po zaznaczeniu tej opcji musisz skonfigurować termostat sterujący kotłem centralnym. Jeśli któryś z termostatów zażąda ogrzewania, kocioł się załączy. Jeśli żaden termostat nie będzie żądał ogrzewania, kocioł pozostanie wyłączony. Polecenia załączenia i wyłączenia kotła centralnego są podane na odpowiedniej stronie konfiguracyjnej"
         }
       },
       "type": {
@@ -340,28 +335,6 @@
           "heater_heating_time": "Czas, w jakim grzałka osiąga pełną moc po włączeniu (w minutach). Auto TPI używa go do ustawienia docelowej szybkości reakcji regulacji.\n\n| Typ | Czas nagrzewania |\n| :--- | :--- |\n| Grzejnik elektryczny | 5mn |\n| Grzejnik wodny | 15mn |\n| Ogrzewanie podłogowe | 30mn |",
           "auto_tpi_continuous_kext": "Zaznacz, aby włączyć ciągłe uczenie zewnętrznego współczynnika (Kext) poza sesjami Auto TPI."
         }
-      },
-      "heating_failure_detection": {
-        "title": "Wykrywanie awarii ogrzewania",
-        "description": "Konfiguracja funkcji wykrywania awarii ogrzewania. Wykrywa anomalie, gdy ogrzewanie jest oczekiwane, ale temperatura nie wzrasta, lub gdy ogrzewanie jest wyłączone, ale temperatura nadal rośnie. Przestarzała funkcja, zastąpiona przez wtyczkę {heating_failure_detection_plugin_link}. Konfiguracja w rdzeniu działa nadal, ale nowe instalacje powinny używać wtyczki.",
-        "data": {
-          "use_heating_failure_detection_feature": "Włącz wykrywanie awarii ogrzewania",
-          "use_heating_failure_detection_central_config": "Użyj centralnej konfiguracji wykrywania awarii",
-          "heating_failure_threshold": "Próg awarii ogrzewania",
-          "cooling_failure_threshold": "Próg awarii chłodzenia",
-          "heating_failure_detection_delay": "Opóźnienie wykrywania (minuty)",
-          "temperature_change_tolerance": "Tolerancja zmiany temperatury (°C)",
-          "failure_detection_enable_template": "Szablon włączenia wykrywania"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Włącz wykrywanie anomalii ogrzewania dla VTherm z TPI",
-          "use_heating_failure_detection_central_config": "Zaznacz, aby użyć centralnej konfiguracji wykrywania awarii. Odznacz, aby użyć specyficznych parametrów dla tego VTherm",
-          "heating_failure_threshold": "Próg procentowy włączenia, powyżej którego ogrzewanie powinno powodować wzrost temperatury (0.9 = 90%)",
-          "cooling_failure_threshold": "Próg procentowy włączenia, poniżej którego temperatura nie powinna wzrastać (0.0 = 0%)",
-          "heating_failure_detection_delay": "Czas w minutach do odczekania przed sprawdzeniem, czy temperatura zmieniła się zgodnie z oczekiwaniami",
-          "temperature_change_tolerance": "Minimalna zmiana temperatury w stopniach uznawana za znaczącą. Mniejsze zmiany są ignorowane w celu filtrowania szumu czujnika (domyślnie: 0.5°C)",
-          "failure_detection_enable_template": "Opcjonalny szablon Jinja2, który musi zwrócić True, aby włączyć wykrywanie. Przydatne do tymczasowego wyłączenia wykrywania, gdy zewnętrzne źródło ciepła jest aktywne (np. `is_state('binary_sensor.piec_na_drewno', 'off')` w podwójnych nawiasach klamrowych). Jeśli pusty, wykrywanie jest zawsze włączone."
-        }
       }
     },
     "error": {
@@ -415,8 +388,7 @@
           "humidity": "Wilgotność",
           "lock": "Blokada",
           "finalize": "Wszystko zrobione",
-          "configuration_not_complete": "Konfiguracja niekompletna",
-          "heating_failure_detection": "Wykrywanie awarii ogrzewania (przestarzałe)"
+          "configuration_not_complete": "Konfiguracja niekompletna"
         }
       },
       "lock": {
@@ -470,11 +442,7 @@
           "use_motion_feature": "Użyj detekcji ruchu",
           "use_power_feature": "Użyj zarządzania energią",
           "use_presence_feature": "Użyj detekcji obecności",
-          "use_central_boiler_feature": "Użyj kotła centralnego. Zaznacz, aby dodać sterowanie kotłem centralnym. Po zaznaczeniu tej opcji musisz skonfigurować termostat sterujący kotłem centralnym. Jeśli któryś z termostatów będzie wymagał ogrzewania, kocioł się załączy. Jeśli żaden termostat nie będzie wymagał ogrzewania, kocioł pozostanie wyłączony. Polecenia załączenia i wyłączenia kotła centralnego są podane na odpowiedniej stronie konfiguracyjnej",
-          "use_heating_failure_detection_feature": "Użyj wykrywania awarii ogrzewania"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Przestarzałe: zastąpione przez wtyczkę {heating_failure_detection_plugin_link}. Konfiguracja w rdzeniu działa nadal, ale nowe instalacje powinny używać wtyczki."
+          "use_central_boiler_feature": "Użyj kotła centralnego. Zaznacz, aby dodać sterowanie kotłem centralnym. Po zaznaczeniu tej opcji musisz skonfigurować termostat sterujący kotłem centralnym. Jeśli któryś z termostatów będzie wymagał ogrzewania, kocioł się załączy. Jeśli żaden termostat nie będzie wymagał ogrzewania, kocioł pozostanie wyłączony. Polecenia załączenia i wyłączenia kotła centralnego są podane na odpowiedniej stronie konfiguracyjnej"
         }
       },
       "type": {
@@ -708,28 +676,6 @@
         "data_description": {
           "heater_heating_time": "Czas, w jakim grzałka osiąga pełną moc po włączeniu (w minutach). Auto TPI używa go do ustawienia docelowej szybkości reakcji regulacji.\n\n| Typ | Czas nagrzewania |\n| :--- | :--- |\n| Grzejnik elektryczny | 5mn |\n| Grzejnik wodny | 15mn |\n| Ogrzewanie podłogowe | 30mn |",
           "auto_tpi_continuous_kext": "Zaznacz, aby włączyć ciągłe uczenie zewnętrznego współczynnika (Kext) poza sesjami Auto TPI."
-        }
-      },
-      "heating_failure_detection": {
-        "title": "Wykrywanie awarii ogrzewania - {name}",
-        "description": "Konfiguracja funkcji wykrywania awarii ogrzewania. Wykrywa anomalie, gdy ogrzewanie jest oczekiwane, ale temperatura nie wzrasta, lub gdy ogrzewanie jest wyłączone, ale temperatura nadal rośnie. Przestarzała funkcja, zastąpiona przez wtyczkę {heating_failure_detection_plugin_link}. Konfiguracja w rdzeniu działa nadal, ale nowe instalacje powinny używać wtyczki.",
-        "data": {
-          "use_heating_failure_detection_feature": "Włącz wykrywanie awarii ogrzewania",
-          "use_heating_failure_detection_central_config": "Użyj centralnej konfiguracji wykrywania awarii",
-          "heating_failure_threshold": "Próg awarii ogrzewania",
-          "cooling_failure_threshold": "Próg awarii chłodzenia",
-          "heating_failure_detection_delay": "Opóźnienie wykrywania (minuty)",
-          "temperature_change_tolerance": "Tolerancja zmiany temperatury (°C)",
-          "failure_detection_enable_template": "Szablon włączenia wykrywania"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Włącz wykrywanie anomalii ogrzewania dla VTherm z TPI",
-          "use_heating_failure_detection_central_config": "Zaznacz, aby użyć centralnej konfiguracji wykrywania awarii. Odznacz, aby użyć specyficznych parametrów dla tego VTherm",
-          "heating_failure_threshold": "Próg procentowy włączenia, powyżej którego ogrzewanie powinno powodować wzrost temperatury (0.9 = 90%)",
-          "cooling_failure_threshold": "Próg procentowy włączenia, poniżej którego temperatura nie powinna wzrastać (0.0 = 0%)",
-          "heating_failure_detection_delay": "Czas w minutach do odczekania przed sprawdzeniem, czy temperatura zmieniła się zgodnie z oczekiwaniami",
-          "temperature_change_tolerance": "Minimalna zmiana temperatury w stopniach uznawana za znaczącą. Mniejsze zmiany są ignorowane w celu filtrowania szumu czujnika (domyślnie: 0.5°C)",
-          "failure_detection_enable_template": "Opcjonalny szablon Jinja2, który musi zwrócić True, aby włączyć wykrywanie. Przydatne do tymczasowego wyłączenia wykrywania, gdy zewnętrzne źródło ciepła jest aktywne (np. `is_state('binary_sensor.piec_na_drewno', 'off')` w podwójnych nawiasach klamrowych). Jeśli pusty, wykrywanie jest zawsze włączone."
         }
       }
     },

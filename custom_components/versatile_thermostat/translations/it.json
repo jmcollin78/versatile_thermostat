@@ -31,7 +31,6 @@
                     "valve_regulation": "Configurazione della regolazione della valvola",
                     "sync_device_internal_temp": "Sincronizza la temperatura del dispositivo",
                     "lock": "Blocco",
-                    "heating_failure_detection": "Rilevamento guasto riscaldamento (deprecato)",
                     "auto_tpi_configuration": "Auto TPI - Configurazione",
                     "finalize": "Fatto",
                     "configuration_not_complete": "Configurazione non completata"
@@ -91,11 +90,7 @@
                     "use_motion_feature": "Usa rilevamento del movimento",
                     "use_power_feature": "Usa Gestione energia",
                     "use_presence_feature": "Usa rilevamento presenza",
-                    "use_central_boiler_feature": "Utilizza una caldaia centralizzata. Selezionare per aggiungere un controllo alla caldaia centralizzata. Dopo aver selezionato questa casella di controllo, occorre configurare il VTherm che avrà il controllo della caldaia centralizzata. Se un VTherm richiede il riscaldamento, la caldaia verrà accesa. Se nessun VTherm richiede il riscaldamento, la caldaia verrà spenta. I comandi per accendere/spegnere la caldaia centralizzata sono riportati nella relativa pagina di configurazione.",
-                    "use_heating_failure_detection_feature": "Usa rilevamento guasti riscaldamento"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Deprecato: sostituito dal plugin {heating_failure_detection_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin."
+                    "use_central_boiler_feature": "Utilizza una caldaia centralizzata. Selezionare per aggiungere un controllo alla caldaia centralizzata. Dopo aver selezionato questa casella di controllo, occorre configurare il VTherm che avrà il controllo della caldaia centralizzata. Se un VTherm richiede il riscaldamento, la caldaia verrà accesa. Se nessun VTherm richiede il riscaldamento, la caldaia verrà spenta. I comandi per accendere/spegnere la caldaia centralizzata sono riportati nella relativa pagina di configurazione."
                 }
             },
             "type": {
@@ -328,28 +323,6 @@
                     "sync_with_calibration": "Selezionare per applicare la calibrazione dell'offset durante la sincronizzazione della temperatura interna. Deselezionare per copiare direttamente la temperatura dagli elementi selezionati.",
                     "sync_entity_ids": "L'elenco delle entità utilizzate per sincronizzare la temperatura interna dei dispositivi sottostanti. Dovrebbe essercene una per ogni dispositivo sottostante. Dovrebbe essere un'entità di calibrazione se la casella di controllo è selezionata, altrimenti un'entità di temperatura. Entrambe sono entità `numero`."
                 }
-            },
-            "heating_failure_detection": {
-                "title": "Rilevamento guasti riscaldamento",
-                "description": "Configura la funzione di rilevamento guasti riscaldamento. Rileva anomalie quando il riscaldamento è previsto ma la temperatura non aumenta, o quando il riscaldamento è spento ma la temperatura continua a salire. Funzione deprecata, sostituita dal plugin {heating_failure_detection_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin.",
-                "data": {
-                    "use_heating_failure_detection_feature": "Abilita rilevamento guasti riscaldamento",
-                    "use_heating_failure_detection_central_config": "Usa configurazione centrale per rilevamento guasti",
-                    "heating_failure_threshold": "Soglia guasto riscaldamento",
-                    "cooling_failure_threshold": "Soglia guasto raffreddamento",
-                    "heating_failure_detection_delay": "Ritardo rilevamento (minuti)",
-                    "temperature_change_tolerance": "Tolleranza variazione temperatura (°C)",
-                    "failure_detection_enable_template": "Template abilitazione rilevamento"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Abilita il rilevamento di anomalie di riscaldamento per VTherm con TPI",
-                    "use_heating_failure_detection_central_config": "Seleziona per usare la configurazione centrale di rilevamento guasti. Deseleziona per usare parametri specifici per questo VTherm",
-                    "heating_failure_threshold": "Soglia percentuale di accensione sopra la quale il riscaldamento dovrebbe causare un aumento di temperatura (0.9 = 90%)",
-                    "cooling_failure_threshold": "Soglia percentuale di accensione sotto la quale la temperatura non dovrebbe aumentare (0.0 = 0%)",
-                    "heating_failure_detection_delay": "Tempo in minuti da attendere prima di verificare se la temperatura è cambiata come previsto",
-                    "temperature_change_tolerance": "Variazione minima di temperatura in gradi da considerare significativa. Variazioni minori vengono ignorate per filtrare il rumore del sensore (predefinito: 0.5°C)",
-                    "failure_detection_enable_template": "Un template Jinja2 opzionale che deve restituire True per abilitare il rilevamento. Utile per disabilitare temporaneamente il rilevamento quando una fonte di calore esterna è attiva (es., `is_state('binary_sensor.stufa_legna', 'off')` tra doppie parentesi graffe). Se vuoto, il rilevamento è sempre abilitato."
-                }
             }
         },
         "error": {
@@ -401,7 +374,6 @@
                     "valve_regulation": "Configurazione della regolazione della valvola",
                     "sync_device_internal_temp": "Sincronizza la temperatura del dispositivo",
                     "lock": "Gestione del blocco",
-                    "heating_failure_detection": "Rilevamento guasti al riscaldamento (deprecato)",
                     "finalize": "Finalizza le modifiche",
                     "configuration_not_complete": "Configurazione non completata"
                 }
@@ -458,11 +430,7 @@
                     "use_motion_feature": "Utilizzare rilevamento del movimento",
                     "use_power_feature": "Utilizzare gestione energia",
                     "use_presence_feature": "Usare rilevamento presenza",
-                    "use_central_boiler_feature": "Utilizza una caldaia centralizzata. Selezionare questa opzione per aggiungere un controllo alla caldaia centralizzata. Dopo aver selezionato questa casella di controllo, sarà necessario configurare il VTherm che avrà il controllo della caldaia centralizzata. Se un VTherm richiede il riscaldamento, la caldaia verrà accesa. Se nessun VTherm richiede il riscaldamento, la caldaia verrà spenta. I comandi per accendere/spegnere la caldaia centrale sono riportati nella pagina di configurazione corrispondente.",
-                    "use_heating_failure_detection_feature": "Usa rilevamento guasti riscaldamento"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Deprecato: sostituito dal plugin {heating_failure_detection_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin."
+                    "use_central_boiler_feature": "Utilizza una caldaia centralizzata. Selezionare questa opzione per aggiungere un controllo alla caldaia centralizzata. Dopo aver selezionato questa casella di controllo, sarà necessario configurare il VTherm che avrà il controllo della caldaia centralizzata. Se un VTherm richiede il riscaldamento, la caldaia verrà accesa. Se nessun VTherm richiede il riscaldamento, la caldaia verrà spenta. I comandi per accendere/spegnere la caldaia centrale sono riportati nella pagina di configurazione corrispondente."
                 }
             },
             "type": {
@@ -697,28 +665,6 @@
                     "sync_with_calibration": "Check to apply the offset calibration when synchronizing the internal temperature. Uncheck to directly copy the temperature from the selected entities",
                     "sync_entity_ids": "The list of the entities used to synchronize the internal temperature of the underlying devices. There should be one per underlying device. Should be a calibration entity if checkbox is selected or a temperature entity otherwise. Both are `number` entities."
                 }
-            },
-            "heating_failure_detection": {
-                "title": "Rilevamento guasti riscaldamento - {name}",
-                "description": "Configura la funzione di rilevamento guasti riscaldamento. Rileva anomalie quando il riscaldamento è previsto ma la temperatura non aumenta, o quando il riscaldamento è spento ma la temperatura continua a salire. Funzione deprecata, sostituita dal plugin {heating_failure_detection_plugin_link}. La configurazione del core continua a funzionare, ma le nuove installazioni dovrebbero usare il plugin.",
-                "data": {
-                    "use_heating_failure_detection_feature": "Abilita rilevamento guasti riscaldamento",
-                    "use_heating_failure_detection_central_config": "Usa configurazione centrale per rilevamento guasti",
-                    "heating_failure_threshold": "Soglia guasto riscaldamento",
-                    "cooling_failure_threshold": "Soglia guasto raffreddamento",
-                    "heating_failure_detection_delay": "Ritardo rilevamento (minuti)",
-                    "temperature_change_tolerance": "Tolleranza variazione temperatura (°C)",
-                    "failure_detection_enable_template": "Template abilitazione rilevamento"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "Abilita il rilevamento di anomalie di riscaldamento per VTherm con TPI",
-                    "use_heating_failure_detection_central_config": "Seleziona per usare la configurazione centrale di rilevamento guasti. Deseleziona per usare parametri specifici per questo VTherm",
-                    "heating_failure_threshold": "Soglia percentuale di accensione sopra la quale il riscaldamento dovrebbe causare un aumento di temperatura (0.9 = 90%)",
-                    "cooling_failure_threshold": "Soglia percentuale di accensione sotto la quale la temperatura non dovrebbe aumentare (0.0 = 0%)",
-                    "heating_failure_detection_delay": "Tempo in minuti da attendere prima di verificare se la temperatura è cambiata come previsto",
-                    "temperature_change_tolerance": "Variazione minima di temperatura in gradi da considerare significativa. Variazioni minori vengono ignorate per filtrare il rumore del sensore (predefinito: 0.5°C)",
-                    "failure_detection_enable_template": "Un template Jinja2 opzionale che deve restituire True per abilitare il rilevamento. Utile per disabilitare temporaneamente il rilevamento quando una fonte di calore esterna è attiva (es., `is_state('binary_sensor.stufa_legna', 'off')` tra doppie parentesi graffe). Se vuoto, il rilevamento è sempre abilitato."
-                }
             }
         },
         "error": {
@@ -816,9 +762,6 @@
         "binary_sensor": {
             "safety_state": {
                 "name": "Stato di sicurezza"
-            },
-            "heating_failure_state": {
-                "name": "Stato di guasto del riscaldamento"
             },
             "overpowering_state": {
                 "name": "Stato sovrapotenza"

@@ -84,7 +84,7 @@ Dieser Katalog ist nicht vollständig: Ein Gerät, das nicht aufgeführt ist, is
   - [Sperrfunktion](feature-lock.md): Änderungen über die Oberfläche oder Automatisierungen verhindern.
 - **Sicherheit**
   - [Erweiterte Konfiguration und Sicherheitsmodus](feature-advanced.md): Sensor, der nicht mehr antwortet, falscher Gerätezustand.
-  - [Erkennung von Heizungsstörungen](feature-heating-failure-detection.md): die Temperatur folgt dem Befehl nicht.
+  - [Plugin zur Erkennung von Heizungsstörungen](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_heating_failure_detection): die Temperatur folgt dem Befehl nicht.
 
 ### Regelung
 

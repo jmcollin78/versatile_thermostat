@@ -100,7 +100,7 @@ La documentation est maintenant découpée en plusieurs pages pour faciliter la 
 14. [La contrôle centralisé de tous vos VTherms](documentation/fr/feature-central-mode.md)
 15. [La commande du chauffage central](documentation/fr/feature-central-boiler.md)
 16. [Aspects avancés, mode sécurité](documentation/fr/feature-advanced.md)
-17. [Détection d'anomalie de chauffe](documentation/fr/feature-heating-failure-detection.md)
+17. [Plugin de détection d'anomalie de chauffe](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_heating_failure_detection)
 18. [L'auto-régulation](documentation/fr/self-regulation.md)
 19. [L'apprentissage Auto TPI](documentation/fr/feature-autotpi.md)
 20. [Verrouillage / Déverrouillage](documentation/fr/feature-lock.md)

@@ -32,7 +32,6 @@
                     "sync_device_internal_temp": "デバイス温度の同期",
                     "humidity": "湿度",
                     "lock": "ロック",
-                    "heating_failure_detection": "暖房の異常検知 (非推奨)",
                     "auto_tpi_configuration": "Auto TPI - 設定",
                     "finalize": "すべて完了",
                     "configuration_not_complete": "設定が完了していません"
@@ -91,11 +90,7 @@
                     "use_motion_feature": "動き検知を使用",
                     "use_power_feature": "電力管理を使用",
                     "use_presence_feature": "在室検知を使用",
-                    "use_central_boiler_feature": "セントラルボイラーを使用します。セントラルボイラーを制御する場合はチェックを入れてください。この設定を有効にするには、チェックを入れたあとで、セントラルボイラーを制御する VTherm を設定する必要があります。いずれかの VTherm が暖房を必要とするとボイラーをオンにし、どの VTherm も暖房を必要としない場合はオフにします。ボイラーをオン/オフにするコマンドは、関連する設定ページで指定します",
-                    "use_heating_failure_detection_feature": "暖房の異常検知を使用"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "非推奨: {heating_failure_detection_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。"
+                    "use_central_boiler_feature": "セントラルボイラーを使用します。セントラルボイラーを制御する場合はチェックを入れてください。この設定を有効にするには、チェックを入れたあとで、セントラルボイラーを制御する VTherm を設定する必要があります。いずれかの VTherm が暖房を必要とするとボイラーをオンにし、どの VTherm も暖房を必要としない場合はオフにします。ボイラーをオン/オフにするコマンドは、関連する設定ページで指定します"
                 }
             },
             "type": {
@@ -340,28 +335,6 @@
                     "use_humidity_feature": "配下の climate の湿度のみを使用する場合は、このオプションを無効にしてください。",
                     "humidity_sensor_entity_id": "空欄にすると、検出されたセンサーを自動で使用します。"
                 }
-            },
-            "heating_failure_detection": {
-                "title": "暖房の異常検知",
-                "description": "暖房の異常検知機能の設定です。暖房が見込まれるのに温度が上昇しない場合や、暖房がオフなのに温度が上昇し続ける場合の異常を検知します。 非推奨の機能で、{heating_failure_detection_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。",
-                "data": {
-                    "use_heating_failure_detection_feature": "暖房の異常検知を有効にする",
-                    "use_heating_failure_detection_central_config": "暖房の異常検知の一括設定を使用",
-                    "heating_failure_threshold": "暖房の異常のしきい値",
-                    "cooling_failure_threshold": "冷却の異常のしきい値",
-                    "heating_failure_detection_delay": "検知の遅延（分）",
-                    "temperature_change_tolerance": "温度変化の許容値（°C）",
-                    "failure_detection_enable_template": "検知を有効にするテンプレート"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "TPI を使用する VTherm で、暖房の異常の検知を有効にします",
-                    "use_heating_failure_detection_central_config": "暖房の異常検知の一括設定を使用する場合はチェックを入れてください。この VTherm 専用のパラメーターを使用する場合はチェックを外してください",
-                    "heating_failure_threshold": "オン割合のしきい値です。この値を上回るときは、暖房によって温度が上昇するはずです（0.9 = 90%）",
-                    "cooling_failure_threshold": "オン割合のしきい値です。この値を下回るときは、温度が上昇してはいけません（0.0 = 0%）",
-                    "heating_failure_detection_delay": "温度が想定どおりに変化したかを確認するまでの待機時間（分）です",
-                    "temperature_change_tolerance": "有意な変化と見なす温度変化の最小値（度）です。これより小さい変化は、センサーのノイズを除くため無視されます（デフォルト：0.5°C）",
-                    "failure_detection_enable_template": "検知を有効にするために True を返す必要がある、任意の Jinja2 テンプレートです。外部の熱源が動作中のときなど、検知を一時的に無効にしたい場合に便利です（例：二重波括弧で囲んだ `is_state('binary_sensor.wood_stove', 'off')`）。空欄の場合、検知は常に有効です。"
-                }
             }
         },
         "error": {
@@ -414,7 +387,6 @@
                     "sync_device_internal_temp": "デバイス温度の同期",
                     "humidity": "湿度",
                     "lock": "ロック",
-                    "heating_failure_detection": "暖房の異常検知 (非推奨)",
                     "finalize": "すべて完了",
                     "configuration_not_complete": "設定が完了していません"
                 }
@@ -470,11 +442,7 @@
                     "use_motion_feature": "動き検知を使用",
                     "use_power_feature": "電力管理を使用",
                     "use_presence_feature": "在室検知を使用",
-                    "use_central_boiler_feature": "セントラルボイラーを使用します。セントラルボイラーを制御する場合はチェックを入れてください。この設定を有効にするには、チェックを入れたあとで、セントラルボイラーを制御する VTherm を設定する必要があります。いずれかの VTherm が暖房を必要とするとボイラーをオンにし、どの VTherm も暖房を必要としない場合はオフにします。ボイラーをオン/オフにするコマンドは、関連する設定ページで指定します",
-                    "use_heating_failure_detection_feature": "暖房の異常検知を使用"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "非推奨: {heating_failure_detection_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。"
+                    "use_central_boiler_feature": "セントラルボイラーを使用します。セントラルボイラーを制御する場合はチェックを入れてください。この設定を有効にするには、チェックを入れたあとで、セントラルボイラーを制御する VTherm を設定する必要があります。いずれかの VTherm が暖房を必要とするとボイラーをオンにし、どの VTherm も暖房を必要としない場合はオフにします。ボイラーをオン/オフにするコマンドは、関連する設定ページで指定します"
                 }
             },
             "type": {
@@ -721,28 +689,6 @@
                     "heater_heating_time": "ヒーターの電源を入れてから最大電力に到達するまでの時間（分）です。Auto TPI はこの値を使って、調整の目標とする応答速度を決めます。\n\n| タイプ | 暖房時間 |\n| :--- | :--- |\n| 電気ラジエーター | 5 分 |\n| 温水ラジエーター | 15 分 |\n| 床暖房 | 30 分 |",
                     "auto_tpi_continuous_kext": "AutoTPI のセッション外でも外部係数（Kext）の継続学習を有効にする場合はチェックを入れてください。"
                 }
-            },
-            "heating_failure_detection": {
-                "title": "暖房の異常検知 - {name}",
-                "description": "暖房の異常検知機能の設定です。暖房が見込まれるのに温度が上昇しない場合や、暖房がオフなのに温度が上昇し続ける場合の異常を検知します。 非推奨の機能で、{heating_failure_detection_plugin_link} プラグインに置き換えられました。コアの設定は引き続き動作しますが、新しいインストールではプラグインの使用を推奨します。",
-                "data": {
-                    "use_heating_failure_detection_feature": "暖房の異常検知を有効にする",
-                    "use_heating_failure_detection_central_config": "暖房の異常検知の一括設定を使用",
-                    "heating_failure_threshold": "暖房の異常のしきい値",
-                    "cooling_failure_threshold": "冷却の異常のしきい値",
-                    "heating_failure_detection_delay": "検知の遅延（分）",
-                    "temperature_change_tolerance": "温度変化の許容値（°C）",
-                    "failure_detection_enable_template": "検知を有効にするテンプレート"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "TPI を使用する VTherm で、暖房の異常の検知を有効にします",
-                    "use_heating_failure_detection_central_config": "暖房の異常検知の一括設定を使用する場合はチェックを入れてください。この VTherm 専用のパラメーターを使用する場合はチェックを外してください",
-                    "heating_failure_threshold": "オン割合のしきい値です。この値を上回るときは、暖房によって温度が上昇するはずです（0.9 = 90%）",
-                    "cooling_failure_threshold": "オン割合のしきい値です。この値を下回るときは、温度が上昇してはいけません（0.0 = 0%）",
-                    "heating_failure_detection_delay": "温度が想定どおりに変化したかを確認するまでの待機時間（分）です",
-                    "temperature_change_tolerance": "有意な変化と見なす温度変化の最小値（度）です。これより小さい変化は、センサーのノイズを除くため無視されます（デフォルト：0.5°C）",
-                    "failure_detection_enable_template": "検知を有効にするために True を返す必要がある、任意の Jinja2 テンプレートです。外部の熱源が動作中のときなど、検知を一時的に無効にしたい場合に便利です（例：二重波括弧で囲んだ `is_state('binary_sensor.wood_stove', 'off')`）。空欄の場合、検知は常に有効です。"
-                }
             }
         },
         "error": {
@@ -840,9 +786,6 @@
         "binary_sensor": {
             "safety_state": {
                 "name": "安全の状態"
-            },
-            "heating_failure_state": {
-                "name": "暖房の異常の状態"
             },
             "overpowering_state": {
                 "name": "電力超過の状態"

@@ -33,7 +33,6 @@ Select the "Features" menu.
 | **With motion detection**          | Adjusts target temperature on room motion detection. (see [motion detection](feature-motion.md))                                                                                                                        | `is_motion_configured`                    |
 | **With power management**          | Stops device if home power consumption exceeds threshold. (see [load-shedding management](feature-power.md))                                                                                                            | `is_power_configured`                     |
 | **With presence detection**        | Changes target temperature based on presence/absence. Differs from motion detection (home vs room level). (see [presence management](feature-presence.md))                                                              | `is_presence_configured`                  |
-| **With heating failure detection** | For `over_switch`, `over_valve` and `over_climate` with direct valve control: detects when the temperature does not follow the heating command. (see [heating failure detection](feature-heating-failure-detection.md)) | `is_heating_failure_detection_configured` |
 
 > ![Tip](images/tips.png) _*Notes*_
 > 1. The list of available functions adapts to your VTherm type.

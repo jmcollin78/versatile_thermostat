@@ -43,7 +43,7 @@ Run targeted files first, the full suite once at the end of a task. With `pytest
 | Auto start/stop | `test_auto_start_stop.py` (plugin slot arbitration) |
 | TPI and PI algorithms | `test_tpi.py`, `test_tpi_regulation.py`, `test_tpi_class_isolation.py`, `test_pi.py`, `test_ema.py` |
 | Auto TPI, identification | `test_auto_tpi*.py`, `test_tpi_identification.py`, `test_tpi_identification_safety.py`, `test_tpi_history.py`, `test_tpi_valve_history.py` |
-| Safety, failure, repair | `test_safety.py`, `test_heating_failure_detection.py`, `test_repair_incorrect_state_manager.py`, `test_underlying_unavailable.py`, `test_last_seen.py` |
+| Safety, repair | `test_safety.py`, `test_repair_incorrect_state_manager.py`, `test_underlying_unavailable.py`, `test_last_seen.py` |
 | State machine, underlyings | `test_state_manager.py`, `test_under_state_manager.py`, `test_underlying_hooks.py`, `test_check_initial_state.py` |
 | Platforms (entities) | `test_sensors.py`, `test_binary_sensors.py`, `test_temp_number.py`, `test_unrecorded_attributes.py` |
 | Plugins, API, LLM | `test_external_feature_manager.py`, `test_runtime_api_refresh.py`, `test_llm_central_configuration.py`, `test_llm_diagnostics.py`, `test_llm_tpi.py`, `test_recorder_export.py`, `test_service_configuration.py` |

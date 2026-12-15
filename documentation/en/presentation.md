@@ -84,7 +84,7 @@ This catalog is not exhaustive: a device that is not listed is not necessarily i
   - [Lock Feature](feature-lock.md): prevent changes from the interface or from automations.
 - **Safety**
   - [Advanced Configuration and Safety Mode](feature-advanced.md): sensor that stops responding, incorrect equipment state.
-  - [Heating Failure Detection](feature-heating-failure-detection.md): the temperature does not follow the command.
+  - [Heating Failure Detection plugin](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection): the temperature does not follow the command.
 
 ### Regulation
 

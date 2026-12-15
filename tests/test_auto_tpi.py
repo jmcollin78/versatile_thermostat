@@ -50,6 +50,7 @@ from custom_components.versatile_thermostat.thermostat_prop import ThermostatPro
 from custom_components.versatile_thermostat.vtherm_hvac_mode import VThermHvacMode_HEAT
 from homeassistant.components.climate.const import HVACMode, PRESET_NONE
 from .commons import MockConfigEntry, create_thermostat, search_entity, send_temperature_change_event, send_ext_temperature_change_event
+from .fake_plugin import FakePluginManager, register_plugin
 
 import logging
 _LOGGER = logging.getLogger(__name__)
@@ -1232,17 +1233,18 @@ async def test_kint_too_high_issue_of_earlier_versions_is_removed(manager, mock_
     mock_issue_registry.async_delete_issue.assert_any_call(manager._hass, DOMAIN, "auto_tpi_kint_too_high_test_id")
 
 
-async def test_auto_tpi_receives_the_core_heating_failure(hass: HomeAssistant, skip_hass_states_is_state):
-    """Without a plugin providing it, the heating failure detected by the core detection reaches Auto TPI."""
+async def test_auto_tpi_receives_plugin_heating_failure(hass: HomeAssistant, skip_hass_states_is_state):
+    """A plugin detection prevents Auto TPI from learning."""
+    class DetectedFailureManager(FakePluginManager):
+        @property
+        def is_detected(self) -> bool:
+            return True
+
+    register_plugin(hass, DetectedFailureManager, "heating_failure_detection")
     entity: ThermostatProp = await create_thermostat(hass, _continuous_kext_entry(), "climate.autotpilive")
-    core_manager = entity.heating_failure_detection_manager
-    assert entity.get_feature_manager("heating_failure_detection") is core_manager
-
-    with patch.object(type(core_manager), "is_detected", new_callable=PropertyMock, return_value=True):
-        await entity._algo_handler.control_heating()
-
+    assert isinstance(entity.get_feature_manager("heating_failure_detection"), DetectedFailureManager)
+    await entity._algo_handler.control_heating()
     assert entity._algo_handler._auto_tpi_manager._current_is_heating_failure is True
-
     entity.remove_thermostat()
 
 

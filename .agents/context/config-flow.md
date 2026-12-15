@@ -44,7 +44,7 @@ There is no `strings.json`: `translations/en.json` is the source file and the ot
   - always: `main`, `features`, `advanced`, `lock`; `type` and `humidity` unless central;
   - `tpi` when `CONF_PROP_FUNCTION == PROPORTIONAL_FUNCTION_TPI`, or central, or valve regulation selected;
   - `presets` for switch / valve / climate; `central_boiler` for central with the boiler feature;
-  - `window`, `motion`, `power`, `presence`, `heating_failure_detection` when their `CONF_USE_*_FEATURE` is true;
+  - `window`, `motion`, `power`, `presence` when their `CONF_USE_*_FEATURE` is true;
   - `valve_regulation` when `CONF_AUTO_REGULATION_MODE == CONF_AUTO_REGULATION_VALVE`; `sync_device_internal_temp` when its flag is set;
   - last entry: `finalize` if `check_config_complete`, otherwise the fake step `configuration_not_complete` (which re-shows the menu).
 - The `type` and `features` forms pick their schema by thermostat type (`build_step_thermostat_switch_schema`, `build_step_thermostat_valve_schema`, `STEP_THERMOSTAT_CLIMATE`; `STEP_FEATURES_DATA_SCHEMA`, `STEP_CLIMATE_FEATURES_DATA_SCHEMA`, `STEP_CLIMATE_VALVE_FEATURES_DATA_SCHEMA`, `STEP_CENTRAL_FEATURES_DATA_SCHEMA`). Enabling a feature in `features` is what makes its menu entry appear.
@@ -62,7 +62,6 @@ There is no `strings.json`: `translations/en.json` is the source file and the ot
   - a new option of an inheritable group must be added to the `STEP_CENTRAL_<GROUP>_*` schema, or a stale local value would shadow the central one;
   - an option that must stay local even when the group is central needs the `excluded_keys` argument (precedent: `CONF_POWER_UNIT` for power);
   - presets are merged differently (`BaseThermostat.init_presets` reads the central entry).
-- Heating failure detection has a `CONF_USE_HEATING_FAILURE_DETECTION_CENTRAL_CONFIG` flag and `spec_*` step like the others, but it is absent from `_init_central_config_flags` and from `clean_central_config_doublon` (grep); check how the manager reads its keys before extending it.
 - Changing the central entry triggers `reload_all_vtherm` (see below); changing a VTherm reloads only that entry.
 
 ## Reload on change and options flow
@@ -94,7 +93,7 @@ There is no `strings.json`: `translations/en.json` is the source file and the ot
 ## Durable traps
 
 - Placeholders in the descriptions come from `self._placeholders`, built in `VersatileThermostatBaseConfigFlow.__init__` and again in `VersatileThermostatOptionsFlowHandler.async_step_init`. A key missing from **one** of the two dicts leaves `{placeholder}` printed literally in that flow.
-- Plugin links are constants in `config_flow.py` (`PLUGINS_LINK`, `HEATING_FAILURE_DETECTION_PLUGIN_LINK`) exposed as placeholders (`plugins_link`, `heating_failure_detection_plugin_link`). The 13 translation files hold only the placeholder, never the URL: change the URL once, in the code.
+- The plugin catalog link is a constant in `config_flow.py` (`PLUGINS_LINK`) exposed as the `plugins_link` placeholder.
 - `humidity_detected` is filled late: `async_step_humidity` sets it to the first detected humidity sensor (`"none"` when there is none) just before rendering the `humidity` step, so it cannot live in the two `__init__` dicts.
 - `translations/*.json` indentation is not uniform (2 spaces for `de`, `el`, `es`, `fr`, `pl`, `ru`, `sk`; 4 for the others) and most files have no trailing newline. Rewriting a file through `json.dump` with a guessed indent reformats the whole file: detect the indentation and keep the trailing newline.
 - Updating only `config.step` in a translation file leaves the options flow without labels; both trees are required.
