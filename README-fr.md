@@ -64,7 +64,7 @@ Un grand merci à tous mes fournisseurs de bières pour leurs dons et leurs enco
 
 # Intégration native LLM/MCP
 
-VTher utilise la plateforme LLM native de Home Assistant et expose ses outils via le serveur MCP officiel Home Assistant. Les assistants peuvent lister les VTher exposés à Assist, lire leur état et obtenir un diagnostic structuré fondé sur les messages et raisons fournis par VTher.
+VTher utilise la plateforme LLM native de Home Assistant. L’option YAML `llm_mode` permet de rendre les outils spécialisés et leurs instructions disponibles pour les agents conversationnels et les clients MCP officiels (par défaut), de les réserver aux clients MCP ou de les désactiver. Les assistants peuvent lister les VTher exposés à Assist, lire leur état et obtenir un diagnostic structuré fondé sur les messages et raisons fournis par VTher.
 
 Les lectures MCP incluent la présence de la configuration centrale et l'héritage de chaque VTher ; les diagnostics distinguent réglages centraux, valeurs effectives, mode central et chaudière, selon les permissions de lecture.
 

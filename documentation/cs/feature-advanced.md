@@ -4,6 +4,7 @@
   - [Pokročilá nastavení](#pokročilá-nastavení)
     - [Minimální doba aktivace](#minimální-doba-aktivace)
     - [Bezpečnostní režim](#bezpečnostní-režim)
+  - [Dostupnost nástrojů LLM](#dostupnost-nástrojů-llm)
   - [Doba ručního přepsání](#doba-ručního-přepsání)
   - [Oprava nesprávného stavu zařízení](#oprava-nesprávného-stavu-zařízení)
 
@@ -57,6 +58,27 @@ Ve výchozím nastavení může venkovní teploměr spustit Bezpečnostní reži
 > 3. Je dostupná akce pro úpravu tří bezpečnostních parametrů. To může pomoci přizpůsobit Bezpečnostní režim vašim potřebám.
 > 4. Pro normální použití by `safety_default_on_percent` mělo být nižší než `safety_min_on_percent`.
 > 5. Pokud používáte UI kartu Versatile Thermostat (viz [zde](additions.md#better-with-the-versatile-thermostat-ui-card)), _VTherm_ v Bezpečnostním režimu je označen šedým překrytím zobrazujícím vadný teploměr a čas od jeho poslední aktualizace hodnoty: ![bezpečnostní režim](images/safety-mode-icon.png).
+
+## Dostupnost nástrojů LLM
+
+Volitelná položka `llm_mode` v sekci `versatile_thermostat` souboru `configuration.yaml` určuje, kde Home Assistant zpřístupní specializované nástroje VTherm a jejich pokyny.
+
+| Režim | Assist a konverzační agenti | Oficiální server MCP Home Assistantu |
+| --- | --- | --- |
+| `all` (výchozí) | Dostupné | Dostupné |
+| `mcp_only` | Nedostupné | Dostupné |
+| `disabled` | Nedostupné | Nedostupné |
+
+Pokud `llm_mode` vynecháte, platí výchozí režim. Režim `mcp_only` ponechá pokročilé nástroje klientům MCP a uvolní místo v kontextovém okně konverzačních modelů s omezeným kontextem.
+
+```yaml
+versatile_thermostat:
+  llm_mode: mcp_only
+```
+
+Pokud už sekci `versatile_thermostat` máte, přidejte položku do ní. Poté restartujte Home Assistant, aby se nastavení načetlo.
+
+Termostaty, regulace teploty, automatizace, standardní akce `climate.*` a vestavěné ovládání entit zpřístupněných pro Assist fungují ve všech režimech. Pro specializované nástroje VTherm nadále platí nastavení přístupu k entitám a oprávnění.
 
 ## Doba ručního přepsání
 

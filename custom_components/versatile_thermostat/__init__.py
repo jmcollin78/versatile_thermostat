@@ -141,6 +141,7 @@ CONFIG_SCHEMA = vol.Schema(
                 CONF_SAFETY_MODE: vol.Schema(SAFETY_MODE_PARAM_SCHEMA),
                 vol.Optional(CONF_MAX_ON_PERCENT): vol.Coerce(float),
                 vol.Optional(CONF_LOG_BUFFER_MAX_AGE_HOURS, default=DEFAULT_MAX_AGE_HOURS): cv.positive_int,
+                vol.Optional(CONF_LLM_MODE, default=DEFAULT_LLM_MODE): vol.In((LLM_MODE_ALL, LLM_MODE_MCP_ONLY, LLM_MODE_DISABLED)),
             }
         ),
     },
@@ -169,6 +170,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType):  # pylint: disab
         api.set_global_config(vtherm_config)
     else:
         _LOGGER.info("No global config from configuration.yaml available")
+    hass.data[DATA_LLM_MODE] = (vtherm_config or {}).get(CONF_LLM_MODE, DEFAULT_LLM_MODE)
 
     # The VTherms start now: the central boiler state is decided once they have all started (see init_vtherm_links)
     api.central_boiler_manager.notify_vtherms_starting()

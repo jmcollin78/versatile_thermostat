@@ -12,6 +12,7 @@
   - [Udostępniane atrybuty](#udostępniane-atrybuty)
   - [Dostępne akcje](#dostępne-akcje)
   - [Globalna konfiguracja zaawansowana](#globalna-konfiguracja-zaawansowana)
+  - [Dostępność narzędzi LLM](#dostępność-narzędzi-llm)
   - [Praktyczne porady](#praktyczne-porady)
   - [Czas ręcznego nadpisania](#czas-ręcznego-nadpisania)
   - [Naprawa nieprawidłowego stanu urządzenia](#naprawa-nieprawidłowego-stanu-urządzenia)
@@ -129,6 +130,27 @@ versatile_thermostat:
 > - Wpływa na detekcję termometru zewnętrznego dla wszystkich termostatów
 > - **Home Assistant musi być uruchomiony ponownie**, aby zmiany weszły w życie
 > - Domyślnie termometr zewnętrzny może aktywować tryb bezpieczeństwa, jeśli przestanie wysyłać dane
+
+## Dostępność narzędzi LLM
+
+Opcjonalne ustawienie `llm_mode` w sekcji `versatile_thermostat` pliku `configuration.yaml` określa, w których kontekstach Home Assistant udostępnia specjalistyczne narzędzia VTherm wraz z ich instrukcjami.
+
+| Tryb | Assist i agenci konwersacyjni | Oficjalny serwer MCP Home Assistant |
+| --- | --- | --- |
+| `all` (domyślny) | Dostępne | Dostępne |
+| `mcp_only` | Niedostępne | Dostępne |
+| `disabled` | Niedostępne | Niedostępne |
+
+Pomiń `llm_mode`, aby zachować domyślne działanie. Wybierz `mcp_only`, aby klienci MCP zachowali dostęp do zaawansowanych narzędzi VTherm, a agenci korzystający z modeli o ograniczonym oknie kontekstu mieli więcej miejsca na rozmowę.
+
+```yaml
+versatile_thermostat:
+  llm_mode: mcp_only
+```
+
+Dodaj ustawienie do istniejącej sekcji `versatile_thermostat`, jeśli została już utworzona. Uruchom ponownie Home Assistant, aby wczytać ustawienie z pliku YAML.
+
+We wszystkich trybach działają termostaty, regulacja temperatury, automatyzacje, standardowe akcje `climate.*` oraz wbudowane sterowanie encjami udostępnionymi w Assist. Narzędzia specjalistyczne VTherm wciąż podlegają ustawieniom udostępniania encji i uprawnieniom użytkowników.
 
 ## Praktyczne porady
 
