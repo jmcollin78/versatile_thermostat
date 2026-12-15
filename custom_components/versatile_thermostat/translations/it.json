@@ -869,6 +869,15 @@
             }
         },
         "sensor": {
+            "energy": {
+                "name": "Energia"
+            },
+            "mean_power_cycle": {
+                "name": "Potenza media del ciclo"
+            },
+            "power_percent": {
+                "name": "Percentuale di potenza"
+            },
             "auto_tpi_learning": {
                 "name": "Stato apprendimento Auto TPI",
                 "state": {
@@ -876,6 +885,36 @@
                     "active": "Attivo",
                     "off": "Spento"
                 }
+            },
+            "valve_open_percent": {
+                "name": "Percentuale di apertura della valvola"
+            },
+            "on_time": {
+                "name": "Tempo di accensione"
+            },
+            "off_time": {
+                "name": "Tempo di spegnimento"
+            },
+            "last_temperature_date": {
+                "name": "Data dell'ultima temperatura"
+            },
+            "last_external_temperature_date": {
+                "name": "Data dell'ultima temperatura esterna"
+            },
+            "temperature_slope": {
+                "name": "Pendenza della temperatura"
+            },
+            "regulated_temperature": {
+                "name": "Temperatura regolata"
+            },
+            "ema_temperature": {
+                "name": "Temperatura EMA"
+            },
+            "nb_device_active_boiler": {
+                "name": "Numero di dispositivi attivi per la caldaia"
+            },
+            "total_power_active_boiler": {
+                "name": "Potenza attiva totale per la caldaia"
             }
         },
         "number": {

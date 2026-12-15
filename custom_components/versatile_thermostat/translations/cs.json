@@ -940,6 +940,15 @@
             }
         },
         "sensor": {
+            "energy": {
+                "name": "Energie"
+            },
+            "mean_power_cycle": {
+                "name": "Průměrný výkon cyklu"
+            },
+            "power_percent": {
+                "name": "Procento výkonu"
+            },
             "auto_tpi_learning": {
                 "name": "Stav učení Auto TPI",
                 "state": {
@@ -947,6 +956,36 @@
                     "active": "Aktivní",
                     "off": "Vypnuto"
                 }
+            },
+            "valve_open_percent": {
+                "name": "Procento otevření ventilu"
+            },
+            "on_time": {
+                "name": "Doba zapnutí"
+            },
+            "off_time": {
+                "name": "Doba vypnutí"
+            },
+            "last_temperature_date": {
+                "name": "Datum poslední teploty"
+            },
+            "last_external_temperature_date": {
+                "name": "Datum poslední venkovní teploty"
+            },
+            "temperature_slope": {
+                "name": "Sklon teploty"
+            },
+            "regulated_temperature": {
+                "name": "Regulovaná teplota"
+            },
+            "ema_temperature": {
+                "name": "Teplota EMA"
+            },
+            "nb_device_active_boiler": {
+                "name": "Počet aktivních zařízení pro kotel"
+            },
+            "total_power_active_boiler": {
+                "name": "Celkový aktivní výkon pro kotel"
             }
         }
     },

@@ -854,6 +854,15 @@
       }
     },
     "sensor": {
+      "energy": {
+        "name": "Energia"
+      },
+      "mean_power_cycle": {
+        "name": "Średnia moc cyklu"
+      },
+      "power_percent": {
+        "name": "Procent mocy"
+      },
       "auto_tpi_learning": {
         "name": "Stan uczenia Auto TPI",
         "state": {
@@ -861,6 +870,36 @@
           "active": "Aktywne",
           "off": "Nieaktywne"
         }
+      },
+      "valve_open_percent": {
+        "name": "Procent otwarcia zaworu"
+      },
+      "on_time": {
+        "name": "Czas włączenia"
+      },
+      "off_time": {
+        "name": "Czas wyłączenia"
+      },
+      "last_temperature_date": {
+        "name": "Data ostatniego pomiaru temperatury"
+      },
+      "last_external_temperature_date": {
+        "name": "Data ostatniego pomiaru temperatury zewnętrznej"
+      },
+      "temperature_slope": {
+        "name": "Nachylenie temperatury"
+      },
+      "regulated_temperature": {
+        "name": "Temperatura regulowana"
+      },
+      "ema_temperature": {
+        "name": "Temperatura EMA"
+      },
+      "nb_device_active_boiler": {
+        "name": "Liczba aktywnych urządzeń dla kotła"
+      },
+      "total_power_active_boiler": {
+        "name": "Całkowita moc aktywna dla kotła"
       }
     },
     "number": {

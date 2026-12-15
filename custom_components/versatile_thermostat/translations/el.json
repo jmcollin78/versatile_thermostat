@@ -711,6 +711,15 @@
       }
     },
     "sensor": {
+      "energy": {
+        "name": "Ενέργεια"
+      },
+      "mean_power_cycle": {
+        "name": "Μέση ισχύς κύκλου"
+      },
+      "power_percent": {
+        "name": "Ποσοστό ισχύος"
+      },
       "auto_tpi_learning": {
         "name": "Κατάσταση εκμάθησης Auto TPI",
         "state": {
@@ -718,6 +727,36 @@
           "active": "Ενεργό",
           "off": "Ανενεργό"
         }
+      },
+      "valve_open_percent": {
+        "name": "Ποσοστό ανοίγματος βαλβίδας"
+      },
+      "on_time": {
+        "name": "Χρόνος λειτουργίας"
+      },
+      "off_time": {
+        "name": "Χρόνος διακοπής"
+      },
+      "last_temperature_date": {
+        "name": "Ημερομηνία τελευταίας θερμοκρασίας"
+      },
+      "last_external_temperature_date": {
+        "name": "Ημερομηνία τελευταίας εξωτερικής θερμοκρασίας"
+      },
+      "temperature_slope": {
+        "name": "Κλίση θερμοκρασίας"
+      },
+      "regulated_temperature": {
+        "name": "Ρυθμιζόμενη θερμοκρασία"
+      },
+      "ema_temperature": {
+        "name": "Θερμοκρασία EMA"
+      },
+      "nb_device_active_boiler": {
+        "name": "Αριθμός ενεργών συσκευών για τον λέβητα"
+      },
+      "total_power_active_boiler": {
+        "name": "Συνολική ενεργή ισχύς για τον λέβητα"
       }
     }
   },

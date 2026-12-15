@@ -834,6 +834,15 @@
       }
     },
     "sensor": {
+      "energy": {
+        "name": "Энергия"
+      },
+      "mean_power_cycle": {
+        "name": "Средняя мощность цикла"
+      },
+      "power_percent": {
+        "name": "Процент мощности"
+      },
       "auto_tpi_learning": {
         "name": "Состояние обучения Auto TPI",
         "state": {
@@ -841,6 +850,36 @@
           "active": "Активно",
           "off": "Выключено"
         }
+      },
+      "valve_open_percent": {
+        "name": "Процент открытия клапана"
+      },
+      "on_time": {
+        "name": "Время включения"
+      },
+      "off_time": {
+        "name": "Время выключения"
+      },
+      "last_temperature_date": {
+        "name": "Дата последнего измерения температуры"
+      },
+      "last_external_temperature_date": {
+        "name": "Дата последнего измерения наружной температуры"
+      },
+      "temperature_slope": {
+        "name": "Скорость изменения температуры"
+      },
+      "regulated_temperature": {
+        "name": "Регулируемая температура"
+      },
+      "ema_temperature": {
+        "name": "Температура EMA"
+      },
+      "nb_device_active_boiler": {
+        "name": "Количество активных устройств для котла"
+      },
+      "total_power_active_boiler": {
+        "name": "Общая активная мощность для котла"
       }
     },
     "number": {
