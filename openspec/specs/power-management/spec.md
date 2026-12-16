@@ -1,0 +1,44 @@
+# Power Management
+
+## Purpose
+
+Defines central electrical power monitoring, unit normalization across watts and kilowatts, temperature-gap prioritized load shedding and unshedding, pre-activation budget checks with temporary reservations, and overpowering state notifications.
+
+## Requirements
+
+### Requirement: Power measurement and unit normalization
+Central power management SHALL monitor configured `power_sensor_entity_id` and `max_power_sensor_entity_id`, normalize all power measurements, device ratings, and thresholds internally to watts (`kW * 1000`, with central `auto` mode inferring unit from each sensor's `unit_of_measurement` and defaulting to watts), and expose each thermostat's power and energy in its own configured unit (`w`/`Wh` or `kw`/`kWh`).
+
+#### Scenario: Mixed kW central sensor and W thermostat rating
+- **GIVEN** central power management in `auto` mode reading a `kW` total power sensor (`4.5 kW`) and `kW` max power sensor (`6.0 kW`), and a thermostat rated at `2000 W`
+- **WHEN** available power budget is calculated
+- **THEN** the manager evaluates `6000 W - 4500 W = 1500 W` available against the thermostat's `2000 W` load
+
+### Requirement: Debounced temperature-gap prioritized load shedding
+Whenever central power or max power sensors update, the central power manager SHALL coalesce shedding evaluation behind a 20-second debounce timer, clear temporary startup reservations on new current-power readings, and when current power exceeds max power, shed active thermostats in ascending order of `target - current_temperature` until the deficit is recovered.
+
+#### Scenario: Room closest to setpoint is shed first
+- **GIVEN** total power exceeds max power by 1000 W with Room A active at 19.8 °C (target 20.0 °C, 1500 W) and Room B active at 17.0 °C (target 20.0 °C, 1500 W)
+- **WHEN** load shedding runs after the 20-second debounce
+- **THEN** Room A is placed in overpowering state and turned off, satisfying the 1000 W deficit, while Room B continues heating
+
+### Requirement: Prioritized unshedding when power budget returns
+When available power is non-negative, the central power manager SHALL restore shed thermostats in descending order of `target - current_temperature` (furthest from target first), checking estimated consumption (`max(device_power / nb_underlyings, device_power * on_percent)`) against remaining budget before clearing each thermostat's overpowering state.
+
+#### Scenario: Room furthest from setpoint is unshed first
+- **GIVEN** Room A (gap 0.5 °C, 1500 W) and Room B (gap 3.0 °C, 1500 W) are both shed and 2000 W of power budget becomes available
+- **WHEN** unshedding runs
+- **THEN** Room B exits overpowering state first while Room A remains shed until sufficient budget is free
+
+### Requirement: Pre-activation power check and overpowering state
+Before turning on an underlying switch or setting an underlying climate to `heat` or `cool`, a power-managed thermostat SHALL verify that current power, pending startup reservations, and startup power stay below max power; on refusal it SHALL enter overpowering state (`power` preset, `power_temp`, underlying turn-off, `versatile_thermostat_power_event`) without altering HVAC mode, clearing overpowering when turned `off` or `sleep`.
+
+#### Scenario: Underlying activation refused when budget exceeded
+- **GIVEN** a power-managed over-switch thermostat whose `device_power` would push current power plus active reservations above `max_power`
+- **WHEN** the cycle scheduler attempts to turn on an underlying switch
+- **THEN** the turn-on is refused, overpowering state becomes `on`, active underlyings are turned off, the effective preset switches to `power`, and `versatile_thermostat_power_event` (`type: start`) is fired
+
+#### Scenario: Turning thermostat off clears overpowering state
+- **GIVEN** a thermostat currently in overpowering state
+- **WHEN** the thermostat's effective HVAC mode becomes `off` or `sleep`
+- **THEN** its overpowering state is cleared
