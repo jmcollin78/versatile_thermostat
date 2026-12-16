@@ -112,7 +112,7 @@ Un plugin construit sur le paquet [`vtherm_api`](https://github.com/jmcollin78/v
 1. à chaque décision, _VTherm_ demande au plugin si la chaudière doit chauffer. Le plugin répond marche ou arrêt, ou laisse la décision aux seuils,
 2. _VTherm_ appelle toujours les actions d'activation et de désactivation, applique le délai d'activation et le maintien actif (keep-alive), met à jour `binary_sensor.central_configuration_central_boiler` et envoie les [évènements](#les-évènements) décrits plus bas : seul celui qui décide change,
 3. les seuils décident de nouveau dès que le plugin leur laisse la décision, échoue ou est retiré. L'arrêt n'a pas de délai : recharger le plugin peut donc arrêter puis relancer la chaudière,
-4. tant que la configuration centrale est déchargée (pendant son rechargement, par exemple), le plugin n'est pas interrogé,
+4. tant que la configuration centrale est déchargée (pendant son rechargement, par exemple), le plugin n'est pas interrogé et la chaudière garde son état,
 5. dans les logs, la ligne `NEW EVENT` qui annonce une activation ou une désactivation contient `decided by` suivi du nom du module et de la classe du décideur du plugin, quand c'est la réponse du plugin qui a été appliquée.
 
 _VTherm_ n'ajoute aucune règle à la décision du plugin ; par exemple, il ne vérifie pas qu'un radiateur demande de la chauffe. Réglez les seuils sur des valeurs sûres par elles-mêmes : ils reprennent la main dès que le plugin ne décide pas. Les plugins sont listés dans le [catalogue des plugins](https://www.versatile-thermostat.org/fr/plugins/) du site.

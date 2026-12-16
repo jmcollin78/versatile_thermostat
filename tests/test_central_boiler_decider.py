@@ -25,6 +25,7 @@ from custom_components.versatile_thermostat.const import (
     CONF_KEEP_ALIVE_BOILER_DELAY_SEC,
     CONF_THERMOSTAT_CENTRAL_CONFIG,
     CONF_THERMOSTAT_TYPE,
+    CONF_USE_CENTRAL_BOILER_FEATURE,
     DOMAIN,
     EventType,
 )
@@ -152,9 +153,11 @@ async def test_the_decider_stops_the_boiler_although_the_thresholds_would_heat(h
     assert f"decided by {__name__}.FixedDecider" in _event_lines(caplog)[-1]
 
 
+@pytest.mark.parametrize("power", [0.0, 2000.0], ids=["thresholds OFF", "thresholds ON"])
 @pytest.mark.parametrize("with_request", [True, False], ids=["the decider requests a decision", "no request: the re-check at the end"])
-async def test_a_change_of_mind_during_the_activation_delay_cancels_the_activation(hass: HomeAssistant, with_request):
-    api, manager = await _ready_boiler(hass, delay=30)
+async def test_a_change_of_mind_during_the_activation_delay_cancels_the_activation(hass: HomeAssistant, with_request, power):
+    """The decider's OFF during the delay cancels the activation, also when the thresholds would heat."""
+    api, manager = await _ready_boiler(hass, delay=30, power=power)
     decider = FixedDecider(True)
     api.register_central_boiler_decider(decider)
     await hass.async_block_till_done()
@@ -294,13 +297,13 @@ async def test_every_trigger_applies_the_decider_whatever_the_thresholds(hass: H
 # --- ordering: a request never runs inside another decision --------------------------------------------------------------------------------
 
 
-async def test_a_decider_following_the_relay_is_not_lost_when_the_delayed_activation_runs(hass: HomeAssistant):
+@pytest.mark.parametrize("delay", [30, 0], ids=["after the activation delay", "immediate activation"])
+async def test_a_decider_following_the_relay_is_not_lost_when_the_activation_runs(hass: HomeAssistant, delay):
     """The decider changes its mind when the relay turns on, and requests a decision from a listener of the relay.
-    The activation runs from the delay timer: the request is decided after it, so the OFF is applied."""
-    api, manager = await _ready_boiler(hass, delay=30)
+    The activation runs from the delay timer, or at once without a delay: the request is decided after it, so the
+    OFF is applied."""
+    api, manager = await _ready_boiler(hass, delay=delay)
     decider = FixedDecider(True)
-    api.register_central_boiler_decider(decider)
-    await hass.async_block_till_done()
 
     async def relay_changed(event: Event) -> None:
         if event.data["new_state"].state == "on":
@@ -310,7 +313,11 @@ async def test_a_decider_following_the_relay_is_not_lost_when_the_delayed_activa
     history = []
     unsub_history = async_track_state_change_event(hass, [RELAY], callback(lambda event: history.append(event.data["new_state"].state)))
     unsub = async_track_state_change_event(hass, [RELAY], relay_changed)
-    await _fire_after(hass, 30)
+    api.register_central_boiler_decider(decider)
+    await hass.async_block_till_done()
+    if delay:
+        assert history == []  # the activation waits for the delay
+        await _fire_after(hass, delay)
     unsub()
     unsub_history()
     assert history == ["on", "off"]
@@ -340,7 +347,7 @@ async def test_a_request_from_another_thread_fails_before_anything_is_scheduled(
     ):
         with pytest.raises(RuntimeError):
             await hass.async_add_executor_job(api.request_central_boiler_decision)
-    build_coroutine.assert_not_called()  # the thread is checked before the coroutine is built
+    build_coroutine.assert_not_called()  # the facade checks the thread before calling the core
     schedule.assert_not_called()
 
 
@@ -418,7 +425,7 @@ async def test_reloading_every_vtherm_keeps_the_api_and_the_decider(hass: HomeAs
     assert commands == []  # the state is right: the reload sends nothing
 
 
-async def test_after_the_central_configuration_is_unloaded_the_decider_is_neither_asked_nor_obeyed(hass: HomeAssistant, init_central_config_with_boiler_fixture):
+async def test_after_the_central_configuration_is_unloaded_the_decider_is_not_asked_and_the_boiler_keeps_its_state(hass: HomeAssistant, init_central_config_with_boiler_fixture):
     api, decider, pump = await _real_boiler_with_decider(hass, True)
     central_entry = _central_entry(hass)
     assert await hass.config_entries.async_unload(central_entry.entry_id)
@@ -430,7 +437,7 @@ async def test_after_the_central_configuration_is_unloaded_the_decider_is_neithe
     await api.central_boiler_manager.refresh_active_devices()  # a valve thermostat's sleep change still reaches the manager
     await hass.async_block_till_done()
     assert len(decider.requests) == asked
-    assert not pump.is_on  # not obeyed: the thresholds decide, as without a decider
+    assert pump.is_on  # the boiler keeps its state: the thresholds (no demand: OFF) do not take the decider's place
 
     assert await hass.config_entries.async_setup(central_entry.entry_id)
     await hass.async_block_till_done()
@@ -575,7 +582,7 @@ async def test_both_versions_a_central_configuration_without_commands_cannot_be_
 
 @pytest.mark.parametrize("version", ["without a decider", "decider ON"])
 async def test_both_versions_after_the_central_configuration_is_unloaded(hass: HomeAssistant, init_central_config_with_boiler_fixture, version):
-    """Without a decider the manager keeps its own behaviour; with one, the decider is neither asked nor obeyed."""
+    """Without a decider the manager keeps its own behaviour; with one, the decider is not asked and the boiler keeps its state."""
     pump = MockSwitch(hass, "pompe_chaudiere", "SwitchPompeChaudiere")
     await register_mock_entity(hass, pump, "switch")
     api = VersatileThermostatAPI.get_vtherm_api(hass)
@@ -599,7 +606,30 @@ async def test_both_versions_after_the_central_configuration_is_unloaded(hass: H
     await manager.refresh_active_devices()
     await hass.async_block_till_done()
     assert (len(decider.requests) if decider else 0) == asked
-    assert not pump.is_on  # the thresholds decide after the unload, in both versions (no demand: OFF)
+    # Without a decider the thresholds decide (no demand: OFF); with one, the boiler keeps the state the decider set (ON)
+    assert pump.is_on is (VERSIONS[version] is True)
+
+
+async def test_turning_the_central_boiler_off_with_a_decider_in_charge_sends_nothing_to_the_boiler(hass: HomeAssistant, init_central_config_with_boiler_fixture):
+    """The decider keeps the boiler on although the thresholds would not heat. Turning the boiler off in the central
+    configuration reloads everything: nothing is sent to the boiler, which is left in the state the core last applied,
+    as without a decider. Switching it to the thresholds' OFF would leave it so, with nothing to move it again."""
+    api, _, pump = await _real_boiler_with_decider(hass, True)
+    assert pump.is_on
+    commands = []
+    hass.bus.async_listen("call_service", callback(lambda event: commands.append(event.data["service"]) if event.data["domain"] == "switch" else None))
+    central_entry = _central_entry(hass)
+    data = {key: value for key, value in central_entry.data.items() if key not in (CONF_CENTRAL_BOILER_ACTIVATION_SRV, CONF_CENTRAL_BOILER_DEACTIVATION_SRV)}
+    data[CONF_USE_CENTRAL_BOILER_FEATURE] = False
+    hass.config_entries.async_update_entry(central_entry, data=data)
+    await hass.async_block_till_done()
+
+    assert pump.is_on and commands == []
+    with pytest.raises(CentralBoilerDeciderNotConfiguredError):  # the central configuration came back without its boiler
+        api.request_central_boiler_decision()
+    await api.central_boiler_manager.refresh_active_devices()  # a later decision sends nothing either
+    await hass.async_block_till_done()
+    assert pump.is_on and commands == []
 
 
 async def test_without_a_decider_the_api_is_dropped_with_the_last_entry(hass: HomeAssistant, init_central_config_with_boiler_fixture):
@@ -689,6 +719,31 @@ async def test_a_decider_removing_itself_from_inside_its_answer_hands_the_boiler
     assert "cannot be requested while the decider answers" in caplog.text
 
 
+async def test_a_decider_removing_itself_and_answering_anyway_is_not_obeyed(hass: HomeAssistant, caplog):
+    """Forbidden by the contract: the decider removes its registration while answering, catches the refused request
+    and still answers OFF. Its answer is not applied: the thresholds decide at once (ON here), as on any removal."""
+    api, manager = await _ready_boiler(hass, power=2000.0)
+    decider = FixedDecider(False)
+    remove = api.register_central_boiler_decider(decider)
+    await hass.async_block_till_done()
+    assert _relay(hass) == "off"
+
+    def removes_itself_and_answers(request):
+        try:
+            remove()
+        except RuntimeError:
+            pass
+        return False
+
+    decider.decide_central_boiler = removes_itself_and_answers
+    with caplog.at_level(logging.WARNING):
+        api.request_central_boiler_decision()
+        await hass.async_block_till_done()
+    assert api.get_central_boiler_decider() is None
+    assert _relay(hass) == "on" and manager.is_on is True
+    assert "removed its registration while answering" in caplog.text
+
+
 async def test_rapid_changes_of_mind_end_with_the_last_answer(hass: HomeAssistant):
     api, manager = await _ready_boiler(hass)
     decider = FixedDecider(True)
@@ -725,10 +780,57 @@ def _unload_central_configuration(manager) -> None:
     manager.decision.central_configuration_changed(loaded=False)
 
 
+@pytest.mark.parametrize(("version", "expected"), [("without a decider", "off"), ("decider ON", "on")])
+async def test_both_versions_a_decision_while_the_central_configuration_is_unloaded(hass: HomeAssistant, version, expected):
+    """The boiler is on and the demand drops while the central configuration is unloaded. Without a decider the
+    thresholds decide as always (OFF); with one, the boiler keeps the state it set (ON)."""
+    api, manager, decider = await _boiler_in_version(hass, version, power=2000.0)
+    await manager.calculate_central_boiler_state(None)
+    await hass.async_block_till_done()
+    assert _relay(hass) == "on"
+    asked = len(decider.requests) if decider else 0
+
+    _unload_central_configuration(manager)
+    manager._total_power_active_entity.native_value = 0.0
+    await manager.calculate_central_boiler_state(None)
+    await hass.async_block_till_done()
+    assert _relay(hass) == expected and (len(decider.requests) if decider else 0) == asked
+
+
+async def test_a_decider_holding_the_boiler_off_against_the_thresholds_keeps_it_off_while_unloaded(hass: HomeAssistant):
+    api, manager = await _ready_boiler(hass, power=2000.0)  # the thresholds say ON
+    api.register_central_boiler_decider(FixedDecider(False))
+    await hass.async_block_till_done()
+    assert _relay(hass) == "off" and manager.is_on is False
+
+    _unload_central_configuration(manager)
+    await manager.calculate_central_boiler_state(None)
+    await hass.async_block_till_done()
+    assert _relay(hass) == "off" and manager.is_on is False
+
+
+async def test_while_unloaded_with_an_unknown_boiler_state_nothing_is_sent(hass: HomeAssistant):
+    """The core has not commanded the boiler yet (is_on None): while the central configuration is unloaded with a
+    decider registered, no command is sent, even though the thresholds say ON."""
+    api, manager = await _ready_boiler(hass, power=2000.0)
+    manager._is_ready = False
+    api.register_central_boiler_decider(FixedDecider(False))
+    await hass.async_block_till_done()
+    manager._is_ready = True
+    calls = []
+    hass.bus.async_listen("call_service", callback(lambda event: calls.append(event.data["service"]) if event.data["domain"] == "input_boolean" else None))
+
+    _unload_central_configuration(manager)
+    await manager.calculate_central_boiler_state(None)
+    await hass.async_block_till_done()
+    assert calls == [] and manager.is_on is None and _relay(hass) == "off"
+
+
 @pytest.mark.parametrize("version", ["without a decider", "decider ON"])
 async def test_both_versions_a_pending_activation_when_the_central_configuration_is_unloaded(hass: HomeAssistant, version):
     """Without a decider, a pending activation still fires after the unload (the manager's own behaviour). With a decider,
-    the re-check at the end of the delay no longer asks it: the thresholds (OFF here) cancel the activation."""
+    the re-check at the end of the delay does not ask it: the boiler state is still unknown, so the thresholds (OFF here)
+    cancel the activation."""
     power = 2000.0 if version == "without a decider" else 0.0
     api, manager, decider = await _boiler_in_version(hass, version, power=power, delay=30)
     await manager.calculate_central_boiler_state(None)
