@@ -1,9 +1,10 @@
 # pylint: disable=wildcard-import, unused-wildcard-import, protected-access, unused-argument, line-too-long, too-many-lines
 
 """ Test the over_climate with valve regulation """
-from types import MethodType, SimpleNamespace
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch, call, PropertyMock
 from datetime import datetime, timedelta, timezone
+from typing import Callable
 
 import logging
 
@@ -56,7 +57,6 @@ async def test_over_climate_valve_mono(hass: HomeAssistant, fake_temp_sensor, fa
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
             CONF_AUTO_REGULATION_DTEMP: 0.5,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
             CONF_TPI_COEF_INT: 0.3,
@@ -275,7 +275,6 @@ async def test_over_climate_valve_multi_presence(hass: HomeAssistant, fake_temp_
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
             CONF_AUTO_REGULATION_DTEMP: 0.5,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
             CONF_TPI_COEF_INT: 0.3,
@@ -431,7 +430,6 @@ async def test_over_climate_valve_multi_min_opening_degrees(hass: HomeAssistant,
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
             CONF_AUTO_REGULATION_DTEMP: 0,
             CONF_AUTO_REGULATION_PERIOD_MIN: 0,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
             CONF_TPI_COEF_INT: 0.3,
@@ -646,7 +644,6 @@ async def test_over_climate_valve_vtherm_hvac_mode_sleep(hass: HomeAssistant, fa
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
             CONF_AUTO_REGULATION_DTEMP: 5,
             CONF_AUTO_REGULATION_PERIOD_MIN: 5,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
             CONF_TPI_COEF_INT: 0.3,
@@ -873,7 +870,6 @@ async def test_over_climate_valve_period_min(hass: HomeAssistant, fake_temp_sens
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
             CONF_AUTO_REGULATION_DTEMP: 0.5,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,  # The important parameter
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
             CONF_TPI_COEF_INT: 0.3,
@@ -1119,7 +1115,6 @@ async def test_over_climate_valve_max_opening_degree(hass: HomeAssistant, fake_t
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
             CONF_AUTO_REGULATION_DTEMP: 0,
             CONF_AUTO_REGULATION_PERIOD_MIN: 0,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
             CONF_TPI_COEF_INT: 0.3,
@@ -1249,7 +1244,6 @@ async def test_over_climate_valve_bug_1798(hass: HomeAssistant, fake_temp_sensor
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
             CONF_AUTO_REGULATION_DTEMP: 0,
             CONF_AUTO_REGULATION_PERIOD_MIN: 0,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
             CONF_TPI_COEF_INT: 0.3,
@@ -1591,7 +1585,6 @@ def _valve_command_entry(dtemp: float) -> MockConfigEntry:
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
             CONF_AUTO_REGULATION_DTEMP: dtemp,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
             CONF_TPI_COEF_INT: 0.3,
@@ -1865,7 +1858,19 @@ async def test_over_climate_valve_period_keeps_deferred_recalculate(hass: HomeAs
 
     vtherm, fake_opening_degree, now = await _create_heating_valve_vtherm(hass, 0.5, now)
 
-    with patch("custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"):
+    deferred_callback: Callable | None = None
+
+    def mock_async_call_later(_hass, delay, action):
+        nonlocal deferred_callback
+        deferred_callback = action
+        return MagicMock()
+
+    with patch(
+        "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
+    ), patch(
+        "custom_components.versatile_thermostat.thermostat_climate_valve.async_call_later",
+        side_effect=mock_async_call_later,
+    ):
         now = now + timedelta(minutes=1)
         vtherm._set_now(now)
         await send_temperature_change_event(vtherm, 17, now, True)
@@ -1876,12 +1881,13 @@ async def test_over_climate_valve_period_keeps_deferred_recalculate(hass: HomeAs
         assert _sent_valve_percent(vtherm) == 40
         opening_40 = fake_opening_degree.native_value
         assert vtherm.is_recalculate_scheduled is True
+        # nothing was applied yet: the recalculation only runs when the timer fires
+        assert deferred_callback is not None
 
         # the deferred recalculation applies the new TPI value once the period is over
         now = now + timedelta(minutes=2)
         vtherm._set_now(now)
-        vtherm.recalculate()
-        await vtherm.async_control_heating(force=False)
+        await deferred_callback(now)  # pylint: disable=not-callable
         await hass.async_block_till_done()
 
         assert vtherm.valve_open_percent == 70  # 0.3*2 + 0.1*1
@@ -1892,27 +1898,58 @@ async def test_over_climate_valve_period_keeps_deferred_recalculate(hass: HomeAs
     await hass.async_block_till_done()
 
 
-async def test_valve_sends_the_previous_setpoint_when_forced():
-    """A forced regulation cycle resends the setpoint even when it was already sent."""
+def _valve_underlying(last_sent_temperature: float, clamp=None) -> SimpleNamespace:
+    """Build the minimal underlying climate used by the valve setpoint tests"""
     under = SimpleNamespace(
         entity_id="climate.trv",
         is_initialized=True,
-        _last_sent_temperature=19.0,
-        underlying_target_temperature=20.5,
-        # the device accepts the target as it is, without step adaptation
-        clamp_sent_value=lambda value: value,
+        last_sent_temperature=last_sent_temperature,
+        underlying_target_temperature=last_sent_temperature,
+        clamp_sent_value=clamp if clamp is not None else (lambda value: value),
         set_temperature=AsyncMock(),
     )
-    under.mark_temperature_as_sent = MethodType(UnderlyingClimate.mark_temperature_as_sent, under)
-    under.mark_temperature_as_sent(20.5)
-    under.last_sent_temperature = under._last_sent_temperature
+    return under
+
+
+def _valve_vtherm(under: SimpleNamespace, target_temperature: float) -> MagicMock:
+    """Build the minimal over_climate_valve thermostat driving one underlying climate"""
     vtherm = MagicMock()
-    vtherm.target_temperature = 19.0
+    vtherm.target_temperature = target_temperature
     vtherm.vtherm_hvac_mode = VThermHvacMode_HEAT
     vtherm._underlyings = [under]
     vtherm._underlyings_valve_regulation = []
     vtherm._attr_max_temp = 30
     vtherm._attr_min_temp = 7
+    return vtherm
+
+
+async def test_over_climate_valve_does_not_resend_a_setpoint_the_device_already_received():
+    """A setpoint the device already received is not sent again, even on a forced cycle"""
+    under = _valve_underlying(last_sent_temperature=19.0)
+    vtherm = _valve_vtherm(under, target_temperature=19.0)
+
+    await ThermostatOverClimateValve._send_regulated_temperature(vtherm, force=True)
+
+    under.set_temperature.assert_not_awaited()
+
+
+async def test_over_climate_valve_sends_a_setpoint_rounded_to_the_device_step():
+    """A target the device rounds to the setpoint it already holds is not sent again"""
+    under = _valve_underlying(
+        last_sent_temperature=22.5,
+        clamp=lambda value: round(value * 2) / 2,
+    )
+    vtherm = _valve_vtherm(under, target_temperature=22.3)
+
+    await ThermostatOverClimateValve._send_regulated_temperature(vtherm, force=True)
+
+    under.set_temperature.assert_not_awaited()
+
+
+async def test_over_climate_valve_sends_a_new_setpoint():
+    """A setpoint the device does not hold is sent, on the target the VTherm computed"""
+    under = _valve_underlying(last_sent_temperature=20.5)
+    vtherm = _valve_vtherm(under, target_temperature=19.0)
 
     await ThermostatOverClimateValve._send_regulated_temperature(vtherm, force=True)
 

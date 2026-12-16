@@ -1033,6 +1033,13 @@ class UnderlyingClimate(UnderlyingEntity):
             await async_report_climate_command(self, UnderlyingCommandKind.TARGET_TEMPERATURE, temperature, UnderlyingCommandOutcome.BLOCKED, operation)
             return
 
+        # Climate devices in fan_only or dry mode must not receive set_temperature commands
+        # because some integrations reject them with an error.
+        if self._hvac_mode in (VThermHvacMode_FAN_ONLY, VThermHvacMode_DRY):
+            _LOGGER.debug("%s - Don't send target temperature because underlying hvac_mode is %s", self, self._hvac_mode)
+            await async_report_climate_command(self, UnderlyingCommandKind.TARGET_TEMPERATURE, temperature, UnderlyingCommandOutcome.BLOCKED, operation)
+            return False
+
         # Issue 508 we have to take care of service set_temperature or set_range
         target_temp = self.clamp_sent_value(temperature)
         if operation is not None and operation.demand_id is not None and not operation.is_deferred and self.underlying_target_temperature == target_temp:

@@ -85,8 +85,7 @@
           "min_opening_degrees": "Ελάχιστοι βαθμοί ανοίγματος",
           "max_opening_degrees": "Μέγιστος βαθμός ανοίγματος",
           "max_closing_degree": "Μέγιστος βαθμός κλεισίματος",
-          "inverse_switch_command": "Αντίστροφη εντολή διακόπτη",
-          "auto_fan_mode": "Auto fan mode"
+          "inverse_switch_command": "Αντίστροφη εντολή διακόπτη"
         },
         "data_description": {
           "heater_entity_id": "Υποχρεωτική ταυτότητα οντότητας θερμαντήρα",
@@ -111,8 +110,7 @@
           "min_opening_degrees": "Ελάχιστη τιμή βαθμού ανοίγματος για κάθε υποκείμενη συσκευή, διαχωρισμένη με κόμμα. Προεπιλεγμένη τιμή 0. Παράδειγμα: 20, 25, 30",
           "max_opening_degrees": "Μέγιστη τιμή του βαθμού ανοίγματος. Η βαλβίδα δεν θα ανοίξει ποτέ περισσότερο από αυτήν την τιμή",
           "max_closing_degree": "Μέγιστη τιμή του βαθμού κλεισίματος. Η βαλβίδα δεν θα κλείσει ποτέ περισσότερο από αυτήν την τιμή. Ορίστε το στο 100 για πλήρες κλείσιμο της βαλβίδας",
-          "inverse_switch_command": "Για διακόπτη με πιλοτικό καλώδιο και δίοδο μπορεί να χρειαστεί να αντιστρέψετε την εντολή",
-          "auto_fan_mode": "Automatically activate fan when huge heating/cooling is necessary"
+          "inverse_switch_command": "Για διακόπτη με πιλοτικό καλώδιο και δίοδο μπορεί να χρειαστεί να αντιστρέψετε την εντολή"
         }
       },
       "tpi": {
@@ -271,35 +269,6 @@
           "auto_tpi_continuous_kext": "Επιλέξτε για να ενεργοποιήσετε τη συνεχή εκμάθηση του εξωτερικού συντελεστή (Kext) εκτός των συνεδριών AutoTPI."
         }
       },
-      "heating_failure_detection": {
-        "title": "Ανίχνευση βλάβης θέρμανσης",
-        "description": "Configure the heating failure detection feature. This detects anomalies when heating is expected but temperature doesn't increase, or when heating is off but temperature keeps rising. Παρωχημένη λειτουργία, αντικαθίσταται από το πρόσθετο {heating_failure_detection_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο.",
-        "data": {
-          "use_heating_failure_detection_feature": "Enable heating failure detection",
-          "use_heating_failure_detection_central_config": "Use central heating failure detection configuration",
-          "heating_failure_threshold": "Heating failure threshold",
-          "cooling_failure_threshold": "Cooling failure threshold",
-          "heating_failure_detection_delay": "Detection delay (minutes)",
-          "temperature_change_tolerance": "Temperature change tolerance (°C)",
-          "failure_detection_enable_template": "Detection enable template"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Enable the detection of heating anomalies for VTherms with TPI",
-          "use_heating_failure_detection_central_config": "Check to use the central heating failure detection configuration. Uncheck to use specific parameters for this VTherm",
-          "heating_failure_threshold": "On percent threshold above which heating should cause temperature increase (0.9 = 90%)",
-          "cooling_failure_threshold": "On percent threshold below which temperature should not increase (0.0 = 0%)",
-          "heating_failure_detection_delay": "Time in minutes to wait before checking if temperature has changed as expected",
-          "temperature_change_tolerance": "Minimum temperature change in degrees to consider significant. Smaller changes are ignored to filter sensor noise (default: 0.5°C)",
-          "failure_detection_enable_template": "An optional Jinja2 template that must return True to enable detection. Useful to temporarily disable detection when an external heat source is active (e.g., `is_state('binary_sensor.wood_stove', 'off')` in double curly braces). If empty, detection is always enabled."
-        }
-      },
-      "auto_start_stop": {
-        "title": "Αυτόματη εκκίνηση/διακοπή",
-        "description": "Παρωχημένη λειτουργία, αντικαθίσταται από το πρόσθετο {auto_start_stop_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο. Το επίπεδο ανίχνευσης παρακάτω εξακολουθεί να εφαρμόζεται από τον πυρήνα όσο η λειτουργία είναι ενεργή.",
-        "data": {
-          "auto_start_stop_level": "Επίπεδο ανίχνευσης"
-        }
-      },
       "features": {
         "title": "Λειτουργίες",
         "description": "Χαρακτηριστικά του θερμοστάτη",
@@ -308,13 +277,7 @@
           "use_motion_feature": "Χρήση ανίχνευσης κίνησης",
           "use_power_feature": "Χρήση διαχείρισης ενέργειας",
           "use_presence_feature": "Χρήση ανίχνευσης παρουσίας",
-          "use_central_boiler_feature": "Χρήση κεντρικού λέβητα. Επιλέξτε για να προσθέσετε έλεγχο στον κεντρικό λέβητα. Θα πρέπει στη συνέχεια να ρυθμίσετε το VTherm που θα ελέγχει τον κεντρικό λέβητα για να τεθεί σε ισχύ. Αν ένα VTherm απαιτεί θέρμανση, ο λέβητας ανάβει. Αν κανένα VTherm δεν απαιτεί θέρμανση, ο λέβητας σβήνει. Οι εντολές ενεργοποίησης/απενεργοποίησης του κεντρικού λέβητα δίνονται στη σχετική σελίδα ρύθμισης",
-          "use_auto_start_stop_feature": "Χρήση αυτόματης εκκίνησης/διακοπής",
-          "use_heating_failure_detection_feature": "Χρήση ανίχνευσης βλαβών θέρμανσης"
-        },
-        "data_description": {
-          "use_auto_start_stop_feature": "Παρωχημένο: αντικαθίσταται από το πρόσθετο {auto_start_stop_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο.",
-          "use_heating_failure_detection_feature": "Παρωχημένο: αντικαθίσταται από το πρόσθετο {heating_failure_detection_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο."
+          "use_central_boiler_feature": "Χρήση κεντρικού λέβητα. Επιλέξτε για να προσθέσετε έλεγχο στον κεντρικό λέβητα. Θα πρέπει στη συνέχεια να ρυθμίσετε το VTherm που θα ελέγχει τον κεντρικό λέβητα για να τεθεί σε ισχύ. Αν ένα VTherm απαιτεί θέρμανση, ο λέβητας ανάβει. Αν κανένα VTherm δεν απαιτεί θέρμανση, ο λέβητας σβήνει. Οι εντολές ενεργοποίησης/απενεργοποίησης του κεντρικού λέβητα δίνονται στη σχετική σελίδα ρύθμισης"
         }
       }
     },
@@ -389,7 +352,6 @@
           "auto_regulation_dtemp": "Όριο ρύθμισης",
           "auto_regulation_periode_min": "Ελάχιστη περίοδος ρύθμισης",
           "inverse_switch_command": "Αντίστροφη εντολή διακόπτη",
-          "auto_fan_mode": "Auto fan mode",
           "opening_threshold_degree": "Κατώφλι ανοίγματος",
           "min_opening_degrees": "Ελάχιστοι βαθμοί ανοίγματος",
           "max_opening_degrees": "Μέγιστος βαθμός ανοίγματος",
@@ -415,7 +377,6 @@
           "auto_regulation_dtemp": "Το κατώφλι σε °C κάτω από το οποίο η αλλαγή της θερμοκρασίας δεν θα αποστέλλεται",
           "auto_regulation_periode_min": "Διάρκεια σε λεπτά μεταξύ δύο ενημερώσεων ρύθμισης",
           "inverse_switch_command": "Για διακόπτες με πιλοτικό καλώδιο και δίοδο μπορεί να χρειαστεί να αντιστραφεί η εντολή",
-          "auto_fan_mode": "Automatically activate fan when huge heating/cooling is necessary",
           "opening_threshold_degree": "Τιμή ανοίγματος της βαλβίδας κάτω από την οποία η βαλβίδα πρέπει να θεωρείται κλειστή (και τότε θα ισχύει το 'max_closing_degree')",
           "min_opening_degrees": "Ελάχιστη τιμή βαθμού ανοίγματος για κάθε υποκείμενη συσκευή, διαχωρισμένη με κόμμα. Προεπιλεγμένη τιμή 0. Παράδειγμα: 20, 25, 30",
           "max_opening_degrees": "Μέγιστη τιμή του βαθμού ανοίγματος. Η βαλβίδα δεν θα ανοίξει ποτέ περισσότερο από αυτήν την τιμή",
@@ -590,35 +551,6 @@
           "auto_tpi_continuous_kext": "Επιλέξτε για να ενεργοποιήσετε τη συνεχή εκμάθηση του εξωτερικού συντελεστή (Kext) εκτός των συνεδριών AutoTPI."
         }
       },
-      "heating_failure_detection": {
-        "title": "Ανίχνευση βλάβης θέρμανσης - {name}",
-        "description": "Configure the heating failure detection feature. This detects anomalies when heating is expected but temperature doesn't increase, or when heating is off but temperature keeps rising. Παρωχημένη λειτουργία, αντικαθίσταται από το πρόσθετο {heating_failure_detection_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο.",
-        "data": {
-          "use_heating_failure_detection_feature": "Enable heating failure detection",
-          "use_heating_failure_detection_central_config": "Use central heating failure detection configuration",
-          "heating_failure_threshold": "Heating failure threshold",
-          "cooling_failure_threshold": "Cooling failure threshold",
-          "heating_failure_detection_delay": "Detection delay (minutes)",
-          "temperature_change_tolerance": "Temperature change tolerance (°C)",
-          "failure_detection_enable_template": "Detection enable template"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Enable the detection of heating anomalies for VTherms with TPI",
-          "use_heating_failure_detection_central_config": "Check to use the central heating failure detection configuration. Uncheck to use specific parameters for this VTherm",
-          "heating_failure_threshold": "On percent threshold above which heating should cause temperature increase (0.9 = 90%)",
-          "cooling_failure_threshold": "On percent threshold below which temperature should not increase (0.0 = 0%)",
-          "heating_failure_detection_delay": "Time in minutes to wait before checking if temperature has changed as expected",
-          "temperature_change_tolerance": "Minimum temperature change in degrees to consider significant. Smaller changes are ignored to filter sensor noise (default: 0.5°C)",
-          "failure_detection_enable_template": "An optional Jinja2 template that must return True to enable detection. Useful to temporarily disable detection when an external heat source is active (e.g., `is_state('binary_sensor.wood_stove', 'off')` in double curly braces). If empty, detection is always enabled."
-        }
-      },
-      "auto_start_stop": {
-        "title": "Αυτόματη εκκίνηση/διακοπή - {name}",
-        "description": "Παρωχημένη λειτουργία, αντικαθίσταται από το πρόσθετο {auto_start_stop_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο. Το επίπεδο ανίχνευσης παρακάτω εξακολουθεί να εφαρμόζεται από τον πυρήνα όσο η λειτουργία είναι ενεργή.",
-        "data": {
-          "auto_start_stop_level": "Επίπεδο ανίχνευσης"
-        }
-      },
       "features": {
         "title": "Λειτουργίες - {name}",
         "description": "Χαρακτηριστικά του θερμοστάτη",
@@ -627,13 +559,7 @@
           "use_motion_feature": "Χρήση ανίχνευσης κίνησης",
           "use_power_feature": "Χρήση διαχείρισης ενέργειας",
           "use_presence_feature": "Χρήση ανίχνευσης παρουσίας",
-          "use_central_boiler_feature": "Χρήση κεντρικού λέβητα. Επιλέξτε για να προσθέσετε έλεγχο στον κεντρικό λέβητα. Θα πρέπει στη συνέχεια να ρυθμίσετε το VTherm που θα ελέγχει τον κεντρικό λέβητα για να τεθεί σε ισχύ. Αν ένα VTherm απαιτεί θέρμανση, ο λέβητας ανάβει. Αν κανένα VTherm δεν απαιτεί θέρμανση, ο λέβητας σβήνει. Οι εντολές ενεργοποίησης/απενεργοποίησης του κεντρικού λέβητα δίνονται στη σχετική σελίδα ρύθμισης",
-          "use_auto_start_stop_feature": "Χρήση αυτόματης εκκίνησης/διακοπής",
-          "use_heating_failure_detection_feature": "Χρήση ανίχνευσης βλαβών θέρμανσης"
-        },
-        "data_description": {
-          "use_auto_start_stop_feature": "Παρωχημένο: αντικαθίσταται από το πρόσθετο {auto_start_stop_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο.",
-          "use_heating_failure_detection_feature": "Παρωχημένο: αντικαθίσταται από το πρόσθετο {heating_failure_detection_plugin_link}. Η ρύθμιση του πυρήνα συνεχίζει να λειτουργεί, αλλά οι νέες εγκαταστάσεις θα πρέπει να χρησιμοποιούν το πρόσθετο."
+          "use_central_boiler_feature": "Χρήση κεντρικού λέβητα. Επιλέξτε για να προσθέσετε έλεγχο στον κεντρικό λέβητα. Θα πρέπει στη συνέχεια να ρυθμίσετε το VTherm που θα ελέγχει τον κεντρικό λέβητα για να τεθεί σε ισχύ. Αν ένα VTherm απαιτεί θέρμανση, ο λέβητας ανάβει. Αν κανένα VTherm δεν απαιτεί θέρμανση, ο λέβητας σβήνει. Οι εντολές ενεργοποίησης/απενεργοποίησης του κεντρικού λέβητα δίνονται στη σχετική σελίδα ρύθμισης"
         }
       }
     },
@@ -671,15 +597,6 @@
         "auto_regulation_light": "Ελαφριά",
         "auto_regulation_expert": "Εμπειρογνώμων",
         "auto_regulation_none": "Χωρίς αυτόματη ρύθμιση"
-      }
-    },
-    "auto_fan_mode": {
-      "options": {
-        "auto_fan_none": "No auto fan",
-        "auto_fan_low": "Low",
-        "auto_fan_medium": "Medium",
-        "auto_fan_high": "High",
-        "auto_fan_turbo": "Turbo"
       }
     },
     "power_unit": {

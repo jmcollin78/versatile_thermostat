@@ -32,19 +32,6 @@ COMES_FROM = "comes_from"
 PLUGINS_LINK_PLACEHOLDER = "plugins_link"
 PLUGINS_LINK = "[plugins](https://www.versatile-thermostat.org/en/plugins/)"
 
-# Deep links to the plugins that replace deprecated core features. The links live
-# here so that the 13 translation files share a single, fixable source.
-AUTO_START_STOP_PLUGIN_LINK_PLACEHOLDER = "auto_start_stop_plugin_link"
-AUTO_START_STOP_PLUGIN_LINK = (
-    "[vtherm_auto_start_stop]"
-    "(https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop)"
-)
-HEATING_FAILURE_DETECTION_PLUGIN_LINK_PLACEHOLDER = "heating_failure_detection_plugin_link"
-HEATING_FAILURE_DETECTION_PLUGIN_LINK = (
-    "[vtherm_heating_failure_detection]"
-    "(https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection)"
-)
-
 _LOGGER = get_vtherm_logger(__name__)
 
 def add_suggested_values_to_schema(
@@ -81,8 +68,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         self._placeholders = {
             CONF_NAME: "",
             PLUGINS_LINK_PLACEHOLDER: PLUGINS_LINK,
-            AUTO_START_STOP_PLUGIN_LINK_PLACEHOLDER: AUTO_START_STOP_PLUGIN_LINK,
-            HEATING_FAILURE_DETECTION_PLUGIN_LINK_PLACEHOLDER: HEATING_FAILURE_DETECTION_PLUGIN_LINK,
         }
 
         # VTherm API should have been initialized before arriving here
@@ -123,15 +108,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         self._infos[CONF_USE_CENTRAL_BOILER_FEATURE] = (
             self._infos.get(CONF_CENTRAL_BOILER_ACTIVATION_SRV) is not None
             and self._infos.get(CONF_CENTRAL_BOILER_DEACTIVATION_SRV) is not None
-        )
-
-        self._infos[CONF_USE_AUTO_START_STOP_FEATURE] = (
-            self._infos.get(CONF_USE_AUTO_START_STOP_FEATURE, False) is True
-            and self._infos.get(CONF_THERMOSTAT_TYPE) == CONF_THERMOSTAT_CLIMATE
-        )
-
-        self._infos[CONF_USE_HEATING_FAILURE_DETECTION_FEATURE] = self._infos.get(
-            CONF_USE_HEATING_FAILURE_DETECTION_FEATURE, False
         )
 
     def _init_central_config_flags(self, infos):
@@ -667,16 +643,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         if self._infos.get(CONF_USE_PRESENCE_FEATURE, False) is True:
             menu_options.append("presence")
 
-        if (
-            self._infos.get(CONF_USE_AUTO_START_STOP_FEATURE, False) is True
-            and self._infos[CONF_THERMOSTAT_TYPE]
-            in [
-                CONF_THERMOSTAT_CLIMATE,
-            ]
-            and not self.is_valve_regulation_selected(self._infos)
-        ):
-            menu_options.append("auto_start_stop")
-
         if self.is_valve_regulation_selected(self._infos):
             menu_options.append("valve_regulation")
 
@@ -689,8 +655,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
             menu_options.append("humidity")
 
         # Add heating failure detection menu if feature is enabled
-        if self._infos.get(CONF_USE_HEATING_FAILURE_DETECTION_FEATURE, False) is True:
-            menu_options.append("heating_failure_detection")
 
         if self.check_config_complete(self._infos):
             menu_options.append("finalize")
@@ -829,16 +793,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
             user_input,
             self.async_step_menu,
         )
-
-    async def async_step_auto_start_stop(self, user_input: dict | None = None) -> FlowResult:
-        """ Handle the Auto start stop step"""
-        _LOGGER.debug("Into ConfigFlow.async_step_auto_start_stop user_input=%s", user_input)
-
-        schema = STEP_AUTO_START_STOP
-        self._infos[COMES_FROM] = None
-        next_step = self.async_step_menu
-
-        return await self.generic_step("auto_start_stop", schema, user_input, next_step)
 
     async def async_step_valve_regulation(
         self, user_input: dict | None = None
@@ -1201,38 +1155,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
 
         return await self.generic_step("lock", schema, user_input, next_step)
 
-    async def async_step_heating_failure_detection(self, user_input: dict | None = None) -> FlowResult:
-        """Handle the heating failure detection flow steps"""
-        _LOGGER.debug("Into ConfigFlow.async_step_heating_failure_detection user_input=%s", user_input)
-
-        next_step = self.async_step_menu
-        if self._infos[CONF_THERMOSTAT_TYPE] == CONF_THERMOSTAT_CENTRAL_CONFIG:
-            schema = STEP_CENTRAL_HEATING_FAILURE_DETECTION_SCHEMA
-        else:
-            schema = STEP_HEATING_FAILURE_DETECTION_SCHEMA
-
-            if user_input and user_input.get(CONF_USE_HEATING_FAILURE_DETECTION_CENTRAL_CONFIG, False) is False:
-                if user_input and self._infos.get(COMES_FROM) == "async_step_spec_heating_failure_detection":
-                    schema = STEP_CENTRAL_HEATING_FAILURE_DETECTION_SCHEMA
-                    del self._infos[COMES_FROM]
-                else:
-                    next_step = self.async_step_spec_heating_failure_detection
-
-        return await self.generic_step("heating_failure_detection", schema, user_input, next_step)
-
-    async def async_step_spec_heating_failure_detection(self, user_input: dict | None = None) -> FlowResult:
-        """Handle the specific heating failure detection flow steps"""
-        _LOGGER.debug("Into ConfigFlow.async_step_spec_heating_failure_detection user_input=%s", user_input)
-
-        # here we reuse the central schema because it is the same for non central config
-        schema = STEP_CENTRAL_HEATING_FAILURE_DETECTION_SCHEMA
-
-        self._infos[COMES_FROM] = "async_step_spec_heating_failure_detection"
-
-        next_step = self.async_step_heating_failure_detection
-
-        return await self.generic_step("heating_failure_detection", schema, user_input, next_step)
-
     async def async_step_finalize(self, _):
         """Finalize the creation. Should be overriden by underlyings"""
         if not self._infos[CONF_USE_WINDOW_FEATURE]:
@@ -1264,8 +1186,6 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
                 del self._infos[CONF_CENTRAL_BOILER_ACTIVATION_SRV]
             if CONF_CENTRAL_BOILER_DEACTIVATION_SRV in self._infos:
                 del self._infos[CONF_CENTRAL_BOILER_DEACTIVATION_SRV]
-        if not self._infos[CONF_USE_AUTO_START_STOP_FEATURE]:
-            self._infos[CONF_AUTO_START_STOP_LEVEL] = AUTO_START_STOP_LEVEL_NONE
 
         # Removes temporary value
         if COMES_FROM in self._infos:
@@ -1327,8 +1247,6 @@ class VersatileThermostatOptionsFlowHandler(
         self._placeholders = {
             CONF_NAME: self._infos[CONF_NAME],
             PLUGINS_LINK_PLACEHOLDER: PLUGINS_LINK,
-            AUTO_START_STOP_PLUGIN_LINK_PLACEHOLDER: AUTO_START_STOP_PLUGIN_LINK,
-            HEATING_FAILURE_DETECTION_PLUGIN_LINK_PLACEHOLDER: HEATING_FAILURE_DETECTION_PLUGIN_LINK,
         }
 
         return await self.async_step_menu(user_input)

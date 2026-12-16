@@ -111,28 +111,6 @@ set_auto_regulation_mode:
                         - "Slow"
                         - "Expert"
 
-set_auto_fan_mode:
-    name: Set Auto Fan mode
-    description: Deprecated when using the vtherm_auto_fan_extended plugin. Without the plugin, legacy core behavior is kept.
-    target:
-        entity:
-            integration: versatile_thermostat
-    fields:
-        auto_fan_mode:
-            name: Auto fan mode
-            description: Possible values
-            required: true
-            advanced: false
-            default: true
-            selector:
-                select:
-                    options:
-                        - "None"
-                        - "Low"
-                        - "Medium"
-                        - "High"
-                        - "Turbo"
-
 set_hvac_mode_sleep:
     name: Set HVAC Mode to Sleep
     description: Sets a VTherm to seasonal sleep. It is shown as off and, for over_climate with direct valve regulation and over_valve, sends a raw 100% valve-opening request. The physical opening remains subject to configured valve control and number entity limits.

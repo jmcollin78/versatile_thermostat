@@ -42,7 +42,7 @@ from .vtherm_state import VThermState  # pylint: disable=unused-import
 _LOGGER = get_vtherm_logger(__name__)
 
 CONFIG_VERSION = 2
-CONFIG_MINOR_VERSION = 5
+CONFIG_MINOR_VERSION = 6
 
 DEVICE_MANUFACTURER = "JMCOLLIN"
 DEVICE_MODEL = "Versatile Thermostat"
@@ -56,7 +56,6 @@ PLATFORMS: list[Platform] = [
     # Number should be after CLIMATE
     Platform.NUMBER,
     Platform.BINARY_SENSOR,
-    Platform.SWITCH,
     # Select should be after CLIMATE
     Platform.SELECT,
 ]
@@ -119,7 +118,6 @@ CONF_USE_MOTION_FEATURE = "use_motion_feature"
 CONF_USE_PRESENCE_FEATURE = "use_presence_feature"
 CONF_USE_POWER_FEATURE = "use_power_feature"
 CONF_USE_CENTRAL_BOILER_FEATURE = "use_central_boiler_feature"
-CONF_USE_AUTO_START_STOP_FEATURE = "use_auto_start_stop_feature"
 CONF_AC_MODE = "ac_mode"
 CONF_WINDOW_AUTO_OPEN_THRESHOLD = "window_auto_open_threshold"
 CONF_WINDOW_AUTO_CLOSE_THRESHOLD = "window_auto_close_threshold"
@@ -136,12 +134,6 @@ CONF_AUTO_REGULATION_DTEMP = "auto_regulation_dtemp"
 CONF_AUTO_REGULATION_PERIOD_MIN = "auto_regulation_periode_min"
 CONF_AUTO_REGULATION_USE_DEVICE_TEMP = "auto_regulation_use_device_temp"
 CONF_INVERSE_SWITCH = "inverse_switch_command"
-CONF_AUTO_FAN_MODE = "auto_fan_mode"
-CONF_AUTO_FAN_NONE = "auto_fan_none"
-CONF_AUTO_FAN_LOW = "auto_fan_low"
-CONF_AUTO_FAN_MEDIUM = "auto_fan_medium"
-CONF_AUTO_FAN_HIGH = "auto_fan_high"
-CONF_AUTO_FAN_TURBO = "auto_fan_turbo"
 CONF_STEP_TEMPERATURE = "step_temperature"
 CONF_OFFSET_CALIBRATION_LIST = "offset_calibration_entity_ids"
 CONF_OPENING_DEGREE_LIST = "opening_degree_entity_ids"
@@ -154,14 +146,6 @@ CONF_OPENING_THRESHOLD_DEGREE = "opening_threshold_degree"
 CONF_SYNC_DEVICE_INTERNAL_TEMP = "sync_device_internal_temp"
 CONF_SYNC_WITH_CALIBRATION = "sync_with_calibration"
 CONF_SYNC_ENTITY_LIST = "sync_entity_ids"
-
-CONF_USE_HEATING_FAILURE_DETECTION_FEATURE = "use_heating_failure_detection_feature"
-CONF_USE_HEATING_FAILURE_DETECTION_CENTRAL_CONFIG = "use_heating_failure_detection_central_config"
-CONF_HEATING_FAILURE_THRESHOLD = "heating_failure_threshold"
-CONF_COOLING_FAILURE_THRESHOLD = "cooling_failure_threshold"
-CONF_HEATING_FAILURE_DETECTION_DELAY = "heating_failure_detection_delay"
-CONF_TEMPERATURE_CHANGE_TOLERANCE = "temperature_change_tolerance"
-CONF_FAILURE_DETECTION_ENABLE_TEMPLATE = "failure_detection_enable_template"
 
 CONF_LOCK_CODE = "lock_code"
 CONF_LOCK_USERS = "lock_users"
@@ -207,6 +191,26 @@ OBSOLETE_AUTO_TPI_KEYS = [
     "auto_tpi_continuous_kext_alpha",
 ]
 
+# Legacy core auto-start/stop keys removed by the config entry migration
+OBSOLETE_AUTO_START_STOP_KEYS = (
+    "use_auto_start_stop_feature",
+    "auto_start_stop_level",
+    "auto_start_stop_migrated_by",
+    "auto_start_stop_entity_ids",
+)
+
+OBSOLETE_HEATING_FAILURE_DETECTION_KEYS = (
+    "use_heating_failure_detection_feature",
+    "use_heating_failure_detection_central_config",
+    "heating_failure_threshold",
+    "cooling_failure_threshold",
+    "heating_failure_detection_delay",
+    "temperature_change_tolerance",
+    "failure_detection_enable_template",
+)
+
+OBSOLETE_AUTO_FAN_KEYS = ("auto_fan_mode",)
+
 
 # Global params into configuration.yaml
 CONF_SHORT_EMA_PARAMS = "short_ema_params"
@@ -240,56 +244,15 @@ CONF_KEEP_ALIVE_BOILER_DELAY_SEC = "keep_alive_boiler_delay_sec"
 CONF_USED_BY_CENTRAL_BOILER = "used_by_controls_central_boiler"
 CONF_WINDOW_ACTION = "window_action"
 
-CONF_AUTO_START_STOP_LEVEL = "auto_start_stop_level"
-AUTO_START_STOP_LEVEL_NONE = "auto_start_stop_none"
-AUTO_START_STOP_LEVEL_VERY_SLOW = "auto_start_stop_very_slow"
-AUTO_START_STOP_LEVEL_SLOW = "auto_start_stop_slow"
-AUTO_START_STOP_LEVEL_MEDIUM = "auto_start_stop_medium"
-AUTO_START_STOP_LEVEL_FAST = "auto_start_stop_fast"
-CONF_AUTO_START_STOP_LEVELS = [
-    AUTO_START_STOP_LEVEL_NONE,
-    AUTO_START_STOP_LEVEL_VERY_SLOW,
-    AUTO_START_STOP_LEVEL_SLOW,
-    AUTO_START_STOP_LEVEL_MEDIUM,
-    AUTO_START_STOP_LEVEL_FAST,
-]
-
-# For explicit typing purpose only
-TYPE_AUTO_START_STOP_LEVELS = Literal[  # pylint: disable=invalid-name
-    AUTO_START_STOP_LEVEL_FAST,
-    AUTO_START_STOP_LEVEL_MEDIUM,
-    AUTO_START_STOP_LEVEL_SLOW,
-    AUTO_START_STOP_LEVEL_VERY_SLOW,
-    AUTO_START_STOP_LEVEL_NONE,
-]
-
-# The hvac_mode applied when the auto-start/stop feature detects a stop condition
-AUTO_START_STOP_STOP_MODE_OFF = str(VThermHvacMode_OFF)
-AUTO_START_STOP_STOP_MODE_FAN_ONLY = str(VThermHvacMode_FAN_ONLY)
-AUTO_START_STOP_STOP_MODE_DRY = str(VThermHvacMode_DRY)
-AUTO_START_STOP_STOP_MODES = [
-    AUTO_START_STOP_STOP_MODE_OFF,
-    AUTO_START_STOP_STOP_MODE_FAN_ONLY,
-    AUTO_START_STOP_STOP_MODE_DRY,
-]
-
-# ─── Auto-start/stop delegation to an external plugin ────────────────────────
-# Stable name under which an external plugin registers its feature manager. The
-# thermostat's ``auto_start_stop_manager`` access point resolves this name first
-# so that the arbitration (state_manager.py) follows the actual decision owner.
+# ─── Auto-start/stop plugin slot ─────────────────────────────────────────────
+# Stable name under which an external auto-start/stop plugin registers its
+# feature manager. The thermostat's ``auto_start_stop_manager`` access point
+# resolves this name so that state arbitration (state_manager.py) follows it.
 CONF_AUTO_START_STOP_STABLE_NAME = "auto_start_stop"
 
 # Stable name of the heating failure detection. A plugin registered under this
 # name replaces the core detection; otherwise get_feature_manager returns the core one.
 HEATING_FAILURE_DETECTION_STABLE_NAME = "heating_failure_detection"
-
-# Config-entry data key stamped on a thermostat entry once its auto-start/stop
-# feature has been handed over to the external plugin. The value identifies the
-# plugin that performed the migration.
-CONF_AUTO_START_STOP_MIGRATED_BY = "auto_start_stop_migrated_by"
-CONF_AUTO_START_STOP_ENTITY_IDS = "auto_start_stop_entity_ids"
-# The plugin identifier written into the marker above.
-AUTO_START_STOP_MIGRATED_BY_VTHERM_AUTO_START_STOP = "vtherm_auto_start_stop"
 
 HVAC_OFF_REASON_NAME = "hvac_off_reason"
 HVAC_MODE_REASON_NAME = "hvac_mode_reason"
@@ -305,13 +268,13 @@ HVAC_OFF_REASONS = Literal[  # pylint: disable=invalid-name
     HVAC_OFF_REASON_MANUAL, HVAC_OFF_REASON_AUTO_START_STOP, HVAC_OFF_REASON_WINDOW_DETECTION, HVAC_OFF_REASON_SLEEP_MODE, HVAC_OFF_REASON_SAFETY, HVAC_OFF_REASON_INHIBITION
 ]
 
-# The hvac_mode_reason set when the auto-start/stop feature applies a non-off stop mode
+# The hvac_mode_reason set when an auto-start/stop plugin applies a non-off stop mode
 HVAC_MODE_REASON_AUTO_START_STOP_FAN_ONLY = "hvac_fan_only_auto_start_stop"
 HVAC_MODE_REASON_AUTO_START_STOP_DRY = "hvac_dry_auto_start_stop"
-# Maps the stop mode applied by the auto-start/stop feature to the related hvac_mode_reason
+# Maps the stop mode applied by an auto-start/stop plugin to the related hvac_mode_reason
 AUTO_START_STOP_HVAC_MODE_REASONS = {
-    AUTO_START_STOP_STOP_MODE_FAN_ONLY: HVAC_MODE_REASON_AUTO_START_STOP_FAN_ONLY,
-    AUTO_START_STOP_STOP_MODE_DRY: HVAC_MODE_REASON_AUTO_START_STOP_DRY,
+    str(VThermHvacMode_FAN_ONLY): HVAC_MODE_REASON_AUTO_START_STOP_FAN_ONLY,
+    str(VThermHvacMode_DRY): HVAC_MODE_REASON_AUTO_START_STOP_DRY,
 }
 
 DEFAULT_SHORT_EMA_PARAMS = {
@@ -428,7 +391,6 @@ ALL_CONF = (
         CONF_AUTO_REGULATION_PERIOD_MIN,
         CONF_AUTO_REGULATION_USE_DEVICE_TEMP,
         CONF_INVERSE_SWITCH,
-        CONF_AUTO_FAN_MODE,
         CONF_USE_MAIN_CENTRAL_CONFIG,
         CONF_USE_TPI_CENTRAL_CONFIG,
         CONF_USE_PRESETS_CENTRAL_CONFIG,
@@ -452,13 +414,6 @@ ALL_CONF = (
         CONF_AUTO_TPI_CONTINUOUS_KEXT,
         CONF_SYNC_DEVICE_INTERNAL_TEMP,
         CONF_SYNC_WITH_CALIBRATION,
-        CONF_USE_HEATING_FAILURE_DETECTION_FEATURE,
-        CONF_USE_HEATING_FAILURE_DETECTION_CENTRAL_CONFIG,
-        CONF_HEATING_FAILURE_THRESHOLD,
-        CONF_COOLING_FAILURE_THRESHOLD,
-        CONF_HEATING_FAILURE_DETECTION_DELAY,
-        CONF_TEMPERATURE_CHANGE_TOLERANCE,
-        CONF_FAILURE_DETECTION_ENABLE_TEMPLATE,
         CONF_REPAIR_INCORRECT_STATE,
         CONF_MANUAL_OVERRIDE_DURATION_MIN,
     ]
@@ -489,14 +444,6 @@ CONF_THERMOSTAT_TYPES = [
     CONF_THERMOSTAT_VALVE,
 ]
 
-CONF_AUTO_FAN_MODES = [
-    CONF_AUTO_FAN_NONE,
-    CONF_AUTO_FAN_LOW,
-    CONF_AUTO_FAN_MEDIUM,
-    CONF_AUTO_FAN_HIGH,
-    CONF_AUTO_FAN_TURBO,
-]
-
 CONF_WINDOW_TURN_OFF = "window_turn_off"
 CONF_WINDOW_FAN_ONLY = "window_fan_only"
 CONF_WINDOW_FROST_TEMP = "window_frost_temp"
@@ -515,7 +462,6 @@ SERVICE_SET_PRESENCE = "set_presence"
 SERVICE_SET_SAFETY = "set_safety"
 SERVICE_SET_WINDOW_BYPASS = "set_window_bypass"
 SERVICE_SET_AUTO_REGULATION_MODE = "set_auto_regulation_mode"
-SERVICE_SET_AUTO_FAN_MODE = "set_auto_fan_mode"
 SERVICE_SET_HVAC_MODE_SLEEP = "set_hvac_mode_sleep"
 SERVICE_LOCK = "lock"
 SERVICE_UNLOCK = "unlock"
@@ -543,12 +489,6 @@ DEFAULT_KEEP_ALIVE_BOILER_DELAY_SEC = 0
 # because some devices drop an external temperature that is not refreshed (SONOFF TRVZB after about 2 hours)
 SYNC_DEVICE_TEMP_REFRESH_SEC = 30 * 60
 
-# Heating failure detection defaults
-DEFAULT_HEATING_FAILURE_THRESHOLD = 0.9  # 90%
-DEFAULT_COOLING_FAILURE_THRESHOLD = 0.0  # 0%
-DEFAULT_HEATING_FAILURE_DETECTION_DELAY = 15  # 15 minutes
-DEFAULT_TEMPERATURE_CHANGE_TOLERANCE = 0.5  # 0.5°C
-
 # Smallest temperature step VTherm can drive. Any other value (zero, negative,
 # missing) is replaced by it so the temperature entities always stay editable.
 DEFAULT_STEP_TEMPERATURE = 0.1
@@ -556,9 +496,6 @@ DEFAULT_STEP_TEMPERATURE = 0.1
 ATTR_TOTAL_ENERGY = "total_energy"
 ATTR_TOTAL_ENERGY_UNIT = "total_energy_unit"
 ATTR_MEAN_POWER_CYCLE = "mean_cycle_power"
-
-AUTO_FAN_DTEMP_THRESHOLD = 2
-AUTO_FAN_DEACTIVATED_MODES = ["mute", "quiet", "low", "quiet", "1", "one", "speed_1", "auto"]
 
 CENTRAL_CONFIG_NAME = "Central configuration"
 

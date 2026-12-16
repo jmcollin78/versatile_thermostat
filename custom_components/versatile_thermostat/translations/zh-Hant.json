@@ -28,12 +28,10 @@
                     "power": "用電管理",
                     "presence": "在場偵測",
                     "advanced": "進階參數",
-                    "auto_start_stop": "自動啟停 (已棄用)",
                     "valve_regulation": "閥門調節設定",
                     "sync_device_internal_temp": "同步裝置溫度",
                     "humidity": "濕度",
                     "lock": "鎖定",
-                    "heating_failure_detection": "暖氣故障偵測 (已棄用)",
                     "auto_tpi_configuration": "自動 TPI - 設定",
                     "finalize": "全部完成",
                     "configuration_not_complete": "設定尚未完成"
@@ -92,13 +90,7 @@
                     "use_motion_feature": "使用動作偵測",
                     "use_power_feature": "使用用電管理",
                     "use_presence_feature": "使用在場偵測",
-                    "use_central_boiler_feature": "使用中央鍋爐。勾選後可新增對中央鍋爐的控制。勾選此選項後，您還必須設定哪個 VTherm 要控制中央鍋爐，設定才會生效。只要有一個 VTherm 需要加熱，鍋爐就會開啟；若沒有任何 VTherm 需要加熱，鍋爐就會關閉。開啟／關閉中央鍋爐的指令請在相關設定頁面中設定",
-                    "use_auto_start_stop_feature": "使用自動啟停功能",
-                    "use_heating_failure_detection_feature": "使用暖氣故障偵測"
-                },
-                "data_description": {
-                    "use_auto_start_stop_feature": "已棄用：已由外掛 {auto_start_stop_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。",
-                    "use_heating_failure_detection_feature": "已棄用：已由外掛 {heating_failure_detection_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。"
+                    "use_central_boiler_feature": "使用中央鍋爐。勾選後可新增對中央鍋爐的控制。勾選此選項後，您還必須設定哪個 VTherm 要控制中央鍋爐，設定才會生效。只要有一個 VTherm 需要加熱，鍋爐就會開啟；若沒有任何 VTherm 需要加熱，鍋爐就會關閉。開啟／關閉中央鍋爐的指令請在相關設定頁面中設定"
                 }
             },
             "type": {
@@ -119,7 +111,6 @@
                     "max_closing_degree": "最大關閉度",
                     "auto_regulation_use_device_temp": "使用底層裝置的內部溫度",
                     "inverse_switch_command": "反轉開關指令",
-                    "auto_fan_mode": "自動風扇模式",
                     "on_command_text": "自訂開啟指令",
                     "vswitch_on_command": "選填的開啟指令",
                     "off_command_text": "自訂關閉指令",
@@ -140,7 +131,6 @@
                     "max_closing_degree": "最大關閉度數值。閥門的關閉程度永遠不會超過此數值。設為 100 可完全關閉閥門",
                     "auto_regulation_use_device_temp": "使用底層裝置可能具備的內部溫度感測器來加快自我調節（大多數情況下不需要）",
                     "inverse_switch_command": "對於使用導引線與二極體的開關，您可能需要反轉指令",
-                    "auto_fan_mode": "需要大幅加熱／製冷時自動啟動風扇",
                     "on_command_text": "對於 `select` 或 `climate` 類型的底層裝置，您必須自訂指令。"
                 }
             },
@@ -343,35 +333,6 @@
                     "use_humidity_feature": "停用此選項則僅使用底層 climate 的濕度。",
                     "humidity_sensor_entity_id": "留空則自動使用偵測到的感測器。"
                 }
-            },
-            "heating_failure_detection": {
-                "title": "暖氣故障偵測",
-                "description": "設定暖氣故障偵測功能。此功能可偵測異常：預期應加熱但溫度未上升，或加熱已關閉但溫度持續上升。 已棄用的功能，已由外掛 {heating_failure_detection_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。",
-                "data": {
-                    "use_heating_failure_detection_feature": "啟用暖氣故障偵測",
-                    "use_heating_failure_detection_central_config": "使用中央暖氣故障偵測設定",
-                    "heating_failure_threshold": "暖氣故障閾值",
-                    "cooling_failure_threshold": "冷氣故障閾值",
-                    "heating_failure_detection_delay": "偵測延遲（分鐘）",
-                    "temperature_change_tolerance": "溫度變化容許值（°C）",
-                    "failure_detection_enable_template": "偵測啟用範本"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "啟用對使用 TPI 的 VTherm 偵測暖氣異常",
-                    "use_heating_failure_detection_central_config": "勾選以使用中央暖氣故障偵測設定。取消勾選則為此 VTherm 使用專屬參數",
-                    "heating_failure_threshold": "開啟時間百分比高於此閾值時，加熱應造成溫度上升（0.9 = 90%）",
-                    "cooling_failure_threshold": "開啟時間百分比低於此閾值時，溫度不應上升（0.0 = 0%）",
-                    "heating_failure_detection_delay": "檢查溫度是否如預期變化前要等待的時間（分鐘）",
-                    "temperature_change_tolerance": "視為顯著的最小溫度變化（度）。較小的變化會被忽略，以濾除感測器雜訊（預設：0.5°C）",
-                    "failure_detection_enable_template": "選填的 Jinja2 範本，必須回傳 True 才會啟用偵測。適合在外部熱源運作時暫時停用偵測（例如以雙大括號包住 `is_state('binary_sensor.wood_stove', 'off')`）。若留空，則一律啟用偵測。"
-                }
-            },
-            "auto_start_stop": {
-                "title": "自動啟停",
-                "description": "已棄用的功能，已由外掛 {auto_start_stop_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。只要此功能保持啟用，下方的偵測等級仍由核心套用。",
-                "data": {
-                    "auto_start_stop_level": "偵測等級"
-                }
             }
         },
         "error": {
@@ -420,12 +381,10 @@
                     "power": "用電管理",
                     "presence": "在場偵測",
                     "advanced": "進階參數",
-                    "auto_start_stop": "自動啟停 (已棄用)",
                     "valve_regulation": "閥門調節設定",
                     "sync_device_internal_temp": "同步裝置溫度",
                     "humidity": "濕度",
                     "lock": "鎖定",
-                    "heating_failure_detection": "暖氣故障偵測 (已棄用)",
                     "finalize": "全部完成",
                     "configuration_not_complete": "設定尚未完成"
                 }
@@ -481,13 +440,7 @@
                     "use_motion_feature": "使用動作偵測",
                     "use_power_feature": "使用用電管理",
                     "use_presence_feature": "使用在場偵測",
-                    "use_central_boiler_feature": "使用中央鍋爐。勾選後可新增對中央鍋爐的控制。勾選此選項後，您還必須設定哪個 VTherm 要控制中央鍋爐，設定才會生效。只要有一個 VTherm 需要加熱，鍋爐就會開啟；若沒有任何 VTherm 需要加熱，鍋爐就會關閉。開啟／關閉中央鍋爐的指令請在相關設定頁面中設定",
-                    "use_auto_start_stop_feature": "使用自動啟停功能",
-                    "use_heating_failure_detection_feature": "使用暖氣故障偵測"
-                },
-                "data_description": {
-                    "use_auto_start_stop_feature": "已棄用：已由外掛 {auto_start_stop_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。",
-                    "use_heating_failure_detection_feature": "已棄用：已由外掛 {heating_failure_detection_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。"
+                    "use_central_boiler_feature": "使用中央鍋爐。勾選後可新增對中央鍋爐的控制。勾選此選項後，您還必須設定哪個 VTherm 要控制中央鍋爐，設定才會生效。只要有一個 VTherm 需要加熱，鍋爐就會開啟；若沒有任何 VTherm 需要加熱，鍋爐就會關閉。開啟／關閉中央鍋爐的指令請在相關設定頁面中設定"
                 }
             },
             "type": {
@@ -508,7 +461,6 @@
                     "max_closing_degree": "最大關閉度",
                     "auto_regulation_use_device_temp": "使用底層裝置的內部溫度",
                     "inverse_switch_command": "反轉開關指令",
-                    "auto_fan_mode": "自動風扇模式",
                     "on_command_text": "自訂開啟指令",
                     "vswitch_on_command": "選填的開啟指令",
                     "off_command_text": "自訂關閉指令",
@@ -529,7 +481,6 @@
                     "max_closing_degree": "最大關閉度數值。閥門的關閉程度永遠不會超過此數值。設為 100 可完全關閉閥門",
                     "auto_regulation_use_device_temp": "使用底層裝置可能具備的內部溫度感測器來加快自我調節（大多數情況下不需要）",
                     "inverse_switch_command": "對於使用導引線與二極體的開關，您可能需要反轉指令",
-                    "auto_fan_mode": "需要大幅加熱／製冷時自動啟動風扇",
                     "on_command_text": "對於 `select` 或 `climate` 類型的底層裝置，您必須自訂指令。"
                 }
             },
@@ -734,35 +685,6 @@
                     "heater_heating_time": "達到全功率所需的時間（分鐘）\n\n| 類型 | 加熱時間 |\n| :--- | :--- |\n| 電暖器 | 5 分鐘 |\n| 水暖散熱器 | 15 分鐘 |\n| 地板暖氣 | 30 分鐘 |",
                     "auto_tpi_continuous_kext": "勾選以在自動 TPI 學習程序之外，持續學習外部係數（Kext）。"
                 }
-            },
-            "heating_failure_detection": {
-                "title": "暖氣故障偵測 - {name}",
-                "description": "設定暖氣故障偵測功能。此功能可偵測異常：預期應加熱但溫度未上升，或加熱已關閉但溫度持續上升。 已棄用的功能，已由外掛 {heating_failure_detection_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。",
-                "data": {
-                    "use_heating_failure_detection_feature": "啟用暖氣故障偵測",
-                    "use_heating_failure_detection_central_config": "使用中央暖氣故障偵測設定",
-                    "heating_failure_threshold": "暖氣故障閾值",
-                    "cooling_failure_threshold": "冷氣故障閾值",
-                    "heating_failure_detection_delay": "偵測延遲（分鐘）",
-                    "temperature_change_tolerance": "溫度變化容許值（°C）",
-                    "failure_detection_enable_template": "偵測啟用範本"
-                },
-                "data_description": {
-                    "use_heating_failure_detection_feature": "啟用對使用 TPI 的 VTherm 偵測暖氣異常",
-                    "use_heating_failure_detection_central_config": "勾選以使用中央暖氣故障偵測設定。取消勾選則為此 VTherm 使用專屬參數",
-                    "heating_failure_threshold": "開啟時間百分比高於此閾值時，加熱應造成溫度上升（0.9 = 90%）",
-                    "cooling_failure_threshold": "開啟時間百分比低於此閾值時，溫度不應上升（0.0 = 0%）",
-                    "heating_failure_detection_delay": "檢查溫度是否如預期變化前要等待的時間（分鐘）",
-                    "temperature_change_tolerance": "視為顯著的最小溫度變化（度）。較小的變化會被忽略，以濾除感測器雜訊（預設：0.5°C）",
-                    "failure_detection_enable_template": "選填的 Jinja2 範本，必須回傳 True 才會啟用偵測。適合在外部熱源運作時暫時停用偵測（例如以雙大括號包住 `is_state('binary_sensor.wood_stove', 'off')`）。若留空，則一律啟用偵測。"
-                }
-            },
-            "auto_start_stop": {
-                "title": "自動啟停 - {name}",
-                "description": "已棄用的功能，已由外掛 {auto_start_stop_plugin_link} 取代。核心設定仍可正常運作，但全新安裝應改用此外掛。只要此功能保持啟用，下方的偵測等級仍由核心套用。",
-                "data": {
-                    "auto_start_stop_level": "偵測等級"
-                }
             }
         },
         "error": {
@@ -803,15 +725,6 @@
                 "auto_regulation_valve": "直接控制閥門"
             }
         },
-        "auto_fan_mode": {
-            "options": {
-                "auto_fan_none": "不使用自動風扇",
-                "auto_fan_low": "低",
-                "auto_fan_medium": "中",
-                "auto_fan_high": "高",
-                "auto_fan_turbo": "Turbo"
-            }
-        },
         "window_action": {
             "options": {
                 "window_turn_off": "關閉",
@@ -826,15 +739,6 @@
                 "eco": "節能",
                 "comfort": "舒適",
                 "boost": "加強"
-            }
-        },
-        "auto_start_stop": {
-            "options": {
-                "auto_start_stop_none": "不使用自動啟停",
-                "auto_start_stop_very_slow": "極慢偵測",
-                "auto_start_stop_slow": "慢速偵測",
-                "auto_start_stop_medium": "中速偵測",
-                "auto_start_stop_fast": "快速偵測"
             }
         },
         "power_unit": {
@@ -869,9 +773,6 @@
         "binary_sensor": {
             "safety_state": {
                 "name": "安全狀態"
-            },
-            "heating_failure_state": {
-                "name": "暖氣故障狀態"
             },
             "overpowering_state": {
                 "name": "過載狀態"
@@ -986,16 +887,6 @@
             },
             "boost_ac_away_temp": {
                 "name": "離家冷氣加強"
-            }
-        },
-        "select": {
-            "auto_start_stop_stop_mode": {
-                "name": "自動啟停的停止模式",
-                "state": {
-                    "off": "關",
-                    "fan_only": "僅送風",
-                    "dry": "除濕"
-                }
             }
         }
     },

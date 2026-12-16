@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
 
 from custom_components.versatile_thermostat.auto_tpi_manager import (
+    KINT_WINDOW_MIN_MINUTES,
     AutoTpiManager,
     AutoTpiState,
 )
@@ -71,32 +72,55 @@ async def test_should_learn_continuous_basics(manager):
     assert manager._should_learn() is True
 
 async def test_should_learn_continuous_disabled(manager):
-    """Test _should_learn when disabled."""
-    manager._continuous_kext = False
+    """Continuous Kext does not learn on its own when it is disabled."""
+    # every other prerequisite stays eligible so that only the continuous switch decides
     manager.state.autolearn_enabled = False
-    assert manager._should_learn() is False
-
-async def test_perform_learning_continuous_kext_skips_indoor(manager):
-    """Test that indoor learning is skipped when only continuous kext is active."""
-    manager.state.autolearn_enabled = False # Main learning OFF
-
-    # Setup for Indoor Learning Success
+    manager.state.last_power = 0.5
+    manager.state.previous_state = "heat"
     manager.state.last_state = "heat"
     manager.state.last_order = 20.0
-    manager.state.last_temp_in = 19.0
+    manager._current_temp_out = 0.0
+    manager._current_cycle_interrupted = False
+    manager._central_boiler_off = False
+    manager._current_is_heating_failure = False
+
+    manager._continuous_kext = False
+    assert manager._should_learn() is False
+
+    manager._continuous_kext = True
+    assert manager._should_learn() is True
+
+async def test_perform_learning_continuous_kext_skips_indoor(manager):
+    """Indoor learning stays off when only continuous Kext is active, even across a full eligible window."""
+    manager.state.autolearn_enabled = False # Main learning OFF
     manager.state.coeff_indoor_heat = 0.5
-    manager.state.last_power = 0.5
+    manager.state.coeff_indoor_autolearn = 1
+    manager.state.coeff_outdoor_heat = 0.02
+    manager.state.coeff_outdoor_autolearn = 10
     manager.state.max_capacity_heat = 2.0
+    manager.state.capacity_heat_learn_count = 10
 
-    # Current state (Rise = 0.2, TargetDiff = 1.0)
-    current_temp_in = 19.2
-    current_temp_out = 0.0
-    manager._current_target_temp = 20.0 # Match last_order
+    cycle_min = manager._cycle_min
+    # Enough cycles to span a complete Kint window: a window would have learned there
+    cycle_count = int(max(KINT_WINDOW_MIN_MINUTES, manager.closed_loop_time_min) / cycle_min) + 2
+    start = datetime(2026, 1, 5, 8, 0, tzinfo=timezone.utc)
 
-    await manager._perform_learning(current_temp_in, current_temp_out)
+    with patch("custom_components.versatile_thermostat.auto_tpi_manager.dt_util") as mock_dt:
+        for index in range(cycle_count):
+            mock_dt.now.return_value = start + timedelta(minutes=cycle_min * index)
+            # the room stays far enough below the setpoint for a window to open
+            await manager.update(room_temp=19.0, ext_temp=0.0, target_temp=20.0, hvac_mode="heat")
+            await manager.on_cycle_started(on_time_sec=150, off_time_sec=150, on_percent=0.5, hvac_mode="heat")
 
-    # Indoor coeff should NOT change
+            mock_dt.now.return_value = start + timedelta(minutes=cycle_min * (index + 1))
+            manager._current_temp_in = 19.05
+            await manager.on_cycle_completed()
+
+            assert manager._kint_window_start is None
+
+    assert manager.state.total_cycles == cycle_count
     assert manager.state.coeff_indoor_heat == 0.5
+    assert manager.state.coeff_indoor_autolearn == 1
     assert "learned_indoor" not in manager.state.last_learning_status
 
 async def test_perform_learning_continuous_kext_allows_outdoor(manager):

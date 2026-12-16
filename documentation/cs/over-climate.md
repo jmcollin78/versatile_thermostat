@@ -52,13 +52,7 @@ Nesprávné nastavení těchto prahů může zabránit správné samo-regulaci, 
 
 ### Auto-ventilátor (Auto ventilace)
 
-Tento režim, zavedený ve verzi 4.3, nutí použití ventilace, pokud je rozdíl teplot významný. Aktivací ventilace dochází k rychlejší distribuci tepla, což pomáhá rychleji dosáhnout cílové teploty.
-Můžete vybrat, kterou úroveň ventilace aktivovat z následujících možností: Nízká, Střední, Vysoká, Turbo.
-
-Samozřejmě vaše podkladové zařízení musí mít ventilaci a musí být ovladatelná, aby to fungovalo. Pokud vaše zařízení neobsahuje režim Turbo, bude místo toho použit režim Vysoká. Jakmile se rozdíl teplot znovu zmenší, ventilace se přepne do "normálního" režimu, který závisí na vašem zařízení (v pořadí): `Mute`, `Auto`, `Low`. Bude vybrán první dostupný režim pro vaše zařízení.
-
-> ![Tip](images/tips.png) _*Externí plugin*_
-> Vylepšená verze auto-ventilátoru je k dispozici jako externí plugin. Tento plugin nabízí další možnosti konfigurace a jemnější ovládání automatické ventilace. Podívejte se na stránku [pluginy](https://www.versatile-thermostat.org/fr/plugins/), kde tento plugin najdete.
+Automatickou ventilaci poskytuje externí [plugin vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended). Nainstalujte a nakonfigurujte plugin pro termostat; podkladové zařízení musí podporovat ovladatelné režimy ventilátoru. Nastavení a akce jsou popsány v dokumentaci pluginu.
 
 ### Kompenzace vnitřní teploty podkladového vybavení
 
@@ -92,9 +86,8 @@ Rady, jak správně upravit tato nastavení, najdete na stránce [samo-regulace]
 Specifické funkce lze konfigurovat prostřednictvím dedikované možnosti v menu.
 
 Specifické funkce, které vyžadují konfiguraci pro tento typ VTherm, jsou:
-1. Auto-start/stop: Automatické spuštění a zastavení VTherm na základě předpovědí použití. Toto je popsáno zde: [funkce auto-start/stop](feature-auto-start-stop.md).
-2. Pokud je zvolena regulace ventilu, konfigurace algoritmu TPI je přístupná z menu. Viz ([algoritmy](algorithms.md)).
-3. Pokud je zvolena regulace ventilu, můžete _VTherm_ přepnout do režimu spánku (sleep). Režim spánku je specifický pro tento typ termostatu a umožňuje vypnout _VTherm_ při plném 100% otevření ventilu. Režim spánku lze aktivovat dvěma způsoby:
+1. Pokud je zvolena regulace ventilu, konfigurace algoritmu TPI je přístupná z menu. Viz ([algoritmy](algorithms.md)).
+2. Pokud je zvolena regulace ventilu, můžete _VTherm_ přepnout do režimu spánku (sleep). Režim spánku je specifický pro tento typ termostatu a umožňuje vypnout _VTherm_ při plném 100% otevření ventilu. Režim spánku lze aktivovat dvěma způsoby:
 
    > [!NOTE]
    > Režim spánku (`sleep` / `Zzz`) vyžaduje kartu kompatibilní s Versatile Thermostat, například [Versatile Thermostat UI Card](additions.md#karta-versatile-thermostat-ui). Výchozí karta termostatu (climate) Home Assistant není podporována: `sleep` sice uvádí v `hvac_modes`, ale nelze jej vybrat (`climate.set_hvac_mode` zamítá `sleep`, který není standardním `HVACMode` HA).

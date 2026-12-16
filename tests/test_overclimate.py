@@ -10,8 +10,6 @@ import pytest
 from homeassistant.core import HomeAssistant, State
 from homeassistant.components.climate import ClimateEntityFeature, SERVICE_SET_TEMPERATURE, SERVICE_SET_HVAC_MODE, HVACMode, HVACAction
 
-from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
-
 from custom_components.versatile_thermostat.thermostat_climate import (
     ThermostatOverClimate,
 )
@@ -22,6 +20,49 @@ from custom_components.versatile_thermostat.external_manager import ExternalMana
 from .commons import *
 
 logging.getLogger().setLevel(logging.DEBUG)
+
+
+async def test_plugin_fan_command_waits_after_temperature_command(
+    hass: HomeAssistant, skip_hass_states_is_state, skip_send_event
+):
+    """Fan commands through the runtime retain the underlying command delay."""
+    climate = await create_and_register_mock_climate(
+        hass=hass, unique_id="mockUniqueId", name="MockClimateName",
+        fan_modes=["low", "high", "auto"],
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="TheOverClimateMockName", unique_id="uniqueId",
+        data={
+            CONF_NAME: "TheOverClimateMockName",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CLIMATE,
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_UNDERLYING_LIST: [climate.entity_id],
+            CONF_SAFETY_DELAY_MIN: 5,
+            CONF_SAFETY_MIN_ON_PERCENT: 0.3,
+        },
+    )
+    entity = await create_thermostat(hass, entry, "climate.theoverclimatemockname")
+    assert not hass.services.has_service(DOMAIN, "set_auto_fan_mode")
+    assert entity.underlying_fan_modes == ["low", "high", "auto"]
+    underlying = entity.underlying_entity(0)
+    underlying._last_command_sent_datetime = entity.now - timedelta(seconds=10)
+
+    with patch("custom_components.versatile_thermostat.underlyings.async_call_later") as call_later:
+        await underlying.set_temperature(20, None, None)
+        await entity.async_set_underlying_fan_mode("high")
+        call_later.assert_called_once()
+        assert call_later.call_args.args[1] == 2.0
+        callback = call_later.call_args.args[2]
+        underlying._last_command_sent_datetime = entity.now - timedelta(seconds=10)
+        with patch.object(underlying, "hass_services_async_call", new_callable=AsyncMock) as send:
+            await callback(None)
+        assert send.call_args.args[1] == "set_fan_mode"
+        assert send.call_args.args[2]["fan_mode"] == "high"
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_over_climate_not_initialized(
@@ -331,7 +372,10 @@ async def test_bug_82(hass: HomeAssistant, skip_hass_states_is_state, skip_turn_
         await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
         assert entity.hvac_mode == VThermHvacMode_HEAT
 
-        # 2. activate security feature when date is expired
+        # 2. A stale measure must not put an over_climate VTherm into safety: the
+        # climate regulates itself (issue 99), so the safety can only be triggered
+        # by the VTherm own proportional algorithm, which an over_climate VTherm
+        # does not have.
         with patch(
             "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
         ) as mock_send_event, patch(
@@ -341,10 +385,44 @@ async def test_bug_82(hass: HomeAssistant, skip_hass_states_is_state, skip_turn_
 
             # set temperature to 15 so that on_percent will be > safety_min_on_percent (0.2)
             await send_temperature_change_event(entity, 15, event_timestamp)
-            # Should stay False
             assert entity.safety_state is not STATE_ON
             assert entity.preset_mode == "none"
-            # assert entity._saved_preset_mode == "none"
+
+            # 3. Now make the underlying climate really unavailable: the VTherm must
+            # neither fall into safety nor lose its requested mode.
+            await fake_underlying_climate.async_set_hvac_mode(STATE_UNAVAILABLE)
+            await hass.async_block_till_done()
+
+            underlying = entity.underlying_entity(0)
+            assert underlying.is_initialized is True
+            assert underlying.hvac_mode == STATE_UNAVAILABLE
+            assert hass.states.get(underlying.entity_id).state == STATE_UNAVAILABLE
+
+            await send_temperature_change_event(entity, 15, event_timestamp)
+            await hass.async_block_till_done()
+
+            assert entity.safety_state is not STATE_ON
+            assert entity.safety_manager.is_safety_detected is False
+            assert entity.preset_mode == "none"
+            assert entity.vtherm_hvac_mode == VThermHvacMode_HEAT
+            assert entity.requested_state.hvac_mode == VThermHvacMode_HEAT
+            # an unavailable device is not reported as active
+            assert entity.is_device_active is False
+            # neither a safety event nor a mode change was emitted
+            assert mock_send_event.call_args_list == []
+
+            # 4. The unavailability must not have left the VTherm stuck: once the
+            # underlying answers again, it is tracked again and the safety stays off.
+            await fake_underlying_climate.async_set_hvac_mode(HVACMode.HEAT)
+            await hass.async_block_till_done()
+
+            assert underlying.hvac_mode == VThermHvacMode_HEAT
+            await send_temperature_change_event(entity, 15, datetime.now(tz=tz))
+            await hass.async_block_till_done()
+
+            assert entity.safety_state is not STATE_ON
+            assert entity.vtherm_hvac_mode == VThermHvacMode_HEAT
+            assert mock_send_event.call_args_list == []
 
     entity.remove_thermostat()
 
@@ -356,6 +434,50 @@ async def test_auto_start_stop_preserves_underlying_tracking_cause(
     skip_send_event,
 ):
     """An auto-start/stop transition must not strip the internal tracking cause."""
+    from custom_components.versatile_thermostat.base_manager import BaseFeatureManager
+    from custom_components.versatile_thermostat.vtherm_central_api import VersatileThermostatAPI
+
+    class _FakeManager(BaseFeatureManager):
+        def __init__(self, thermostat) -> None:
+            super().__init__(thermostat, thermostat.hass, "fake_auto_start_stop")
+            self.want_stop = False
+            self._stopped = False
+
+        def post_init(self, entry_infos) -> None:
+            pass
+
+        async def start_listening(self, force: bool = False) -> None:
+            pass
+
+        async def refresh_state(self) -> bool:
+            self._stopped = self.want_stop
+            return self._stopped
+
+        @property
+        def is_auto_stop_detected(self) -> bool:
+            return self._stopped
+
+        @property
+        def stop_mode(self) -> VThermHvacMode:
+            return VThermHvacMode_OFF
+
+        @property
+        def is_configured(self) -> bool:
+            return True
+
+        @property
+        def is_detected(self) -> bool:
+            return self._stopped
+
+    class _FakeFactory:
+        name = CONF_AUTO_START_STOP_STABLE_NAME
+
+        def supports(self, thermostat) -> bool:
+            return getattr(thermostat, "is_over_climate", False)
+
+        def create(self, thermostat):
+            return _FakeManager(thermostat)
+
     temps = {VThermPreset.FROST: 7, VThermPreset.ECO: 16, VThermPreset.COMFORT: 17, VThermPreset.BOOST: 18}
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -372,18 +494,21 @@ async def test_auto_start_stop_preserves_underlying_tracking_cause(
         hvac_action=HVACAction.OFF,
     )
 
-    with patch("custom_components.versatile_thermostat.underlyings.UnderlyingClimate.set_hvac_mode"):
-        entity = await create_thermostat(hass, entry, "climate.theoverclimatemockname", temps)
-        entity.auto_start_stop_manager._is_auto_stop_detected = False
-        with (
-            patch.object(entity.auto_start_stop_manager, "refresh_state", new=AsyncMock(return_value=True)),
-            patch.object(entity, "update_states", new=AsyncMock()) as update_states,
-        ):
-            await entity.async_control_heating(_command_cause="underlying_tracking")
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    api.register_feature_manager(_FakeFactory())
+    try:
+        with patch("custom_components.versatile_thermostat.underlyings.UnderlyingClimate.set_hvac_mode"):
+            entity = await create_thermostat(hass, entry, "climate.theoverclimatemockname", temps)
+            assert entity.auto_start_stop_manager is not None
+            entity.auto_start_stop_manager.want_stop = True
+            with patch.object(entity, "update_states", new=AsyncMock()) as update_states:
+                await entity.async_control_heating(_command_cause="underlying_tracking")
 
-        update_states.assert_awaited_once_with(force=True, _command_cause="underlying_tracking")
+            update_states.assert_awaited_once_with(force=True, _command_cause="underlying_tracking")
 
-    entity.remove_thermostat()
+        entity.remove_thermostat()
+    finally:
+        api.unregister_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
 
 
 async def test_bug_615(
@@ -611,7 +736,6 @@ async def test_bug_524(hass: HomeAssistant, skip_hass_states_is_state):
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,
             CONF_SAFETY_DELAY_MIN: 5,
             CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_TURBO,
             CONF_AC_MODE: True,
         },
         # | temps,
@@ -855,7 +979,6 @@ async def test_manual_hvac_off_should_take_the_lead_over_window(
             CONF_WINDOW_DELAY: 10,
             CONF_USE_MOTION_FEATURE: False,
             CONF_USE_POWER_FEATURE: False,
-            CONF_USE_AUTO_START_STOP_FEATURE: True,
             CONF_USE_PRESENCE_FEATURE: True,
             CONF_PRESENCE_SENSOR: "binary_sensor.presence_sensor",
             CONF_UNDERLYING_LIST: ["climate.mock_climate"],
@@ -863,9 +986,7 @@ async def test_manual_hvac_off_should_take_the_lead_over_window(
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,
             CONF_SAFETY_DELAY_MIN: 5,
             CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_TURBO,
             CONF_AC_MODE: True,
-            CONF_AUTO_START_STOP_LEVEL: AUTO_START_STOP_LEVEL_FAST,
         },
     )
 
@@ -883,14 +1004,6 @@ async def test_manual_hvac_off_should_take_the_lead_over_window(
 
     # Initialize all temps
     await set_all_climate_preset_temp(hass, vtherm, temps, "overclimate")
-
-    # Check correct initialization of auto_start_stop attributes
-    assert vtherm._attr_extra_state_attributes["auto_start_stop_manager"]["auto_start_stop_level"] == AUTO_START_STOP_LEVEL_FAST
-
-    assert vtherm.auto_start_stop_manager.auto_start_stop_level == AUTO_START_STOP_LEVEL_FAST
-    enable_entity = search_entity(hass, "switch.overclimate_enable_auto_start_stop", SWITCH_DOMAIN)
-    assert enable_entity is not None
-    assert enable_entity.state == STATE_ON
 
     tz = get_tz(hass)  # pylint: disable=invalid-name
     now: datetime = datetime.now(tz=tz)
@@ -1016,7 +1129,6 @@ async def test_multi_climate(
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_STRONG,
             CONF_AUTO_REGULATION_DTEMP: 0.5,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_NONE,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_MINIMAL_ACTIVATION_DELAY: 30,
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,

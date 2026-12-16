@@ -1286,7 +1286,13 @@ async def test_window_bypass_reactivate(hass: HomeAssistant, skip_hass_states_is
         assert entity.window_state == STATE_ON
         assert entity.preset_mode == VThermPreset.BOOST
         assert entity.vtherm_hvac_mode is VThermHvacMode_HEAT
-        # assert mock_heater_on.call_count == 1
+
+        # The bypass restarts the heating the window had stopped: the heater is
+        # physically turned on and the on_percent is no longer forced to 0.
+        mock_heater_on.assert_called_once_with()
+        mock_heater_off.assert_not_called()
+        assert entity._prop_algorithm.on_percent > 0
+
         assert mock_send_event.call_count == 1
         mock_send_event.assert_has_calls(
             [
@@ -1591,8 +1597,20 @@ async def test_window_action_fan_only_ko(
 
 @pytest.mark.parametrize("expected_lingering_tasks", [True])
 @pytest.mark.parametrize("expected_lingering_timers", [True])
-async def test_window_action_eco_temp(hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch: MockSwitch):
-    """Test the Window management with the eco_temp option"""
+@pytest.mark.parametrize(
+    "window_action, action_config, action_temp",
+    [
+        (CONF_WINDOW_ECO_TEMP, {}, 17),
+        (CONF_WINDOW_FROST_TEMP, {"frost_temp": 10}, 10),
+    ],
+    ids=["eco_temp", "frost_temp"],
+)
+async def test_window_action_temp(hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch: MockSwitch, window_action, action_config, action_temp):
+    """Test the Window management with the eco_temp and frost_temp options.
+
+    Both actions run the same slope-alert sequence and only differ by the configured
+    action and the target applied while the alert lasts.
+    """
 
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -1624,13 +1642,12 @@ async def test_window_action_eco_temp(hass: HomeAssistant, skip_hass_states_is_s
             CONF_WINDOW_AUTO_OPEN_THRESHOLD: 0.1,
             CONF_WINDOW_AUTO_CLOSE_THRESHOLD: 0.1,
             CONF_WINDOW_AUTO_MAX_DURATION: 10,  # Should be 0 for test
-            CONF_WINDOW_ACTION: CONF_WINDOW_ECO_TEMP,
+            CONF_WINDOW_ACTION: window_action,
+            **action_config,
         },
     )
 
-    entity: BaseThermostat = await create_thermostat(
-        hass, entry, "climate.theoverswitchmockname"
-    )
+    entity: BaseThermostat = await create_thermostat(hass, entry, "climate.theoverswitchmockname")
     assert entity
 
     tz = get_tz(hass)  # pylint: disable=invalid-name
@@ -1695,8 +1712,8 @@ async def test_window_action_eco_temp(hass: HomeAssistant, skip_hass_states_is_s
         assert entity.vtherm_hvac_mode is VThermHvacMode_HEAT
         # No change on preset
         assert entity.preset_mode == VThermPreset.BOOST
-        # The eco temp
-        assert entity.target_temperature == 17
+        # The temperature applied by the configured window action
+        assert entity.target_temperature == action_temp
 
         mock_send_event.assert_has_calls(
             [
@@ -1729,8 +1746,8 @@ async def test_window_action_eco_temp(hass: HomeAssistant, skip_hass_states_is_s
         assert entity.vtherm_hvac_mode is VThermHvacMode_HEAT
         # No change on preset
         assert entity.preset_mode == VThermPreset.BOOST
-        # The eco temp
-        assert entity.target_temperature == 17
+        # The temperature applied by the configured window action
+        assert entity.target_temperature == action_temp
 
     # 5. send another plus 1.1 degre in one minute -> restore state
     with patch(
@@ -1765,190 +1782,7 @@ async def test_window_action_eco_temp(hass: HomeAssistant, skip_hass_states_is_s
         assert entity.vtherm_hvac_mode is VThermHvacMode_HEAT
         # No change on preset
         assert entity.preset_mode == VThermPreset.BOOST
-        # The eco temp
-        assert entity.target_temperature == 21
-
-    # Clean the entity
-    entity.remove_thermostat()
-
-
-@pytest.mark.parametrize("expected_lingering_tasks", [True])
-@pytest.mark.parametrize("expected_lingering_timers", [True])
-async def test_window_action_frost_temp(hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch: MockSwitch):
-    """Test the Window management with the frost_temp option"""
-
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="TheOverSwitchMockName",
-        unique_id="uniqueId",
-        data={
-            CONF_NAME: "TheOverSwitchMockName",
-            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH,
-            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
-            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
-            CONF_CYCLE_MIN: 5,
-            CONF_TEMP_MIN: 15,
-            CONF_TEMP_MAX: 30,
-            "eco_temp": 17,
-            "comfort_temp": 18,
-            "boost_temp": 21,
-            "frost_temp": 10,
-            CONF_USE_WINDOW_FEATURE: True,
-            CONF_USE_MOTION_FEATURE: False,
-            CONF_USE_POWER_FEATURE: False,
-            CONF_USE_PRESENCE_FEATURE: False,
-            CONF_UNDERLYING_LIST: ["switch.mock_switch"],
-            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
-            CONF_TPI_COEF_INT: 0.3,
-            CONF_TPI_COEF_EXT: 0.01,
-            CONF_MINIMAL_ACTIVATION_DELAY: 30,
-            CONF_MINIMAL_DEACTIVATION_DELAY: 0,
-            CONF_SAFETY_DELAY_MIN: 5,
-            CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-            CONF_WINDOW_AUTO_OPEN_THRESHOLD: 0.1,
-            CONF_WINDOW_AUTO_CLOSE_THRESHOLD: 0.1,
-            CONF_WINDOW_AUTO_MAX_DURATION: 10,  # Should be 0 for test
-            CONF_WINDOW_ACTION: CONF_WINDOW_FROST_TEMP,
-        },
-    )
-
-    entity: BaseThermostat = await create_thermostat(
-        hass, entry, "climate.theoverswitchmockname"
-    )
-    assert entity
-
-    tz = get_tz(hass)  # pylint: disable=invalid-name
-    now = datetime.now(tz)
-
-    await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
-    await entity.async_set_preset_mode(VThermPreset.BOOST)
-    assert entity.vtherm_hvac_mode is VThermHvacMode_HEAT
-    assert entity.preset_mode == VThermPreset.BOOST
-    assert entity.power_manager.overpowering_state is STATE_UNAVAILABLE
-    assert entity.target_temperature == 21
-
-    assert entity.window_state is STATE_UNKNOWN
-    assert entity.window_manager.is_window_auto_configured is True
-
-    # 1. Initialize the slope algo with 2 measurements
-    event_timestamp = now + timedelta(minutes=1)
-    await send_temperature_change_event(entity, 19, event_timestamp)
-    event_timestamp = event_timestamp + timedelta(minutes=1)
-    await send_temperature_change_event(entity, 19, event_timestamp)
-    event_timestamp = event_timestamp + timedelta(minutes=1)
-    await send_temperature_change_event(entity, 19, event_timestamp)
-
-    # 2. Make the temperature down
-    with patch(
-        "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
-    ) as mock_send_event, patch.object(
-        UnderlyingSwitch, "turn_on", autospec=True, side_effect=UnderlyingSwitch.turn_on
-    ) as mock_heater_on, patch.object(
-        UnderlyingSwitch, "turn_off", autospec=True, side_effect=UnderlyingSwitch.turn_off
-    ) as mock_heater_off:
-        event_timestamp = event_timestamp + timedelta(minutes=1)
-        await send_temperature_change_event(entity, 19, event_timestamp)
-
-        # The heater turns on
-        assert mock_send_event.call_count == 0
-        assert entity.is_device_active is True
-        assert entity.vtherm_hvac_mode is VThermHvacMode_HEAT
-        assert entity.window_state is STATE_UNKNOWN
-        assert entity.window_auto_state is STATE_UNKNOWN
-
-    # 3. send one degre down in one minute
-    with patch(
-        "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
-    ) as mock_send_event, patch.object(
-        UnderlyingSwitch, "turn_on", autospec=True, side_effect=UnderlyingSwitch.turn_on
-    ) as mock_heater_on, patch.object(
-        UnderlyingSwitch, "turn_off", autospec=True, side_effect=UnderlyingSwitch.turn_off
-    ) as mock_heater_off:
-        event_timestamp = event_timestamp + timedelta(minutes=1)
-        await send_temperature_change_event(entity, 18, event_timestamp)
-
-        # The heater turns on
-        assert mock_send_event.call_count == 1
-        assert mock_heater_on.call_count == 0
-        assert mock_heater_off.call_count > 0
-        assert entity.last_temperature_slope == -6.24
-        assert entity.window_auto_state == STATE_ON
-        assert entity.window_state == STATE_ON
-        # No change on VThermHvacMode
-        assert entity.vtherm_hvac_mode is VThermHvacMode_HEAT
-        # No change on preset
-        assert entity.preset_mode == VThermPreset.BOOST
-        # The eco temp
-        assert entity.target_temperature == 10
-
-        mock_send_event.assert_has_calls(
-            [
-                call.send_event(
-                    EventType.WINDOW_AUTO_EVENT,
-                    {"type": "start", "cause": "slope alert", "curve_slope": -6.24},
-                ),
-            ],
-            any_order=True,
-        )
-
-    # 4. send another 0.1 degre in one minute -> no change
-    with patch(
-        "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
-    ) as mock_send_event, patch.object(
-        UnderlyingSwitch, "turn_on", autospec=True, side_effect=UnderlyingSwitch.turn_on
-    ) as mock_heater_on, patch.object(
-        UnderlyingSwitch, "turn_off", autospec=True, side_effect=UnderlyingSwitch.turn_off
-    ) as mock_heater_off:
-        event_timestamp = event_timestamp + timedelta(minutes=1)
-        await send_temperature_change_event(entity, 17.9, event_timestamp)
-
-        # The heater turns on
-        assert mock_send_event.call_count == 0
-        assert mock_heater_on.call_count == 0
-        assert mock_heater_off.call_count == 0
-        assert entity.last_temperature_slope is not None
-        assert round(entity.last_temperature_slope, 3) == -7.49
-        assert entity.window_auto_state == STATE_ON
-        assert entity.vtherm_hvac_mode is VThermHvacMode_HEAT
-        # No change on preset
-        assert entity.preset_mode == VThermPreset.BOOST
-        # The eco temp
-        assert entity.target_temperature == 10
-
-    # 5. send another plus 1.1 degre in one minute -> restore state
-    with patch(
-        "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
-    ) as mock_send_event, patch.object(
-        UnderlyingSwitch, "turn_on", autospec=True, side_effect=UnderlyingSwitch.turn_on
-    ) as mock_heater_on, patch.object(
-        UnderlyingSwitch, "turn_off", autospec=True, side_effect=UnderlyingSwitch.turn_off
-    ) as mock_heater_off:
-        event_timestamp = event_timestamp + timedelta(minutes=1)
-        await send_temperature_change_event(entity, 19, event_timestamp)
-
-        # The heater turns on
-        assert mock_send_event.call_count == 1
-        mock_send_event.assert_has_calls(
-            [
-                call.send_event(
-                    EventType.WINDOW_AUTO_EVENT,
-                    {
-                        "type": "end",
-                        "cause": "end of slope alert",
-                        "curve_slope": 0.42,
-                    },
-                ),
-            ],
-            any_order=True,
-        )
-        assert mock_heater_on.call_count == 1
-        assert mock_heater_off.call_count == 0
-        assert entity.last_temperature_slope == 0.42
-        assert entity.window_auto_state == STATE_OFF
-        assert entity.vtherm_hvac_mode is VThermHvacMode_HEAT
-        # No change on preset
-        assert entity.preset_mode == VThermPreset.BOOST
-        # The Boost temp
+        # The Boost temp is restored
         assert entity.target_temperature == 21
 
     # Clean the entity

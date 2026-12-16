@@ -25,7 +25,7 @@ from .valve_command import ValveCommandMixin
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
 from .commons import write_event_log
 from .external_demand import async_notify_external_command
-from .vtherm_hvac_mode import VThermHvacMode, VThermHvacMode_COOL, VThermHvacMode_HEAT, VThermHvacMode_OFF, VThermHvacMode_SLEEP
+from .vtherm_hvac_mode import VThermHvacMode, VThermHvacMode_COOL, VThermHvacMode_DRY, VThermHvacMode_FAN_ONLY, VThermHvacMode_HEAT, VThermHvacMode_OFF, VThermHvacMode_SLEEP
 
 # from .vtherm_central_api import VersatileThermostatAPI
 
@@ -304,8 +304,8 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
         if not force and not self.check_auto_regulation_period_min(self.now):
             return
 
-        # Don't send temperature if hvac_mode is off
-        if self.vtherm_hvac_mode != VThermHvacMode_OFF:
+        # Don't send temperature if hvac_mode is off, fan_only or dry
+        if self.vtherm_hvac_mode not in (VThermHvacMode_OFF, VThermHvacMode_FAN_ONLY, VThermHvacMode_DRY):
             for under in self._underlyings:
                 if not under.is_initialized:
                     continue
@@ -443,12 +443,6 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
         """
         write_event_log(_LOGGER, self, "Calling SERVICE_SET_HVAC_MODE_SLEEP")
         await self.async_set_hvac_mode(hvac_mode=VThermHvacMode_SLEEP)
-
-    @overrides
-    def choose_auto_fan_mode(self, auto_fan_mode: str):
-        """Force no auto_fan for climate with valve regulation"""
-        self._current_auto_fan_mode = CONF_AUTO_FAN_NONE
-        self._auto_activated_fan_mode = self._auto_deactivated_fan_mode = None
 
     @property
     def vtherm_type(self) -> str | None:

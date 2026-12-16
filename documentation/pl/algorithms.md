@@ -7,7 +7,6 @@
     - [Minimalna zwłoka aktywacji lub dezaktywacji](#minimalna-zwłoka-aktywacji-lub-dezaktywacji)
     - [Górne i dolne progi aktywacji algorytmu](#górne-i-dolne-progi-aktywacji-algorytmu)
   - [Algorytm autoregulacji (bez sterowania zaworem)](#algorytm-autoregulacji-bez-sterowania-zaworem)
-  - [Algorytm autoSTART i autoSTOP](#algorytm-autostart-i-autostop)
 
 ## Algorytm TPI
 
@@ -26,14 +25,14 @@ Jeśli wybrałeś typ termostatu `Na Przełączniku`, `Na Zaworze`, lub `Na Klim
 
 Musisz tutaj określić:
 
-| Parametr | Opis | Nazwa atrybutu |
-|----------|------|----------------|
-| **Wewnętrzny współczynnik** | Współczynnik `współczynnik delty dla temperatury wewnętrznej` algorytmu TPI. | `tpi_coef_int` |
-| **Zewnętrzny współczynnik** | Współczynnik `współczynnik delty dla temperatury zewnętrznej` algorytmu TPI. | `tpi_coef_ext` |
-| **Opóźnienie aktywacji** | Minimalny czas aktywacji w sekundach. | `minimal_activation_delay` |
-| **Opóźnienie deaktywacji** | Minimalny czas deaktywacji w sekundach. | `minimal_deactivation_delay` |
-| **Górny próg** | Odchylenie temperatury (°C lub K), powyżej którego algorytm zostanie wyłączony. | `tpi_threshold_high` |
-| **Dolny próg** | Odchylenie temperatury (°C lub K), poniżej którego algorytm zostanie ponownie włączony. | `tpi_threshold_low` |
+| Parametr                    | Opis                                                                                    | Nazwa atrybutu               |
+| --------------------------- | --------------------------------------------------------------------------------------- | ---------------------------- |
+| **Wewnętrzny współczynnik** | Współczynnik `współczynnik delty dla temperatury wewnętrznej` algorytmu TPI.            | `tpi_coef_int`               |
+| **Zewnętrzny współczynnik** | Współczynnik `współczynnik delty dla temperatury zewnętrznej` algorytmu TPI.            | `tpi_coef_ext`               |
+| **Opóźnienie aktywacji**    | Minimalny czas aktywacji w sekundach.                                                   | `minimal_activation_delay`   |
+| **Opóźnienie deaktywacji**  | Minimalny czas deaktywacji w sekundach.                                                 | `minimal_deactivation_delay` |
+| **Górny próg**              | Odchylenie temperatury (°C lub K), powyżej którego algorytm zostanie wyłączony.         | `tpi_threshold_high`         |
+| **Dolny próg**              | Odchylenie temperatury (°C lub K), poniżej którego algorytm zostanie ponownie włączony. | `tpi_threshold_low`          |
 
 ### Zasady
 
@@ -93,18 +92,3 @@ Algorytm samoregulacji można podsumować w następujący sposób:
         1. Oblicz kompensację (`trv_internal_temp` - `room_temp`),
     2. Dodaj offset do temperatury docelowej,
     3. Ustaw temperaturę docelową (= `regulated_temp` + (`internal_temp` - `room_temp`)) na urządzeniu powiązanym.
-
-## Algorytm autoSTART i autoSTOP
-
-Algorytm używany w funkcji autoSTART/STOP działa w następujący sposób:
-
-1. Jeśli „AutoSTART/AutoSTOP” jest wyłączony, działanie funkcji zatrzymuje się.
-2. Jeśli termostat VTherm jest załączony i pracuje w trybie ogrzewania, gdy `error_accumulated` < `-error_threshold` → wyłącz i zapisz tryb HVAC.
-3  Jeśli termostat VTherm jest załączony i pracuje w trybie chłodzenia, gdy `error_accumulated` > `error_threshold` → wyłącz i zapisz tryb HVAC.
-4. Jeśli termostat VTherm jest wyłączony, a zapisany tryb HVAC to `grzanie`, i `aktualna temperatura` + `slope` * `dt` <= `temperatura docelowa`, załącz i ustaw tryb HVAC jako zapisany.
-5. Jeśli termostat VTherm jest wyłączony, a zapisany tryb HVAC to `chłodzenie`, i `aktuana temperatura` + `slope` * `dt` >= `temperatura docelowa`, załącz i ustaw tryb HVAC jako zapisany.
-6. `error_threshold` jest ustawiony na `10 (° * min)` dla powolnej detekcji, `5` dla średniej detekcji oraz `2` dla szybkiej detekcji.
-
-Parametr `dt` jest ustawiony na `30 minut` dla powolnego, na `15 minut` dla średniego, oraz na `7 minut` dla szybkiego tempa detekcji.
-
-Szczegóły tej funkcji opisane są [tutaj](https://github.com/jmcollin78/versatile_thermostat/issues/585).

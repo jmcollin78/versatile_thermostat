@@ -12,7 +12,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.template import is_template_string
-from homeassistant.helpers.typing import UNDEFINED
+try:
+    from homeassistant.helpers.typing import Undefined as _HA_UNDEFINED
+except ImportError:
+    from homeassistant.helpers.typing import UNDEFINED as _HA_UNDEFINED
 
 from .const import ServiceConfigurationError, DOMAIN, DEFAULT_STEP_TEMPERATURE
 
@@ -37,7 +40,7 @@ def read_device_model(device_info: Any) -> Any:
     if device_info is None:
         return None
     model = device_info.get("model") if isinstance(device_info, Mapping) else getattr(device_info, "model", None)
-    return None if model is UNDEFINED else model
+    return None if model is _HA_UNDEFINED else model
 
 
 def sanitize_temperature_step(value: Any) -> float:

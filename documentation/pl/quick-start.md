@@ -96,7 +96,7 @@ Niektóre wbudowane funkcje TRV kolidują z _VTherm_. Są to ustawienia urządze
 - Opcjonalnie włącz blokadę rodzicielską, aby uniknąć ręcznych zmian na urządzeniu.
 
 > ![Tip](images/tips.png) _*Uwagi*_
-> - Funkcja [auto-start/stop](feature-auto-start-stop.md) jest przeznaczona dla urządzeń, które pobierają energię także w stanie spoczynku, takich jak pompy ciepła. W przypadku TRV zasilanego bateryjnie jest zwykle mało przydatna.
+> - Wtyczka [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop) jest przeznaczona dla urządzeń, które pobierają energię także w stanie spoczynku, takich jak pompy ciepła. W przypadku TRV zasilanego bateryjnie jest zwykle mało przydatna.
 
 Po wykonaniu tych pięciu kroków i sprawdzeniu ustawień TRV będziesz mieć w pełni funkcjonalny termostat _VTherm_, który steruje Twoim zwykłym TRV.
 

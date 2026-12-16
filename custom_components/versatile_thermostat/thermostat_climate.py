@@ -12,11 +12,9 @@ from datetime import timedelta, datetime
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, HomeAssistant, State, callback
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_interval, async_call_later
 from homeassistant.components.climate import (
     HVACAction,
-    ClimateEntityFeature,
 )
 
 from .commons import round_to_nearest, write_event_log
@@ -30,13 +28,9 @@ from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
 
 from .vtherm_central_api import VersatileThermostatAPI
 from .underlyings import UnderlyingClimate
-from .feature_auto_start_stop_manager import FeatureAutoStartStopManager
 from .vtherm_hvac_mode import VThermHvacMode
 
 _LOGGER = get_vtherm_logger(__name__)
-
-AUTO_FAN_PLUGIN_DOMAIN = "vtherm_auto_fan_extended"
-AUTO_FAN_PLUGIN_TARGET_VTHERM_KEY = "target_vtherm_unique_id"
 
 HVAC_ACTION_ON = [  # pylint: disable=invalid-name
     HVACAction.COOLING,
@@ -56,8 +50,12 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             {
                 "is_over_climate",
                 "vtherm_over_climate",
+                "auto_fan",
+                # Published by an external auto-start/stop plugin when attached
+                "is_auto_start_stop_configured",
+                "auto_start_stop_manager",
             }
-        ).union(FeatureAutoStartStopManager.unrecorded_attributes)
+        )
     )
 
     def __init__(
@@ -72,13 +70,6 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         self._last_regulation_change: datetime | None = None
         # True after a regulation calculated (not sent) while auto-stopped: the next send is forced
         self._regulated_while_stopped: bool = False
-        # The fan mode configured in configEntry
-        self._auto_fan_mode: str | None = None
-        # The current fan mode (could be change by service call)
-        self._current_auto_fan_mode: str | None = None
-        # The fan_mode name depending of the current_mode
-        self._auto_activated_fan_mode: str | None = None
-        self._auto_deactivated_fan_mode: str | None = None
         self._last_regulation_change = None  # NowClass.get_now(hass)
         self._sync_entity_list: list[str] = []
         self._sync_with_calibration: bool = False
@@ -93,12 +84,6 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
     @overrides
     def post_init(self, config_entry: ConfigData):
         """Initialize the Thermostat"""
-
-        self._auto_start_stop_manager: FeatureAutoStartStopManager = (
-            FeatureAutoStartStopManager(self, self._hass)
-        )
-
-        self.register_manager(self._auto_start_stop_manager)
 
         super().post_init(config_entry)
 
@@ -128,12 +113,6 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             config_entry.get(CONF_AUTO_REGULATION_PERIOD_MIN)
             if config_entry.get(CONF_AUTO_REGULATION_PERIOD_MIN) is not None
             else 5
-        )
-
-        self._auto_fan_mode = (
-            config_entry.get(CONF_AUTO_FAN_MODE)
-            if config_entry.get(CONF_AUTO_FAN_MODE) is not None
-            else CONF_AUTO_FAN_NONE
         )
 
         self._auto_regulation_use_device_temp = config_entry.get(
@@ -229,6 +208,11 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
                 return
             compute_only = True
             self._regulated_while_stopped = True
+
+        if self.vtherm_hvac_mode in (VThermHvacMode_FAN_ONLY, VThermHvacMode_DRY):
+            _LOGGER.debug("%s - don't send regulated temperature cause VTherm hvac_mode is %s", self, self.vtherm_hvac_mode)
+            self._last_regulation_change = self.now
+            return
 
         if self.target_temperature is None:
             _LOGGER.warning(
@@ -423,47 +407,6 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         )
         return True
 
-    async def _send_auto_fan_mode(self):
-        """Send the fan mode if auto_fan_mode and temperature gap is > threshold"""
-        if not self._auto_fan_mode or not self._auto_activated_fan_mode:
-            return
-
-        dtemp = (
-            self.regulated_target_temp if self.is_regulated else self.target_temperature
-        )
-        if dtemp is None or self.current_temperature is None:
-            return
-
-        dtemp = dtemp - self.current_temperature
-        should_activate_auto_fan = (
-            dtemp >= AUTO_FAN_DTEMP_THRESHOLD or dtemp <= -AUTO_FAN_DTEMP_THRESHOLD
-        )
-
-        # deal with ac / non ac mode
-        hvac_mode = self.vtherm_hvac_mode
-        if (hvac_mode == VThermHvacMode_COOL and dtemp > 0) or (hvac_mode == VThermHvacMode_HEAT and dtemp < 0) or (hvac_mode == VThermHvacMode_OFF):
-            should_activate_auto_fan = False
-
-        if should_activate_auto_fan and self.fan_mode != self._auto_activated_fan_mode:
-            _LOGGER.info(
-                "%s - Activate the auto fan mode with %s because delta temp is %.2f",
-                self,
-                self._auto_fan_mode,
-                dtemp,
-            )
-            await self.async_set_fan_mode(self._auto_activated_fan_mode, _external_command=False)
-        if (
-            not should_activate_auto_fan
-            and self.fan_mode not in AUTO_FAN_DEACTIVATED_MODES
-        ):
-            _LOGGER.info(
-                "%s - DeActivate the auto fan mode with %s because delta temp is %.2f",
-                self,
-                self._auto_deactivated_fan_mode,
-                dtemp,
-            )
-            await self.async_set_fan_mode(self._auto_deactivated_fan_mode, _external_command=False)
-
     def choose_auto_regulation_mode(self, auto_regulation_mode: str):
         """Choose or change the regulation mode"""
         self._auto_regulation_mode = auto_regulation_mode
@@ -540,130 +483,6 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             # old regulator keeps sending regulated setpoints to the underlyings.
             self._regulation_algo = PITemperatureRegulator(self.target_temperature, 0, 0, 0, 0, 0, True)
 
-    def choose_auto_fan_mode(self, auto_fan_mode: str):
-        """Choose the correct fan mode depending of the underlying capacities and the configuration"""
-
-        self._current_auto_fan_mode = auto_fan_mode
-
-        # Get the supported feature of the first underlying. We suppose each underlying have the same fan attributes
-        fan_supported = (self.supported_features or 0) & ClimateEntityFeature.FAN_MODE > 0
-
-        if auto_fan_mode == CONF_AUTO_FAN_NONE or not fan_supported:
-            self._auto_activated_fan_mode = self._auto_deactivated_fan_mode = None
-            return
-
-        def find_fan_mode(fan_modes: list[str], fan_mode: str) -> str | None:
-            """Return the fan_mode if it exist of None if not"""
-            try:
-                return fan_mode if fan_modes.index(fan_mode) >= 0 else None
-            except ValueError:
-                return None
-
-        def determine_fan_mode_contains_speed(fan_modes: list[str]) -> bool:
-            """Determine if the fan_modes contains speed modes by searching for the keywords "low"/"1"/"one"/"speed_1"/"on_low"."""
-            for val in ["low", "1", "one", "speed_1", "on_low"]:
-                if find_fan_mode(fan_modes, val):
-                    return True
-            return False
-
-        def fix_order_speed_modes(speed_modes: list) -> list:
-            """Determine if speed_modes list is ordered from high to low speed and reverse it"""
-            index = -1
-            if "low" in speed_modes:
-                index = speed_modes.index("low")
-            elif "1" in speed_modes:
-                index = speed_modes.index("1")
-            elif "one" in speed_modes:
-                index = speed_modes.index("one")
-            elif "speed_1" in speed_modes:
-                index = speed_modes.index("speed_1")
-            elif "on_low" in speed_modes:
-                index = speed_modes.index("on_low")
-
-            if index > -1 and index >= len(speed_modes) / 2:
-                speed_modes.reverse()
-
-            return speed_modes
-
-        # Remove special modes like "auto"
-        fan_modes = self.fan_modes or []
-        speed_modes = [
-            mode for mode in fan_modes
-            if mode not in ["auto"]
-        ]
-
-        num_speeds = len(speed_modes)
-        if num_speeds == 0:
-            self._auto_activated_fan_mode = None
-            return
-
-        # We suppose speed_modes are ordered from low to high speed
-        speed_modes = fix_order_speed_modes(speed_modes)
-
-        # We suppose that the speed modes contains at least 3 values
-        # fan_modes = low, medium, high :
-        #    |CONF_AUTO_FAN_LOW     |low    |
-        #    |CONF_AUTO_FAN_MEDIUM  |medium |
-        #    |CONF_AUTO_FAN_HIGH    |high   |
-        #    |CONF_AUTO_FAN_TURBO   |high   |
-        # fan_modes =  low, medium, high, turbo :
-        #    |CONF_AUTO_FAN_LOW     |low  |
-        #    |CONF_AUTO_FAN_MEDIUM  |medium    |
-        #    |CONF_AUTO_FAN_HIGH    |high |
-        #    |CONF_AUTO_FAN_TURBO   |turbo   |
-        # fan_modes = low, medium_low, medium, medium_high, high :
-        #    |CONF_AUTO_FAN_LOW     |medium_low  |
-        #    |CONF_AUTO_FAN_MEDIUM  |medium      |
-        #    |CONF_AUTO_FAN_HIGH    |medium_high |
-        #    |CONF_AUTO_FAN_TURBO   |high        |
-        target_index = -1
-
-        if determine_fan_mode_contains_speed(fan_modes) is False:
-            self._auto_activated_fan_mode = None
-            _LOGGER.warning(
-                "%s - #1419 - choose_auto_fan_mode cannot define value because fan_modes=%s doesn't contains speed values",
-                self,
-                self.fan_modes,
-            )
-
-            return
-
-        if auto_fan_mode == CONF_AUTO_FAN_LOW:
-            if num_speeds >= 4:
-                target_index = num_speeds - 4
-            else:
-                target_index = 0
-        elif auto_fan_mode == CONF_AUTO_FAN_MEDIUM:
-            if num_speeds >= 4:
-                target_index = num_speeds - 3
-            else:
-                target_index = 1
-        elif auto_fan_mode == CONF_AUTO_FAN_HIGH:
-            if num_speeds >= 4:
-                target_index = num_speeds - 2
-            else:
-                target_index = 2
-        elif auto_fan_mode == CONF_AUTO_FAN_TURBO:
-            target_index = num_speeds - 1
-
-        if target_index >= 0:
-            self._auto_activated_fan_mode = speed_modes[target_index]
-        else:
-            self._auto_activated_fan_mode = None
-
-        for val in AUTO_FAN_DEACTIVATED_MODES:
-            if find_fan_mode(fan_modes, val):
-                self._auto_deactivated_fan_mode = val
-                break
-
-        _LOGGER.info(
-            "%s - choose_auto_fan_mode founds current_auto_fan_mode=%s auto_activated_fan_mode=%s and auto_deactivated_fan_mode=%s",
-            self,
-            self._current_auto_fan_mode,
-            self._auto_activated_fan_mode,
-            self._auto_deactivated_fan_mode,
-        )
-
     @callback
     def async_entity_id_changed(self, old_entity_id: str) -> None:
         """Let Home Assistant change the entity_id in place: nothing here is keyed on it."""
@@ -721,10 +540,6 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             "last_mean_power_cycle": self._underlying_climate_mean_power_cycle,
             "underlying_entities": [underlying.entity_id for underlying in self._underlyings],
             "is_regulated": self.is_regulated,
-            "auto_fan_mode": self.auto_fan_mode,
-            "current_auto_fan_mode": self._current_auto_fan_mode,
-            "auto_activated_fan_mode": self._auto_activated_fan_mode,
-            "auto_deactivated_fan_mode": self._auto_deactivated_fan_mode,
             "auto_regulation_use_device_temp": self.auto_regulation_use_device_temp,
         }
 
@@ -895,22 +710,20 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         if self.has_sync_entities and (last_sync is None or (self.now - last_sync).total_seconds() >= SYNC_DEVICE_TEMP_REFRESH_SEC):
             await self.synchronize_device_temperature()
 
-        # Check if we need to auto start/stop the Vtherm
-        old_stop = self.auto_start_stop_manager.is_auto_stop_detected
-        new_stop = await self.auto_start_stop_manager.refresh_state()
-        if old_stop != new_stop:
-            _LOGGER.info("%s - Auto stop state changed from %s to %s", self, old_stop, new_stop)
-            self.requested_state.force_changed()
-            await self.update_states(force=True, _command_cause=_command_cause)
-            return True
+        # Check if an external auto-start/stop manager requests a state change
+        if self.auto_start_stop_manager is not None:
+            old_stop = self.auto_start_stop_manager.is_auto_stop_detected
+            new_stop = await self.auto_start_stop_manager.refresh_state()
+            if old_stop != new_stop:
+                _LOGGER.info("%s - Auto stop state changed from %s to %s", self, old_stop, new_stop)
+                self.requested_state.force_changed()
+                await self.update_states(force=True, _command_cause=_command_cause)
+                return True
 
         # Continue the normal async_control_heating
 
         # Send the regulated temperature to the underlyings
         await self._send_regulated_temperature(force=force, _command_cause=_command_cause)
-
-        if self._auto_fan_mode and self._auto_fan_mode != CONF_AUTO_FAN_NONE:
-            await self._send_auto_fan_mode()
 
         ret = await super().async_control_heating(timestamp=timestamp, force=force)
 
@@ -1053,11 +866,6 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         return self._auto_regulation_mode
 
     @property
-    def auto_fan_mode(self) -> str | None:
-        """Get the auto fan mode"""
-        return self._auto_fan_mode
-
-    @property
     def auto_regulation_use_device_temp(self) -> bool | None:
         """Returns the value of parameter auto_regulation_use_device_temp"""
         return self._auto_regulation_use_device_temp
@@ -1077,12 +885,12 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         """True when the VTherm is off because of auto-start/stop and the owner of
         the auto-start/stop decision asks to keep the regulation calculated (not sent).
 
-        The owner (the core manager or a plugin registered under the stable name
-        ``auto_start_stop``) opts in with a ``keep_regulating_when_stopped`` attribute
-        which is True. A missing attribute means False.
+        A plugin registered under the stable name ``auto_start_stop`` opts in with a
+        ``keep_regulating_when_stopped`` attribute which is True. A missing attribute
+        means False.
 
         Only an ``off`` stop mode keeps regulating. With a ``fan_only`` or ``dry`` stop
-        mode the device stays active and receives the raw target, as before.
+        mode the device stays active without receiving target temperature commands.
         Setpoint modifiers are not called while regulating stopped (nothing is sent),
         and the first regulated send after the restart is forced. The PI integral keeps
         following the room while stopped (bounded by its threshold as usual): opting in
@@ -1260,8 +1068,6 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         self.set_hvac_list()
         await super().init_underlyings_completed(under_entity_id)
 
-        self.choose_auto_fan_mode(self._auto_fan_mode)
-
     @overrides
     def turn_aux_heat_on(self) -> None:
         """Turn auxiliary heater on."""
@@ -1371,76 +1177,6 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         await self._send_regulated_temperature()
         self.update_custom_attributes()
         self.async_write_ha_state()
-
-    async def service_set_auto_fan_mode(self, auto_fan_mode: str):
-        """Called by a service call:
-        service: versatile_thermostat.set_auto_fan_mode
-        data:
-            auto_fan_mode: [None | Low | Medium | High | Turbo]
-        target:
-            entity_id: climate.thermostat_1
-        """
-        _LOGGER.info(
-            "%s - Calling service_set_auto_fan_mode, auto_fan_mode: %s",
-            self,
-            auto_fan_mode,
-        )
-        if auto_fan_mode == "None":
-            self.choose_auto_fan_mode(CONF_AUTO_FAN_NONE)
-        elif auto_fan_mode == "Low":
-            self.choose_auto_fan_mode(CONF_AUTO_FAN_LOW)
-        elif auto_fan_mode == "Medium":
-            self.choose_auto_fan_mode(CONF_AUTO_FAN_MEDIUM)
-        elif auto_fan_mode == "High":
-            self.choose_auto_fan_mode(CONF_AUTO_FAN_HIGH)
-        elif auto_fan_mode == "Turbo":
-            self.choose_auto_fan_mode(CONF_AUTO_FAN_TURBO)
-
-        self.update_custom_attributes()
-        self.async_write_ha_state()
-
-    async def service_set_auto_fan_mode_deprecated(self, auto_fan_mode: str):
-        """Deprecated service handler for auto fan mode.
-
-        Auto fan is now managed by the vtherm_auto_fan_extended plugin.
-        """
-        config_entries = getattr(self._hass, "config_entries", None)
-        plugin_is_configured = False
-        if config_entries is not None:
-            try:
-                plugin_entries = config_entries.async_entries(AUTO_FAN_PLUGIN_DOMAIN)
-            except Exception:  # pylint: disable=broad-except
-                plugin_entries = []
-
-            # If at least one entry targets this VTherm, plugin takes ownership.
-            plugin_is_configured = any(
-                entry.data.get(AUTO_FAN_PLUGIN_TARGET_VTHERM_KEY) == self.unique_id
-                for entry in plugin_entries
-            )
-
-            # Backward compatibility: old entries without target still mean plugin ownership.
-            if not plugin_is_configured and plugin_entries:
-                plugin_is_configured = any(
-                    AUTO_FAN_PLUGIN_TARGET_VTHERM_KEY not in entry.data
-                    for entry in plugin_entries
-                )
-
-        # If plugin is not configured for this VTherm, keep legacy core behavior.
-        if not plugin_is_configured:
-            await self.service_set_auto_fan_mode(auto_fan_mode)
-            return
-
-        _LOGGER.warning(
-            "%s - set_auto_fan_mode is deprecated in core and managed by the "
-            "vtherm_auto_fan_extended plugin (requested: %s)",
-            self,
-            auto_fan_mode,
-        )
-        raise HomeAssistantError(
-            "The set_auto_fan_mode service is now managed by the "
-            "vtherm_auto_fan_extended plugin and is no longer available in "
-            "Versatile Thermostat core."
-        )
 
     @overrides
     async def async_turn_off(self) -> None:

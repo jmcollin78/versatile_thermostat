@@ -239,7 +239,7 @@ self._state_manager.add_underlying_entities([self._entity_id])
 
 ### UnderlyingEntity (Base Class)
 
-**File:** [underlyings.py](../../custom_components/versatile_thermostat/underlyings.py) - Lines 70-320
+**File:** [underlyings.py](../../custom_components/versatile_thermostat/underlyings.py) - Lines 91-368
 
 **Purpose:** Abstract base class representing any Home Assistant entity that the thermostat controls (climate, switch, or valve).
 
@@ -367,7 +367,7 @@ async def send_value_to_number(number_entity_id: str, value: int) -> None
 
 ### UnderlyingClimate
 
-**File:** [underlyings.py](../../custom_components/versatile_thermostat/underlyings.py) - Lines 705-1030
+**File:** [underlyings.py](../../custom_components/versatile_thermostat/underlyings.py) - Lines 687-1356
 
 **Purpose:** Specialized UnderlyingEntity for controlling Home Assistant climate entities (thermostats, TRVs, air conditioning).
 
@@ -501,7 +501,7 @@ If changes detected → call `await self._thermostat.underlying_changed()` with 
 
 ### UnderlyingSwitch
 
-**File:** [underlyings.py](../../custom_components/versatile_thermostat/underlyings.py) - Lines 317-690
+**File:** [underlyings.py](../../custom_components/versatile_thermostat/underlyings.py) - Lines 374-681
 
 **Purpose:** Specialized UnderlyingEntity for controlling switch entities (heating elements, boilers, heaters).
 
@@ -514,61 +514,59 @@ If changes detected → call `await self._thermostat.underlying_changed()` with 
 
 **Unique Attributes:**
 
-| Attribute                          | Type                 | Description                                            |
-| ---------------------------------- | -------------------- | ------------------------------------------------------ |
-| `_initial_delay_sec`               | `int`                | Delay before initial turn-on (prevent startup surge)   |
-| `_keep_alive`                      | `IntervalCaller`     | Periodic keep-alive to prevent auto-shutoff            |
-| `_on_time_sec`                     | `int`                | Duration to keep switch ON in current cycle            |
-| `_off_time_sec`                    | `int`                | Duration to keep switch OFF in current cycle           |
-| `_async_cancel_cycle`              | `Optional[Callable]` | Callback to cancel running cycle                       |
-| `_should_relaunch_control_heating` | `bool`               | Flag to restart control cycle after current cycle ends |
-| `_is_removed`                      | `bool`               | Track if entity removed (prevent operations)           |
-| `_vswitch_on`                      | `Optional[str]`      | Virtual switch on command (if supported)               |
-| `_vswitch_off`                     | `Optional[str]`      | Virtual switch off command (if supported)              |
+| Attribute                | Type                 | Description                                                        |
+| ------------------------ | -------------------- | ------------------------------------------------------------------ |
+| `_keep_alive`            | `IntervalCaller`     | Periodic keep-alive to prevent auto-shutoff                        |
+| `_on_time_sec`           | `float`              | Duration to keep switch ON in current cycle                        |
+| `_off_time_sec`          | `float`              | Duration to keep switch OFF in current cycle                       |
+| `_new_on_time_sec`       | `float`              | ON duration of the cycle queued behind the running one             |
+| `_new_off_time_sec`      | `float`              | OFF duration of the cycle queued behind the running one            |
+| `_should_be_on`          | `bool`               | Whether the thermostat wants the device on                         |
+| `_is_on_part_running`    | `bool \| None`       | Whether the ON part of the cycle runs, `None` while unknown        |
+| `_is_removed`            | `bool`               | Track if entity removed (prevent operations)                       |
+| `_vswitch_on`            | `Optional[str]`      | Virtual switch on command (if supported)                           |
+| `_vswitch_off`           | `Optional[str]`      | Virtual switch off command (if supported)                          |
+
+The on/off cycling itself is driven by the [CycleScheduler](cycle_scheduler.md) (`_start_cycle_switch`, `_tick`),
+which writes `_on_time_sec` / `_off_time_sec` on each underlying and calls `turn_on` / `turn_off`. The switch only
+executes the command and keeps the device alive.
 
 **Unique Methods:**
 
 ```python
-async def start_cycle(
-    hvac_mode: VThermHvacMode,
-    on_time_sec: int,
-    off_time_sec: int,
-    on_percent: int,
-    force: bool = False
-) -> None
-    # Start a new on/off cycle with specified timing
-    # If force=True: cancel existing cycle and start new one
-    # If force=False: queue cycle to start after current cycle ends
-    # Set on_time_sec and off_time_sec for this cycle
-    # Call _turn_on_later() after initial delay if appropriate
+async def turn_on() -> bool
+    # Turn on switch immediately, send the ON service call
+    # Record _last_command_sent_datetime, set _is_on_part_running = True
+    # Re-arm the keep-alive; add the power consumption to the central power manager
 
-async def _turn_on_later(delay_sec: float) -> None
-    # Turn on switch after delay
-    # Send SERVICE_TURN_ON service call
-    # Schedule _turn_off_later() for off_time_sec duration
+async def turn_off() -> bool
+    # Turn off switch immediately, send the OFF service call and cancel the keep-alive
 
-async def _turn_off_later(delay_sec: float) -> None
-    # Turn off switch after delay
-    # Send SERVICE_TURN_OFF service call
-    # Increment thermostat energy counter
-    # If cycle should be relaunched: restart control_heating
+async def set_hvac_mode(hvac_mode, command_cause=None) -> bool
+    # On OFF, turn the device off if it is active or the ON part is running
+    # Otherwise update the HVAC mode and recompute _should_be_on
+    # Return True if the mode changed
 
-async def turn_on() -> None
-    # Turn on switch immediately
-    # Send SERVICE_TURN_ON service call
+def _calculate_should_be_on(should_be_on=None) -> bool
+    # _should_be_on = mode is HEAT or COOL and _on_time_sec > 0
 
-async def turn_off() -> None
-    # Turn off switch immediately
-    # Send SERVICE_TURN_OFF service call
+async def check_initial_state() -> None
+    # Turn the switch off when the thermostat is OFF but the device is on
 
-async def set_hvac_mode(hvac_mode: VThermHvacMode) -> bool
-    # Update internal HVAC mode state
-    # Return True if mode changed
+async def check_and_repair() -> bool
+    # Compare _is_on_part_running with the observed state and repair the device
+    # Does nothing while either side is unknown
+    # Never repairs ON when the thermostat is OFF or the on_percent is zero
+
+def _get_observed_state() -> bool | None
+    # Decode the cached state with the configured ON/OFF logical values
+    # None when the state is unknown, unavailable or undecidable
+
+def _adopt_observed_state_if_unset() -> bool
+    # Adopt the first known logical observation as _is_on_part_running, without a command
 
 async def _keep_alive_callback() -> None
-    # Periodic callback to keep switch alive
-    # Send toggle command if configured with keep_alive_sec
-    # Prevents switches from auto-shutting off due to inactivity
+    # Periodic callback to keep switch alive, skipped while _is_on_part_running is None
 ```
 
 **Properties:**
@@ -580,34 +578,37 @@ def is_inversed() -> bool
     # Delegates to thermostat.is_inversed
 
 @property
-def initial_delay_sec() -> int
-    # Return initial delay before first turn-on
-
-@property
 def keep_alive_sec() -> float
     # Return keep-alive interval in seconds
 
 @property
+def is_on_part_running() -> bool | None
+    # Whether the ON part of the cycle is running, None while unknown
+
+@property
+def is_device_active() -> bool | None
+    # Decode the observed device state, None while not initialized or unknown
+
+@property
+def should_device_be_active() -> bool
+    # Recompute and return _should_be_on
+
 def hvac_action() -> HVACAction
-    # Return HEATING if switch is ON, OFF if switch is OFF
+    # Return HEATING if the device should be active, OFF otherwise
 ```
 
 **Cycle Control Example:**
 
 ```
-VTherm ON, Proportional Algorithm calculates: on_percent=70%
+VTherm ON, Proportional Algorithm calculates: on_percent=70%, cycle_duration=60 s
 
-start_cycle(hvac_mode=HEAT, on_time_sec=42, off_time_sec=18, on_percent=70)
+CycleScheduler._start_cycle_switch(HEAT, on_time_sec=42, off_time_sec=18, on_percent=70)
     ↓
-_turn_on_later(0 seconds)
+_init_cycle computes the circular offset of each underlying
     ↓
-Switch turns ON ← (42 seconds ON period)
+_tick calls turn_on at the offset                                  ← 42 s ON period
     ↓
-_turn_off_later(42 seconds elapsed)
-    ↓
-Switch turns OFF ← (18 seconds OFF period)
-    ↓
-_turn_on_later(18 seconds elapsed)
+_tick calls turn_off at offset + 42 s                               ← 18 s OFF period
     ↓
 [Cycle repeats every 60 seconds]
 ```
@@ -616,7 +617,7 @@ _turn_on_later(18 seconds elapsed)
 
 ### UnderlyingValve
 
-**File:** [underlyings.py](../../custom_components/versatile_thermostat/underlyings.py) - Lines 1226-1420
+**File:** [underlyings.py](../../custom_components/versatile_thermostat/underlyings.py) - Lines 1362-1645
 
 **Purpose:** Specialized UnderlyingEntity for controlling valve entities (TRVs, heating valves).
 
@@ -650,21 +651,19 @@ async def check_initial_state() -> None
     # If should be open but is closed: send percent_open to open it
     # If should be closed but is open: send percent_open=_min_open to close it
 
-async def send_percent_open(fixed_value: int = None) -> None
-    # Send opening percentage to the valve number entity
-    # Send SERVICE_SET_VALUE service call
-    # Track _last_sent_opening_value for comparison
+async def send_percent_open(fixed_value: int = None, cause: ValveCommandCause = ValveCommandCause.REGULATION) -> None
+    # Send the opening percentage to the valve number entity (SERVICE_SET_VALUE)
+    # The cause is passed to the valve write hook and the valve command notification
 
 async def set_valve_open_percent() -> None
-    # Update valve based on thermostat.valve_open_percent
-    # Clamp value to underlying entity constraints
-    # Only send command if percentage actually changed
+    # Update the valve from thermostat.valve_open_percent
+    # Clamp the value to the underlying constraints, send only when it changed
 
 async def turn_on() -> None
-    # Open valve by calling set_valve_open_percent()
+    # Open the valve by calling set_valve_open_percent()
 
 async def turn_off() -> None
-    # Close valve by setting percent_open to _min_open
+    # Set the controlled percent to 0 and send the command, only if the valve reports it is open
 ```
 
 **Properties:**
@@ -695,7 +694,7 @@ def last_sent_opening_value() -> Optional[int]
 
 ### UnderlyingValveRegulation
 
-**File:** [underlyings.py](../../custom_components/versatile_thermostat/underlyings.py) - Lines 1433-1626
+**File:** [underlyings.py](../../custom_components/versatile_thermostat/underlyings.py) - Lines 1651-2127
 
 **Purpose:** Specialized UnderlyingValve for advanced TRV regulation with separate opening and closing degree control.
 
@@ -720,31 +719,43 @@ def last_sent_opening_value() -> Optional[int]
 | `_max_closing_degree`       | `int`               | Maximum closing degree for inverse control (default: 100)      |
 | `_opening_threshold`        | `int`               | Percentage below which valve is considered closed (default: 0) |
 | `_has_max_closing_degree`   | `bool`              | True if closing degree entity is configured                    |
+| `_last_core_opening`        | `Optional[int]`     | Opening degree the core computed, before any plugin decision   |
+| `_last_final_opening`       | `Optional[int]`     | Opening degree finally written                                 |
+| `_last_write_handled`       | `bool`              | True when a plugin wrote the valve itself                      |
+| `_repair_wait_sec`          | `float`             | Settle time `check_and_repair` waits before comparing states   |
+| `_seed_attempted_targets`   | `List[str]`         | Degree entities the one-shot startup seed already tried        |
 
 **Unique Methods:**
 
 ```python
 async def check_initial_state() -> None
     # Initialize valve min/max opening from entity attributes
-    # Compare should_device_be_active with is_device_active
-    # If mismatch: send appropriate opening/closing command
+    # A sleeping thermostat opens the valve fully
+    # Otherwise compare should_device_be_active with is_device_active and repair
 
 def startup() -> None
-    # Register both opening_degree and closing_degree entities with state manager
-    # Add entities to monitoring list
-    # (Note: does not call super().startup() - manages entities directly)
+    # Register the opening (and closing) degree entities with the state manager
+    # Does not call super().startup(): it listens to the degree entities, not to a valve entity
 
-async def send_percent_open(fixed_value: int = None) -> None
-    # Calculate opening/closing degree values from percentage
-    # Call OpeningClosingDegreeCalculation.calculate_opening_closing_degree()
-    # Send opening_degree via super().send_percent_open()
-    # Send closing_degree to closing entity if present
+async def async_startup() -> None
+    # startup() then the bounded one-shot seed of the unknown degree values
+
+async def _seed_unknown_degrees_once() -> None
+    # Write a safe pair (opening 0 / closing 100) on the degree entities still unknown
+    # Sends the values directly, without the valve write hook
+
+async def send_percent_open(fixed_value: int = None, cause: ValveCommandCause = ValveCommandCause.REGULATION) -> None
+    # Calculate the opening and closing degrees from the percentage
+    # OpeningClosingDegreeCalculation.calculate_opening_closing_degree()
+    # Run the plugin valve write hook, then write the degrees and notify async_after_valve_command
 
 async def turn_off() -> None
-    # Set valve to OFF
-    # Set percent_open = 0
-    # Send opening/closing degrees
-    # Set underlying climate to OFF
+    # Close the valve: controlled percent 0, degrees written, climate set to OFF
+
+async def _notify_valve_command(percent_open, opening_degree, closing_degree, cause,
+                                 requested_opening_degree=None, written_by_plugin=False) -> None
+    # Notify async_after_valve_command once per written command
+    # Silently returns when the inhibition gate blocks the opening degree entity
 ```
 
 **Degree Mapping:**
@@ -825,9 +836,9 @@ def hvac_action() -> HVACAction
 
 ---
 
-## Plugin Hooks (issue #2181)
+## Plugin Hooks
 
-The underlyings notify the optional hooks of the external feature managers (plugins) through `BaseThermostat`. The hooks of the table below are defined by `vtherm_api` 0.9.0 and are notifications only: they never modify or cancel the core command. The contracts described after the table (valve write, calibration offset) are defined by `vtherm_api` 0.10.0 and can change the command. A hook is called only for a manager whose `is_configured` is true, is awaited under `UNDERLYING_HOOK_TIMEOUT_SEC` (10 s) and an exception or a timeout is logged without blocking the command. Without any external manager the call returns immediately. See [issue-2181-design.md](issue-2181-design.md) (in French) for the full design.
+The underlyings notify the optional hooks of the external feature managers (plugins) through `BaseThermostat`. The hooks of the table below are defined by `vtherm_api` 0.9.0 and are notifications only: they never modify or cancel the core command. The contracts described after the table (valve write, calibration offset) are defined by `vtherm_api` 0.10.0 and can change the command. A hook is called only for a manager whose `is_configured` is true, is awaited under `UNDERLYING_HOOK_TIMEOUT_SEC` (10 s) and an exception or a timeout is logged without blocking the command. Without any external manager the call returns immediately. The normative contract is in the [plugin runtime contracts specification](../../openspec/specs/plugin-runtime-contracts/spec.md).
 
 | Hook                                | Called from                                                  | When                                                                                                                                                                  |
 | ----------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -843,11 +854,11 @@ The underlyings notify the optional hooks of the external feature managers (plug
 | `async_inhibition_stop`                                         | `TURN_OFF`   |
 | `check_initial_state`                                           | `STARTUP`    |
 | `check_and_repair`                                              | `REPAIR`     |
-| `service_recalibrate_valves` (`async_notify_recalibration_write`) | `RECALIBRATION` |
+| `service_recalibrate_valves` (`_notify_valve_command`) | `RECALIBRATION` |
 
 When a VTherm goes OFF, the climates receive the OFF mode first (so `async_before_underlying_hvac_mode` runs first). The valve is closed afterwards by the regulation, with the cause `REGULATION` and `hvac_mode="off"`. This order is kept on purpose. The `TURN_OFF` cause is used only when `turn_off` is called on the underlying itself or when an inhibition stops.
 
-`_seed_unknown_degrees_once` writes the number entities with `send_value_to_number` and does not call the hook. The valve recalibration does the same, then calls `UnderlyingValveRegulation.async_notify_recalibration_write`: the hook receives, for each valve, one `RECALIBRATION` command after the full opening (`percent_open=100`, opening and closing degrees as forced, `closing_degree=None` without closing entity) and one after the full closing (`percent_open=0`), with `written_by_plugin=False` and `requested_opening_degree=None`. A plugin that owns a companion entity, for example the closing degree of a device the VTherm does not drive, aligns it there. Nothing is notified when the inhibition gate drops the write. `UnderlyingValveRegulation.climate_entity_id` exposes the climate it drives. The power hook (`async_on_underlying_power`) is called by the `CycleScheduler`, see [cycle_scheduler.md](cycle_scheduler.md).
+`_seed_unknown_degrees_once` writes the number entities with `send_value_to_number` and does not call the hook. The valve recalibration does the same, then calls `UnderlyingValveRegulation._notify_valve_command` with the `RECALIBRATION` cause: the hook receives, for each valve, one `RECALIBRATION` command after the full opening (`percent_open=100`, opening and closing degrees as forced, `closing_degree=None` without closing entity) and one after the full closing (`percent_open=0`), with `written_by_plugin=False` and `requested_opening_degree=None`. A plugin that owns a companion entity, for example the closing degree of a device the VTherm does not drive, aligns it there. Nothing is notified when the inhibition gate drops the write. `UnderlyingValveRegulation.climate_entity_id` exposes the climate it drives. The power hook (`async_on_underlying_power`) is called by the `CycleScheduler`, see [cycle_scheduler.md](cycle_scheduler.md).
 
 ### Valve write (`async_before_valve_write`)
 
@@ -858,7 +869,7 @@ When a VTherm goes OFF, the climates receive the OFF mode first (so `async_befor
 - `None` or an empty `ValveWriteDecision` leaves the value unchanged. A value is rounded to an integer and clamped to `0..max_opening_degree`. A value which is not a finite number, an answer which is not a `ValveWriteDecision`, an exception and a timeout are logged and ignored.
 - When the value is changed and the core writes, the closing degree is `100 - opening degree`, like the closing degree computed by the core.
 - `handled=True` stops the chain. The core writes neither the opening nor the closing degree. If `opening_degree` is given it is the value the valve will end at, otherwise it is the proposed value.
-- In both cases the final value becomes `_last_sent_opening_value`, and `_settle_sec` holds the `settle_sec` of the decision (the largest one if several managers give one, `None` for the default). When a plugin handles the write, or announces a `settle_sec`, `_last_command_sent_datetime` is set to the time of the decision. `check_and_repair` waits `settle_sec` (default `resend_delay_sec`, 2 s) after it. A repair goes through the hook again, with the cause `REPAIR`.
+- In both cases the final value becomes `_last_sent_opening_value`. When a plugin handles the write or announces a `settle_sec`, `_repair_wait_sec` holds that delay and `_last_command_sent_datetime` is set to the time of the decision; `check_and_repair` waits `_repair_wait_sec` (the `settle_sec` of the decision, or `resend_delay_sec` when handled without one) before comparing. Without a plugin write the delay is cleared and the regular repair rules apply. A repair goes through the hook again, with the cause `REPAIR`.
 - `async_inhibition_resync` expects the valve at the final value of the plugin when the core value has not changed since the last command, and no longer checks the closing degree if a plugin wrote the valve.
 - `async_after_valve_command` is called in all cases. `ValveCommand.requested_opening_degree` holds the value of the core when a manager changed it, `ValveCommand.written_by_plugin` is true when a plugin wrote the valve.
 
@@ -1294,19 +1305,37 @@ After all underlying entities are registered and initialized, `check_initial_sta
 - Thermostat ON but underlying entity OFF (not heating/cooling)
 - Valve closed when thermostat expects it open
 
+### UnderlyingSwitch Implementation
+
+A cycling switch has no reported HVAC mode, so the expected state is the ON part of the cycle, held in
+`_is_on_part_running`. It is unknown (`None`) until the underlying has been observed once:
+
+- `_underlying_changed` calls `_adopt_observed_state_if_unset` on every state change: the first decodable
+  observation becomes `_is_on_part_running` without sending any command. Until then the keep-alive does nothing and
+  `check_and_repair` returns immediately, because repairing from an unknown expectation would fight the device.
+- `turn_on` sets `_is_on_part_running = True`. `async_inhibition_resync` realigns it on the observed state, because
+  the commands dropped by an inhibition gate never updated it.
+- `check_initial_state` turns the switch off when the thermostat is OFF and the device is observed active. The other
+  direction is deliberately ignored: the cycle may start later or be in its OFF part.
+- `check_and_repair` compares `_is_on_part_running` with the observed state and repairs the device. An ON repair is
+  skipped when the thermostat HVAC mode is OFF or when the demand (`on_percent`) is zero, so a late cycle update
+  never switches a device on behind an OFF thermostat.
+
 ### UnderlyingClimate Implementation
 
 ```python
 async def check_initial_state(self):
     """Prevent the underlying to be on but thermostat is off"""
-    is_device_active = self._state_manager.get_state(self._entity_id).state not in [
-        HVACMode.OFF, STATE_UNAVAILABLE, STATE_UNKNOWN
-    ]
+    underlying_state = self._state_manager.get_state(self._entity_id)
+    # the reported HVAC mode becomes the starting point of the follow logic
+    self._hvac_mode = from_ha_hvac_mode(underlying_state.state) if underlying_state else None
+
+    is_device_active = underlying_state.state not in [HVACMode.OFF, STATE_UNAVAILABLE, STATE_UNKNOWN]
     hvac_mode = self._thermostat.vtherm_hvac_mode
 
     if hvac_mode == VThermHvacMode_OFF and is_device_active:
         # Thermostat is OFF but climate is ON → turn climate OFF
-        await self.set_hvac_mode(VThermHvacMode_OFF)
+        await self.set_hvac_mode(hvac_mode)
 
     elif hvac_mode != VThermHvacMode_OFF and not is_device_active:
         # Thermostat is ON but climate is OFF → turn climate ON
@@ -1346,15 +1375,22 @@ async def check_initial_state(self):
     )
 
     if should_be_on and not is_on:
-        # Should be open but is closed
-        self._percent_open = self._thermostat.valve_open_percent
-        await self.send_percent_open()
+        # Should be open but is closed. Sleeping means a fully open valve.
+        if self._thermostat.is_sleeping:
+            self._percent_open = 100
+            await self.send_percent_open(cause=ValveCommandCause.STARTUP)
+        else:
+            calculated_percent = self._thermostat.valve_open_percent
+            if calculated_percent is not None and calculated_percent > 0:
+                # the regulation asks for heat, respect its value
+                self._percent_open = calculated_percent
+                await self.send_percent_open(cause=ValveCommandCause.STARTUP)
+            # a zero demand leaves the valve closed: the startup flow sends the 0 % command itself
 
     elif not should_be_on and is_on:
         # Should be closed but is open
         self._percent_open = self._opening_threshold
-        await self.send_percent_open()
-        await self._climate_underlying.set_hvac_mode(VThermHvacMode_OFF)
+        await self.send_percent_open(cause=ValveCommandCause.STARTUP)
 ```
 
 ### Activity Diagram: Initialization and Check Initial State

@@ -49,8 +49,12 @@ def quiet_auto_tpi_logs():
 
 
 @pytest.mark.parametrize("schedule, start_temp, sensor", SCENARIOS)
-async def test_auto_tpi_kint_does_not_collapse(schedule, start_temp, sensor):
-    """The learned Kint stays at least at half of the reference value."""
+async def test_auto_tpi_learns_sane_coefficients(schedule, start_temp, sensor):
+    """One simulation per scenario, checked against both coefficient references.
+
+    The room and the simulation are identical for the Kint and Kext bounds, so a
+    single run carries both assertions instead of repeating the whole closed loop.
+    """
     room = RoomProfile(capacity=1.2, emitter_lag_min=HEATER_HEATING_TIME)
     result = await run_simulation(
         room,
@@ -63,20 +67,4 @@ async def test_auto_tpi_kint_does_not_collapse(schedule, start_temp, sensor):
     )
 
     assert result.kint >= 0.5 * kint_reference(room.capacity), f"Kint={result.kint:.3f}, history={result.kint_history[::24]}"
-
-
-@pytest.mark.parametrize("schedule, start_temp, sensor", SCENARIOS)
-async def test_auto_tpi_kext_converges(schedule, start_temp, sensor):
-    """The learned Kext stays within ±50 % of the losses / capacity ratio."""
-    room = RoomProfile(capacity=1.2, emitter_lag_min=HEATER_HEATING_TIME)
-    result = await run_simulation(
-        room,
-        sensor,
-        days=SIM_DAYS,
-        cycle_min=CYCLE_MIN,
-        heater_heating_time=HEATER_HEATING_TIME,
-        schedule=schedule,
-        start_temp=start_temp,
-    )
-
     assert 0.5 * room.kext_ref <= result.kext <= 1.5 * room.kext_ref, f"Kext={result.kext:.4f}, reference={room.kext_ref:.4f}"

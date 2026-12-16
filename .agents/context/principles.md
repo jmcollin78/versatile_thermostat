@@ -21,6 +21,7 @@ Rules stated by the maintainers. An agent that finds a task conflicting with one
 ## Process
 
 - Plan before coding; the user validates the plan of a non-trivial task (`workflows/task-lifecycle.md`).
+- OpenSpec is the source of current behavioural requirements: read `openspec/specs/` for existing behaviour and plan requirement changes in `openspec/changes/`; after implementation and verification, validate and archive the change to update the baseline.
 - Proceed step by step; validate each step before the next.
 - Change only what the task requires; re-read the diff after each edit.
 - No commit, push or tag without an express request.

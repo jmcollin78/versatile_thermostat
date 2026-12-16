@@ -43,5 +43,5 @@ If nothing happens, see [Troubleshooting](troubleshooting.md), then [download th
 Once this basic _VTherm_ works:
 
 - install the UI card and a scheduler, presented in [Some Essential Add-Ons](additions.md),
-- enable the useful [features](base-attributes.md#choosing-the-features-to-use) one at a time, checking each time that the _VTherm_ reacts correctly: [automatic start/stop](feature-auto-start-stop.md), [window detection](feature-window.md), [presence management](feature-presence.md)...
+- enable the useful [features](base-attributes.md#choosing-the-features-to-use) one at a time, checking each time that the _VTherm_ reacts correctly: [window detection](feature-window.md), [presence management](feature-presence.md)...
 - then, if needed: [central configuration](creation.md#centralized-configuration), [centralized control](feature-central-mode.md), [central boiler](feature-central-boiler.md), [self-regulation tuning](self-regulation.md) and [tuning examples](tuning-examples.md).

@@ -79,13 +79,12 @@ Ce catalogue n'est pas exhaustif : un matériel qui n'y figure pas n'est pas for
   - [Capteur d'humidité](feature-humidity.md) : afficher l'humidité mesurée par un capteur externe.
 - **Pilotage de l'installation**
   - [Gestion de la puissance (délestage)](feature-power.md) : ne pas dépasser la puissance disponible.
-  - [Démarrage / arrêt automatique](feature-auto-start-stop.md) : arrêter un `over_climate` quand il n'est pas utile.
   - [Contrôle centralisé](feature-central-mode.md) : piloter tous les _VTherm_ en une seule fois.
   - [Chaudière centrale](feature-central-boiler.md) : allumer la chaudière quand un _VTherm_ a besoin de chauffer.
   - [Verrouillage](feature-lock.md) : empêcher les modifications depuis l'interface ou les automatisations.
 - **Sécurité**
   - [Configuration avancée et mode sécurité](feature-advanced.md) : capteur qui ne répond plus, état incohérent des équipements.
-  - [Détection d'anomalie de chauffe](feature-heating-failure-detection.md) : la température ne suit pas la commande.
+  - [Plugin de détection d'anomalie de chauffe](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_heating_failure_detection) : la température ne suit pas la commande.
 
 ### Régulation
 
@@ -102,7 +101,7 @@ Ce catalogue n'est pas exhaustif : un matériel qui n'y figure pas n'est pas for
 - [Dépannages](troubleshooting.md) : les problèmes fréquents et leurs solutions.
 - [Télécharger les logs](feature-logs-collector.md) : collecter des logs ciblés, puis les ouvrir dans l'[analyseur de logs](https://www.versatile-thermostat.org/fr/debugger/) du site.
 - [Documentation de référence](reference.md) : paramètres, capteurs, actions, événements et attributs.
-- [Notes de versions](releases.md)
+- [Journal des modifications](../../CHANGELOG.md)
 
 ### Aller plus loin
 

@@ -1,7 +1,6 @@
 # InhibitionManager — Technical Documentation
 
-> French version: [inhibition_manager-fr.md](inhibition_manager-fr.md).
-> What the feature must do is in the [specification](../specs/issue-2087-inhibition-spec.md); why it is designed this way is in the [design](issue-2087-inhibition-design.md). This document explains **how `inhibition_manager.py` works**, so that the code can be read and changed safely.
+> What the feature must do is in the [specification](../../openspec/specs/plugin-runtime-contracts/spec.md). This document explains **how `inhibition_manager.py` works**, so that the code can be read and changed safely.
 
 ## 1. The idea in one minute
 
@@ -33,37 +32,37 @@ flowchart LR
     U -->|service calls| D[Devices]
 ```
 
-| Touchpoint | Where | What it does |
-| --- | --- | --- |
-| Creation | `BaseThermostat.__init__` | `self._inhibition = InhibitionManager(self)`, one per VTherm. |
+| Touchpoint       | Where                                                                                              | What it does                                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Creation         | `BaseThermostat.__init__`                                                                          | `self._inhibition = InhibitionManager(self)`, one per VTherm.                                                                |
 | API entry points | `BaseThermostat.async_set_inhibition` / `async_unset_inhibition`, property `is_inhibition_started` | Forward to `async_set` / `async_unset` / `is_restored`. The facade validates its arguments, finds the entity and calls them. |
-| Startup | first lines of `BaseThermostat.async_startup` | `restore_state(old_state)`, before any manager or underlying starts. |
-| Readiness | `BaseThermostat.init_underlyings_completed` | `async_on_vtherm_ready()`: runs what was deferred until the VTherm is ready. |
-| HVAC resolution | `StateManager.calculate_current_hvac_mode` | First branch: `is_inhibited` ⇒ `OFF` with reason `hvac_off_inhibition`. |
-| The gate | `UnderlyingEntity.hass_services_async_call` and the top of `UnderlyingSwitch.turn_on/turn_off` | Call `is_command_blocked()`, which asks `blocks_command()`. A blocked command is dropped without an exception. |
-| Published state | `BaseThermostat.update_custom_attributes` | `specific_states.inhibition = as_dict()`, once the inhibition was used. |
+| Startup          | first lines of `BaseThermostat.async_startup`                                                      | `restore_state(old_state)`, before any manager or underlying starts.                                                         |
+| Readiness        | `BaseThermostat.init_underlyings_completed`                                                        | `async_on_vtherm_ready()`: runs what was deferred until the VTherm is ready.                                                 |
+| HVAC resolution  | `StateManager.calculate_current_hvac_mode`                                                         | First branch: `is_inhibited` ⇒ `OFF` with reason `hvac_off_inhibition`.                                                      |
+| The gate         | `UnderlyingEntity.hass_services_async_call` and the top of `UnderlyingSwitch.turn_on/turn_off`     | Call `is_command_blocked()`, which asks `blocks_command()`. A blocked command is dropped without an exception.               |
+| Published state  | `BaseThermostat.update_custom_attributes`                                                          | `specific_states.inhibition = as_dict()`, once the inhibition was used.                                                      |
 
 The manager never decides *whether* a VTherm should be inhibited: that is the plugin's job. It also never talks to a device directly: it asks the underlyings to do it (section 7).
 
 ## 3. The state, field by field
 
-| Field | Meaning | Persisted |
-| --- | --- | --- |
-| `_inhibited` | The constraint is active: the effective mode is `OFF`. | yes (`inhibited`) |
-| `_gate` | `OPEN`, `CLOSED` or `EXIT_RECONCILING` (section 4). | yes (`command_gate`) |
-| `_entry_stop_requested` | The plugin asked for the one-time stop (`stop_underlyings=true`). | yes |
-| `_entry_stop_completed` | That stop has been sent. Prevents a second stop after a restart. | yes |
-| `_last_transition_at` | When the last transition happened (diagnostics). | yes |
-| `_last_error_code` | `entry_stop_failed`, `exit_reconcile_failed`, `exit_reconcile_cancelled` or `None`. | yes |
-| `_is_used` | Inhibition was used at least once: only then is the snapshot published. | no (set again when a snapshot is restored) |
-| `_is_restored` | The startup restore has run: `set`/`unset` are refused before (section 5.1). Exposed as `is_inhibition_started`. | no |
-| `_lock` | Serializes `set`, `unset` and `async_on_vtherm_ready` (never `update_states`, which can be re-entered). | no |
-| `_transaction` | `(kind, token, task)` of the transaction running now, else `None`. | no |
-| `_exit_pending` | `unset` was accepted but the VTherm is not ready: the reconciliation waits. | no |
-| `_exit_future` | The exit in progress, so that a second `unset` joins it instead of starting another. | no |
-| `_blocked_during_exit` | Some other code had a command dropped during the exit (section 5.5). | no |
-| `_warned` | Which (device, service) pairs already logged their "dropped" warning. | no |
-| `_dump_scheduled`, `_dump_task` | Persistence bookkeeping (section 8). | no |
+| Field                           | Meaning                                                                                                          | Persisted                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `_inhibited`                    | The constraint is active: the effective mode is `OFF`.                                                           | yes (`inhibited`)                          |
+| `_gate`                         | `OPEN`, `CLOSED` or `EXIT_RECONCILING` (section 4).                                                              | yes (`command_gate`)                       |
+| `_entry_stop_requested`         | The plugin asked for the one-time stop (`stop_underlyings=true`).                                                | yes                                        |
+| `_entry_stop_completed`         | That stop has been sent. Prevents a second stop after a restart.                                                 | yes                                        |
+| `_last_transition_at`           | When the last transition happened (diagnostics).                                                                 | yes                                        |
+| `_last_error_code`              | `entry_stop_failed`, `exit_reconcile_failed`, `exit_reconcile_cancelled` or `None`.                              | yes                                        |
+| `_is_used`                      | Inhibition was used at least once: only then is the snapshot published.                                          | no (set again when a snapshot is restored) |
+| `_is_restored`                  | The startup restore has run: `set`/`unset` are refused before (section 5.1). Exposed as `is_inhibition_started`. | no                                         |
+| `_lock`                         | Serializes `set`, `unset` and `async_on_vtherm_ready` (never `update_states`, which can be re-entered).          | no                                         |
+| `_transaction`                  | `(kind, token, task)` of the transaction running now, else `None`.                                               | no                                         |
+| `_exit_pending`                 | `unset` was accepted but the VTherm is not ready: the reconciliation waits.                                      | no                                         |
+| `_exit_future`                  | The exit in progress, so that a second `unset` joins it instead of starting another.                             | no                                         |
+| `_blocked_during_exit`          | Some other code had a command dropped during the exit (section 5.5).                                             | no                                         |
+| `_warned`                       | Which (device, service) pairs already logged their "dropped" warning.                                            | no                                         |
+| `_dump_scheduled`, `_dump_task` | Persistence bookkeeping (section 8).                                                                             | no                                         |
 
 The persisted part is exactly `as_dict()`, published under `specific_states.inhibition` with `schema_version: 1`.
 
@@ -71,10 +70,10 @@ The persisted part is exactly `as_dict()`, published under `specific_states.inhi
 
 ### 4.1 The three positions
 
-| Gate | When | What passes |
-| --- | --- | --- |
-| `OPEN` | Normal operation (also without any plugin). | Everything: the manager is invisible. |
-| `CLOSED` | Inhibited. | Only the **entry stop** transaction. |
+| Gate               | When                                                                                                   | What passes                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `OPEN`             | Normal operation (also without any plugin).                                                            | Everything: the manager is invisible.                                                  |
+| `CLOSED`           | Inhibited.                                                                                             | Only the **entry stop** transaction.                                                   |
 | `EXIT_RECONCILING` | `unset` is running: the VTherm is no longer inhibited, but the devices have not been brought back yet. | Only the **exit reconciliation** transaction (and the exit seed, which is part of it). |
 
 `OPEN` is reached only after a successful reconciliation. This is why the gate has a third position: during the exit, the VTherm already computes its normal state, but nothing except the reconciliation may act on it until the devices are consistent.
@@ -188,26 +187,26 @@ Called from `init_underlyings_completed`. It runs, under the lock, whichever was
 
 ## 6. Concurrency in short
 
-| Situation | Behavior |
-| --- | --- |
-| `set` and `unset` at the same time | Serialized by `_lock`. |
-| Two `unset` at the same time | The second joins the first and gets its outcome. |
-| `set` arrives while an exit runs, then another `unset` | The new `unset` starts its own exit after the `set` (last call wins). |
-| `set` cancelled after the gate closed | The entry is completed (state, stop, persistence), then the cancellation is raised. |
-| `unset` cancelled during the reconciliation | Rollback to inhibited (section 5.6). A joiner of a cancelled exit runs its own. |
-| A keep-alive, timer or cycle fires during a transaction | Blocked: it is not the transaction's own call chain (section 4.3). |
-| `update_states` re-entered (overpowering) | Never locked by the manager, so it cannot deadlock. |
+| Situation                                               | Behavior                                                                            |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `set` and `unset` at the same time                      | Serialized by `_lock`.                                                              |
+| Two `unset` at the same time                            | The second joins the first and gets its outcome.                                    |
+| `set` arrives while an exit runs, then another `unset`  | The new `unset` starts its own exit after the `set` (last call wins).               |
+| `set` cancelled after the gate closed                   | The entry is completed (state, stop, persistence), then the cancellation is raised. |
+| `unset` cancelled during the reconciliation             | Rollback to inhibited (section 5.6). A joiner of a cancelled exit runs its own.     |
+| A keep-alive, timer or cycle fires during a transaction | Blocked: it is not the transaction's own call chain (section 4.3).                  |
+| `update_states` re-entered (overpowering)               | Never locked by the manager, so it cannot deadlock.                                 |
 
 ## 7. What each underlying does
 
 The manager calls four hooks; their defaults live in `UnderlyingEntity`.
 
-| Hook | Switch | Climate | Valve | Valve regulation |
-| --- | --- | --- | --- | --- |
-| `async_inhibition_stop()` (entry stop) | `turn_off` | `set_hvac_mode(OFF)` even if it reports `off`; delayed resends cancelled | close (`set_value` with the closed position) even if it reports closed | close (opening and closing degrees) |
-| `async_inhibition_exit_seed()` | — | — | — | re-run the #2049 bootstrap seed |
-| `async_inhibition_resync()` | follow the real on/off state; re-arm keep-alive | follow the real HVAC mode and setpoint; delayed resends cancelled | follow the real opening | keep the raw percentage only if the real degrees still match it |
-| `on_inhibition_gate_opened()` | re-arm keep-alive | — | — | — |
+| Hook                                   | Switch                                          | Climate                                                                  | Valve                                                                  | Valve regulation                                                |
+| -------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `async_inhibition_stop()` (entry stop) | `turn_off`                                      | `set_hvac_mode(OFF)` even if it reports `off`; delayed resends cancelled | close (`set_value` with the closed position) even if it reports closed | close (opening and closing degrees)                             |
+| `async_inhibition_exit_seed()`         | —                                               | —                                                                        | —                                                                      | re-run the #2049 bootstrap seed                                 |
+| `async_inhibition_resync()`            | follow the real on/off state; re-arm keep-alive | follow the real HVAC mode and setpoint; delayed resends cancelled        | follow the real opening                                                | keep the raw percentage only if the real degrees still match it |
+| `on_inhibition_gate_opened()`          | re-arm keep-alive                               | —                                                                        | —                                                                      | —                                                               |
 
 The entry stop is unconditional: it does not depend on what the device reports, so a turn-on still in flight is not missed.
 
@@ -221,22 +220,22 @@ Home Assistant writes the restore states (the attributes a VTherm gets back afte
 
 ## 9. Reading guide for the source file
 
-| Part | Contents | Read it for |
-| --- | --- | --- |
-| top | constants, `InhibitionNotStartedError`, `CommandGate`, `InhibitionTransaction`, `_ACTIVE_TRANSACTION`, `_GATE_TRANSACTION` | the vocabulary |
-| `__init__` … `as_dict` | state and the published snapshot | section 3 |
-| `restore_state` | startup | section 5.1 |
-| `blocks_command`, `_transaction_scope` | the gate | section 4 |
-| `async_set`, `async_unset`, `_check_restored`, `async_on_vtherm_ready`, `_is_entry_stop_pending` | public transitions | sections 5.2, 5.3, 5.7, 6 |
-| `_async_resolve_inhibited_state`, `_async_entry_stop_if_ready` | entry | section 5.2 |
-| `_async_exit`, `_async_exit_reconcile`, `_async_rollback_exit` | exit | sections 5.4–5.6 |
-| `_touch`, `_persist`, `_async_flush`, `_async_dump` | persistence | section 8 |
-| `_is_current_task_cancelling` (module level) | is the caller itself being cancelled? | section 5.3 |
+| Part                                                                                             | Contents                                                                                                                   | Read it for               |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| top                                                                                              | constants, `InhibitionNotStartedError`, `CommandGate`, `InhibitionTransaction`, `_ACTIVE_TRANSACTION`, `_GATE_TRANSACTION` | the vocabulary            |
+| `__init__` … `as_dict`                                                                           | state and the published snapshot                                                                                           | section 3                 |
+| `restore_state`                                                                                  | startup                                                                                                                    | section 5.1               |
+| `blocks_command`, `_transaction_scope`                                                           | the gate                                                                                                                   | section 4                 |
+| `async_set`, `async_unset`, `_check_restored`, `async_on_vtherm_ready`, `_is_entry_stop_pending` | public transitions                                                                                                         | sections 5.2, 5.3, 5.7, 6 |
+| `_async_resolve_inhibited_state`, `_async_entry_stop_if_ready`                                   | entry                                                                                                                      | section 5.2               |
+| `_async_exit`, `_async_exit_reconcile`, `_async_rollback_exit`                                   | exit                                                                                                                       | sections 5.4–5.6          |
+| `_touch`, `_persist`, `_async_flush`, `_async_dump`                                              | persistence                                                                                                                | section 8                 |
+| `_is_current_task_cancelling` (module level)                                                     | is the caller itself being cancelled?                                                                                      | section 5.3               |
 
 **If you change …**
 
 - **a place that sends commands to a device**: make sure it goes through `hass_services_async_call` or `UnderlyingSwitch.turn_on/turn_off`, otherwise the gate does not see it;
-- **a new underlying type**: check `async_inhibition_stop` (default: `turn_off()`); override it if `turn_off` skips the command based on the reported state, or does not exist. If the type caches what it last sent, implement `async_inhibition_resync` (see `base-classes.md`);
+- **a new underlying type**: check `async_inhibition_stop` (default: `turn_off()`); override it if `turn_off` skips the command based on the reported state, or does not exist. If the type caches what it last sent, implement `async_inhibition_resync` (see "Core Components" in [underlyings.md](underlyings.md));
 - **startup**: `restore_state` must stay before anything that can command a device;
 - **`update_states`**: the entry and the exit rely on `update_states(force=True)` walking every underlying when `requested_state` and `current_state` are marked changed.
 
@@ -244,13 +243,13 @@ Home Assistant writes the restore states (the attributes a VTherm gets back afte
 
 All in `tests/test_inhibition.py`. Most of them count the real service calls that reach switch, climate, valve and number entities (`test_state_manager_*` test the resolution directly).
 
-| Area | Tests (prefix) |
-| --- | --- |
-| No plugin, facade | `test_no_inhibition_*`, `test_api_facade_contract` |
-| Per device type | `test_switch_*`, `test_climate_*`, `test_valve_*`, `test_climate_valve_*`, `test_entry_stop_is_sent_even_if_reported_off` |
-| Restart and restore | `test_restart_*`, `test_second_startup_*`, `test_call_before_restore_*`, `test_restore_happens_before_the_managers_start`, `test_gate_closed_before_the_managers_start` |
-| Readiness | `test_set_and_unset_before_ready_are_deferred`, `test_set_before_ready_defers_the_entry_stop`, `test_climate_valve_restart_inhibited_unknown_degree_seeded_at_unset` |
-| Concurrency and cancellation | `test_cancelled_*`, `test_joiner_of_a_cancelled_exit_runs_its_own_exit`, `test_last_call_wins_when_set_is_queued_during_exit` |
+| Area                         | Tests (prefix)                                                                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| No plugin, facade            | `test_no_inhibition_*`, `test_api_facade_contract`                                                                                                                       |
+| Per device type              | `test_switch_*`, `test_climate_*`, `test_valve_*`, `test_climate_valve_*`, `test_entry_stop_is_sent_even_if_reported_off`                                                |
+| Restart and restore          | `test_restart_*`, `test_second_startup_*`, `test_call_before_restore_*`, `test_restore_happens_before_the_managers_start`, `test_gate_closed_before_the_managers_start`  |
+| Readiness                    | `test_set_and_unset_before_ready_are_deferred`, `test_set_before_ready_defers_the_entry_stop`, `test_climate_valve_restart_inhibited_unknown_degree_seeded_at_unset`     |
+| Concurrency and cancellation | `test_cancelled_*`, `test_joiner_of_a_cancelled_exit_runs_its_own_exit`, `test_last_call_wins_when_set_is_queued_during_exit`                                            |
 | Interference during the exit | `test_*_change_during_exit_is_reconciled`, `test_switch_command_during_exit_reconciliation_is_blocked`, `test_switch_keep_alive_rearmed_after_exit_with_dropped_command` |
-| Power and persistence | `test_*power_reservation*`, `test_set_and_unset_return_after_the_dump`, `test_dumps_are_coalesced` |
-| Resolution order | `test_state_manager_*` |
+| Power and persistence        | `test_*power_reservation*`, `test_set_and_unset_return_after_the_dump`, `test_dumps_are_coalesced`                                                                       |
+| Resolution order             | `test_state_manager_*`                                                                                                                                                   |

@@ -118,7 +118,6 @@ async def test_window_feature_manager_post_init(
         assert custom_attributes["window_manager"]["window_state"] == window_state
         assert custom_attributes["window_manager"]["window_auto_state"] == window_auto_state
         assert custom_attributes["window_manager"]["is_window_bypass"] is False
-        assert custom_attributes["window_manager"]["is_window_bypass"] is False
         assert custom_attributes["window_manager"]["window_delay_sec"] is window_delay_sec
         assert custom_attributes["window_manager"]["window_auto_open_threshold"] is window_auto_open_threshold
         assert custom_attributes["window_manager"]["window_auto_close_threshold"] is window_auto_close_threshold
@@ -218,7 +217,6 @@ async def test_window_feature_manager_refresh_sensor_action_turn_off(
         assert custom_attributes["window_manager"]["window_sensor_entity_id"] == "sensor.the_window_sensor"
         assert custom_attributes["window_manager"]["window_state"] == new_state
         assert custom_attributes["window_manager"]["window_auto_state"] == STATE_UNAVAILABLE
-        assert custom_attributes["window_manager"]["is_window_bypass"] is False
         assert custom_attributes["window_manager"]["is_window_bypass"] is False
         assert custom_attributes["window_manager"]["window_delay_sec"] == 10
         assert custom_attributes["window_manager"]["window_auto_open_threshold"] is None
@@ -326,7 +324,6 @@ async def test_window_feature_manager_refresh_sensor_action_frost_only(
         assert custom_attributes["window_manager"]["window_state"] == new_state
         assert custom_attributes["window_manager"]["window_auto_state"] == STATE_UNAVAILABLE
         assert custom_attributes["window_manager"]["is_window_bypass"] is False
-        assert custom_attributes["window_manager"]["is_window_bypass"] is False
         assert custom_attributes["window_manager"]["window_delay_sec"] == 10
         assert custom_attributes["window_manager"]["window_auto_open_threshold"] is None
         assert custom_attributes["window_manager"]["window_auto_close_threshold"] is None
@@ -409,10 +406,8 @@ async def test_window_feature_manager_sensor_event_action_turn_off(
         await try_window_condition(None)
 
         # There is change only if long enough
-        if long_enough:
-            assert window_manager.window_state == new_state
-        else:
-            assert window_manager.window_state == current_state
+        assert window_manager.window_state == window_state
+        assert window_manager.is_window_detected is is_window_detected
 
 
         if nb_call == 1:
@@ -436,9 +431,8 @@ async def test_window_feature_manager_sensor_event_action_turn_off(
         assert custom_attributes["is_window_configured"] is True
         assert custom_attributes["is_window_auto_configured"] is False
         assert custom_attributes["window_manager"]["window_sensor_entity_id"] == "sensor.the_window_sensor"
-        assert custom_attributes["window_manager"]["window_state"] == new_state if long_enough else current_state
+        assert custom_attributes["window_manager"]["window_state"] == (new_state if long_enough else current_state)
         assert custom_attributes["window_manager"]["window_auto_state"] == STATE_UNAVAILABLE
-        assert custom_attributes["window_manager"]["is_window_bypass"] is False
         assert custom_attributes["window_manager"]["is_window_bypass"] is False
         assert custom_attributes["window_manager"]["window_delay_sec"] == 10
         assert custom_attributes["window_manager"]["window_auto_open_threshold"] is None
@@ -805,10 +799,8 @@ async def test_window_feature_manager_event_sensor_action_frost_only(
 
         await try_window_condition(None)
 
-        if long_enough:
-            assert window_manager.window_state == new_state
-        else:
-            assert window_manager.window_state == current_state
+        assert window_manager.window_state == window_state
+        assert window_manager.is_window_detected is is_window_detected
 
         assert fake_vtherm.set_hvac_off_reason.call_count == 0
 
@@ -833,9 +825,8 @@ async def test_window_feature_manager_event_sensor_action_frost_only(
         assert custom_attributes["is_window_configured"] is True
         assert custom_attributes["is_window_auto_configured"] is False
         assert custom_attributes["window_manager"]["window_sensor_entity_id"] == "sensor.the_window_sensor"
-        assert custom_attributes["window_manager"]["window_state"] == new_state if long_enough else current_state
+        assert custom_attributes["window_manager"]["window_state"] == (new_state if long_enough else current_state)
         assert custom_attributes["window_manager"]["window_auto_state"] == STATE_UNAVAILABLE
-        assert custom_attributes["window_manager"]["is_window_bypass"] is False
         assert custom_attributes["window_manager"]["is_window_bypass"] is False
         assert custom_attributes["window_manager"]["window_delay_sec"] == 10
         assert custom_attributes["window_manager"]["window_auto_open_threshold"] is None

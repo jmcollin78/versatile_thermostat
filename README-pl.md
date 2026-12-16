@@ -34,32 +34,14 @@ Karta integracji VTherm UI (dostępna na [Github](https://github.com/jmcollin78/
 # Co nowego?
 ![New](images/new-icon.png)
 
-## Wydanie 12.0
+## Wydanie 13.0
 
-- **Śledzenie urządzenia bazowego opuszcza rdzeń**: przełącznik `Follow underlying temp change` termostatów `over_climate` oraz sterowana przez niego logika śledzenia są usuwane. Funkcję zapewnia wtyczka [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes). Dodaje przełącznik do każdego termostatu `over_climate`, który ma własne ustawienia wtyczki lub korzysta z jej ustawień globalnych. Ustawienia globalne określają wartości domyślne i nie mają wspólnego przełącznika.
-- **Istniejące automatyzacje działają dalej**: wtyczka przejmuje identyfikator encji przełącznika publikowanego wcześniej przez rdzeń, więc automatyzacje i skrypty, które go używają, nie wymagają zmian.
+- **Automatyczne włączanie/wyłączanie opuszcza rdzeń**: wbudowana funkcja jest usuwana — jej krok konfiguracji i pozycja w menu, jej algorytm oraz publikowany przez nią przełącznik włączenia i selektor trybu zatrzymania. Automatyczne włączanie/wyłączanie zapewnia wtyczka [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop), która staje się jedynym sposobem jej używania.
+- **Istniejące instalacje są migrowane**: przestarzałe klucze konfiguracji są usuwane, a osierocone encje rdzenia są usuwane z rejestru encji, aby wtyczka odtworzyła swoje kontrolki pod tymi samymi identyfikatorami encji. Karty, automatyzacje i skrypty, które ich używają, nie wymagają zmian.
+- **Rdzeń zachowuje to, co czytają wtyczka, karty i diagnostyka**: zatrzymany termostat nadal podaje powód automatycznego włączania/wyłączania, a atrybuty `is_auto_start_stop_configured` i `auto_start_stop_manager` oraz zdarzenie `versatile_thermostat_auto_start_stop_event` są nadal publikowane.
+- **Poziom wykrywania**: poziom zapisany przez funkcję rdzenia nie jest przenoszony. Termostat, którego wtyczka jeszcze nie obejmuje, startuje z domyślnym poziomem wtyczki; ustaw go we wtyczce.
 
-## Wydanie 11.0
-
-- **Auto TPI napisane od nowa** (zobacz [Auto TPI](documentation/pl/feature-autotpi.md)):
-  - Kint jest uczony na oknach wzrostu temperatury dobranych do szybkości wzrostu, w kierunku szybkości docelowej wyznaczonej przez **czas nagrzewania** grzejnika. Zaszumione czujniki lub krok 0,1 °C nie ściągają już Kint w dół.
-  - Kext jest uczony po ustabilizowaniu pomieszczenia blisko wartości zadanej, jako średnia ważona. Ciągły Kext zachowuje stałe wygładzanie i jest od razu używany przez regulację.
-  - Konfiguracja zachowuje tylko czas nagrzewania i ciągły Kext. Moc grzewcza, bootstrap, typ uczenia, parametry zaawansowane, agresywność i czas chłodzenia są usuwane.
-  - Wcześniej nauczone współczynniki mogą być błędne: naprawa proponuje uruchomienie nowej sesji uczenia. Akcja `auto_tpi_calibrate_capacity` jest usuwana.
-- **Progi TPI**: górny i dolny próg działają jako histereza wyłącznie na temperaturę i nie zależą już od nachylenia temperatury.
-- **Funkcje zastąpione wtyczkami**: cztery funkcje rdzenia są zastąpione wtyczkami. Formularze konfiguracji informują o tym i odsyłają do katalogu wtyczek; istniejąca konfiguracja działa dalej:
-  - automatyczne włączanie/wyłączanie, przez [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop),
-  - wykrywanie anomalii ogrzewania, przez [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection),
-  - auto-fan, przez [vtherm_auto_fan_extended](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_fan_extended),
-  - śledzenie zmian temperatury urządzenia podrzędnego (`Follow underlying temp change`), przez [vtherm_follow_device_changes](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes).
-- **Usunięcie zastąpionych funkcji na początku 2027 roku**: te funkcje rdzenia znikną na początku 2027 roku. Ważne jest, aby się na to przygotować i przejść na wtyczki już teraz.
-- **Nadchodzi VTherm Dashboard**: [VTherm Dashboard](https://www.versatile-thermostat.org/en/plugins/#bontiv/vtherm_dashboard) dodaje do menu bocznego Home Assistant stronę Versatile Thermostat. Łączy przegląd całego domu, szczegółowy widok każdego termostatu i **całą ich konfigurację w jednym miejscu**, z podglądem efektu ustawień przed zapisaniem. Centralizuje także konfigurację wszystkich wtyczek ekosystemu. Jego celem jest stopniowe zastąpienie obecnego przebiegu konfiguracji (ConfigFlow).
-
-## Wydanie 10.6
-
-- **Rozszerzone narzędzia diagnostyczne LLM/MCP**: odczyty udostępniane asystentowi obejmują konfigurację centralną oraz dla każdego _VTherm_ jego grupy dziedziczenia; diagnostyka rozróżnia ustawienia centralne, wartości efektywne, tryb centralny i kocioł. Dodatkowe narzędzia obejmują diagnostykę termostatu oraz historię Recordera tylko do odczytu.
-
-Historia wydań jest dostępna [tutaj](documentation/pl/releases.md)
+Pełna lista zmian jest dostępna [tutaj](CHANGELOG.md)
 
 ## 🍻 Dziękuję za piwo! 🍻
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jmcollin78)
@@ -100,22 +82,21 @@ Dla wygody Użytkownika, a także w celu dostępu do pomocy kontekstowej podczas
 11. [Zarządzanie obecnością](documentation/pl/feature-presence.md)
 12. [Zarządzanie ruchem](documentation/pl/feature-motion.md)
 13. [Zarządzanie mocą/zasilaniem](documentation/pl/feature-power.md)
-14. [AutoSTART i autoSTOP](documentation/pl/feature-auto-start-stop.md)
-15. [Scentralizowane zarządzanie wszystkimi termostatami _VTherm_](documentation/pl/feature-central-mode.md)
-16. [Sterowanie kotłem centralnym](documentation/pl/feature-central-boiler.md)
-17. [Zaawansowane ustawienia, tryb bezpieczny](documentation/pl/feature-advanced.md)
-18. [Samoregulacja](documentation/pl/self-regulation.md)
-19. [Uczenie Auto TPI](documentation/pl/feature-autotpi.md)
-20. [Dokumentacja techniczna Auto TPI](documentation/pl/feature-autotpi-technical.md)
-21. [Algorytmy](documentation/pl/algorithms.md)
-22. [Funkcja blokady](documentation/pl/feature-lock.md)
-23. [Synchronizacja temperatury](documentation/pl/feature-sync_device_temp.md)
-24. [Preset czasowy](documentation/pl/feature-timed-preset.md)
-25. [Dokumentacja referencyjna](documentation/pl/reference.md)
-24. [Przykłady dostrajania układu](documentation/pl/tuning-examples.md)
-25. [Usuwanie problemów](documentation/pl/troubleshooting.md)
-26. [Informacje o wersjach](documentation/pl/releases.md)
-27. [Wykrywanie awarii ogrzewania](documentation/pl/feature-heating-failure-detection.md)
+14. [Scentralizowane zarządzanie wszystkimi termostatami _VTherm_](documentation/pl/feature-central-mode.md)
+15. [Sterowanie kotłem centralnym](documentation/pl/feature-central-boiler.md)
+16. [Zaawansowane ustawienia, tryb bezpieczny](documentation/pl/feature-advanced.md)
+17. [Samoregulacja](documentation/pl/self-regulation.md)
+18. [Uczenie Auto TPI](documentation/pl/feature-autotpi.md)
+19. [Dokumentacja techniczna Auto TPI](documentation/pl/feature-autotpi-technical.md)
+20. [Algorytmy](documentation/pl/algorithms.md)
+21. [Funkcja blokady](documentation/pl/feature-lock.md)
+22. [Synchronizacja temperatury](documentation/pl/feature-sync_device_temp.md)
+23. [Preset czasowy](documentation/pl/feature-timed-preset.md)
+24. [Dokumentacja referencyjna](documentation/pl/reference.md)
+25. [Przykłady dostrajania układu](documentation/pl/tuning-examples.md)
+26. [Usuwanie problemów](documentation/pl/troubleshooting.md)
+27. [Lista zmian](CHANGELOG.md)
+28. [Wtyczka wykrywania awarii ogrzewania](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection)
 
 ---
 # Kilka przykładów...

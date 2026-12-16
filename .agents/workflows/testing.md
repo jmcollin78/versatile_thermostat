@@ -39,11 +39,11 @@ Run targeted files first, the full suite once at the end of a task. With `pytest
 | Presets, timed preset, setpoint | `test_timed_preset.py`, `test_set_temperature_hvac_mode.py`, `test_setpoint_modifier.py`, `test_manual_override.py` |
 | Over switch / cycles | `test_start.py`, `test_multiple_switch.py`, `test_switch_ac.py`, `test_switch_keep_alive.py`, `test_cycle_scheduler.py`, `test_cycle_tick_logic.py`, `test_inverted_switch.py`, `test_virtual_switch.py` |
 | Over valve | `test_valve.py`, `test_recalibrate_valves.py` |
-| Over climate | `test_overclimate.py`, `test_overclimate_valve.py`, `test_overclimate_sync_device_temp.py`, `test_auto_regulation.py`, `test_auto_fan_mode.py`, `test_swing_mode.py` |
-| Auto start/stop | `test_auto_start_stop.py`, `test_auto_start_stop_feature_manager.py`, `test_auto_start_stop_stop_mode.py` |
+| Over climate | `test_overclimate.py`, `test_overclimate_valve.py`, `test_overclimate_sync_device_temp.py`, `test_auto_regulation.py`, `test_swing_mode.py` |
+| Auto start/stop | `test_auto_start_stop.py` (plugin slot arbitration) |
 | TPI and PI algorithms | `test_tpi.py`, `test_tpi_regulation.py`, `test_tpi_class_isolation.py`, `test_pi.py`, `test_ema.py` |
 | Auto TPI, identification | `test_auto_tpi*.py`, `test_tpi_identification.py`, `test_tpi_identification_safety.py`, `test_tpi_history.py`, `test_tpi_valve_history.py` |
-| Safety, failure, repair | `test_safety.py`, `test_heating_failure_detection.py`, `test_repair_incorrect_state_manager.py`, `test_underlying_unavailable.py`, `test_last_seen.py` |
+| Safety, repair | `test_safety.py`, `test_repair_incorrect_state_manager.py`, `test_underlying_unavailable.py`, `test_last_seen.py` |
 | State machine, underlyings | `test_state_manager.py`, `test_under_state_manager.py`, `test_underlying_hooks.py`, `test_check_initial_state.py` |
 | Platforms (entities) | `test_sensors.py`, `test_binary_sensors.py`, `test_temp_number.py`, `test_unrecorded_attributes.py` |
 | Plugins, API, LLM | `test_external_feature_manager.py`, `test_runtime_api_refresh.py`, `test_llm_central_configuration.py`, `test_llm_diagnostics.py`, `test_llm_tpi.py`, `test_recorder_export.py`, `test_service_configuration.py` |

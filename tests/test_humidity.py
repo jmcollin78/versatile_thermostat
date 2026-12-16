@@ -9,7 +9,7 @@ import pytest
 
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import Event, State
+from homeassistant.core import Event, HomeAssistant, State
 
 from custom_components.versatile_thermostat.base_thermostat import BaseThermostat
 from custom_components.versatile_thermostat.const import (
@@ -26,6 +26,9 @@ from custom_components.versatile_thermostat.thermostat_climate import (
     ThermostatOverClimate,
 )
 
+from .commons import MockConfigEntry, create_thermostat
+from .test_inhibition import climate_entry, switch_entry, valve_entry
+
 
 class FakeThermostat:
     """Minimal thermostat contract needed by the humidity manager."""
@@ -38,36 +41,62 @@ class FakeThermostat:
         self.async_write_ha_state = Mock()
 
 
-@pytest.mark.parametrize("thermostat_type", ["over_switch", "over_valve", "over_climate"])
-async def test_explicit_humidity_updates_and_invalid_states(hass, thermostat_type):
-    """Every VTherm type exposes explicit humidity and propagates invalid states."""
-
-    thermostat = FakeThermostat()
-    thermostat.name = thermostat_type
-    manager = FeatureHumidityManager(thermostat, hass)
-    manager.post_init(
-        {
-            CONF_USE_HUMIDITY_FEATURE: True,
-            CONF_HUMIDITY_SENSOR: "sensor.humidity",
-        }
+def humidity_thermostat_entry(kind: str, humidity_sensor="sensor.humidity") -> MockConfigEntry:
+    """Build a real VTherm configuration entry of the given type"""
+    builder = {
+        "over_switch": switch_entry,
+        "over_valve": valve_entry,
+        "over_climate": climate_entry,
+    }[kind]
+    return builder(
+        unique_id=f"humidity-{kind}",
+        **{CONF_USE_HUMIDITY_FEATURE: True, CONF_HUMIDITY_SENSOR: humidity_sensor},
     )
 
-    hass.states.async_set("sensor.humidity", "42.5")
-    await manager.start_listening()
-    assert manager.current_humidity == 42.5
 
-    assert manager.humidity_source == "explicit"
-    assert manager.is_configured is True
-    assert manager.is_detected is True
+@pytest.mark.parametrize("thermostat_kind", ["over_switch", "over_valve", "over_climate"])
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_explicit_humidity_updates_and_invalid_states(
+    hass: HomeAssistant,
+    fake_underlying_switch,
+    fake_underlying_valve,
+    fake_underlying_climate,
+    fake_temp_sensor,
+    fake_ext_temp_sensor,
+    thermostat_kind: str,
+):
+    """Every VTherm type publishes explicit humidity and clears it on invalid states"""
+
+    hass.states.async_set("sensor.humidity", "42.5")
+    vtherm = await create_thermostat(
+        hass, humidity_thermostat_entry(thermostat_kind), "climate.humidity"
+    )
+    assert vtherm.current_humidity == 42.5
+    assert vtherm._humidity_manager.humidity_source == "explicit"
+    assert vtherm._humidity_manager.humidity_sensor_entity_id == "sensor.humidity"
+
+    attributes = hass.states.get(vtherm.entity_id).attributes
+    assert attributes["current_humidity"] == 42.5
+    assert attributes["is_humidity_configured"] is True
+    assert attributes["humidity_manager"] == {
+        "humidity_sensor_entity_id": "sensor.humidity",
+        "humidity_source": "explicit",
+    }
 
     for invalid_state in (STATE_UNAVAILABLE, STATE_UNKNOWN, "NaN", "Inf", "invalid"):
         hass.states.async_set("sensor.humidity", invalid_state)
-        await manager.refresh_state()
-        assert manager.current_humidity is None
+        await hass.async_block_till_done()
+        assert vtherm.current_humidity is None
+        # an unknown humidity is not published at all
+        assert hass.states.get(vtherm.entity_id).attributes.get("current_humidity") is None
 
     hass.states.async_set("sensor.humidity", "47")
-    await manager.refresh_state()
-    assert manager.current_humidity == 47
+    await hass.async_block_till_done()
+    assert vtherm.current_humidity == 47.0
+
+    vtherm.remove_thermostat()
+    await hass.async_block_till_done()
 
 
 async def test_humidity_manager_auto_detects_first_candidate(hass):
@@ -271,12 +300,28 @@ async def test_humidity_manager_retries_at_most_three_times_and_cleans_up(hass):
         side_effect=schedule_retry,
     ):
         await manager.start_listening()
-        while len(scheduled_callbacks) < 3:
-            await scheduled_callbacks[-1](None)
+        await scheduled_callbacks[0](None)
+        await scheduled_callbacks[1](None)
 
-    assert len(scheduled_callbacks) == 3
-    assert manager._humidity_retry_count == 3
-    manager.stop_listening()
+        assert len(scheduled_callbacks) == 3
+        assert manager._humidity_retry_count == 3
+        assert manager._cancel_humidity_retry is canceller
+
+        # the third watchdog runs too: the discovery still finds nothing and the budget is exhausted
+        await scheduled_callbacks[2](None)
+
+        assert len(scheduled_callbacks) == 3
+        assert manager._humidity_retry_count == 3
+        assert manager.humidity_source == "none"
+        assert manager.current_humidity is None
+        assert manager._cancel_humidity_retry is None
+
+        # a pending watchdog is cancelled by the normal cleanup
+        manager.post_init({})
+        await manager.start_listening()
+        assert len(scheduled_callbacks) == 4
+        manager.stop_listening()
+
     canceller.assert_called_once()
     assert manager._cancel_humidity_retry is None
 

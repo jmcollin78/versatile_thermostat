@@ -222,7 +222,7 @@ async def test_first_send_after_regulating_stopped_is_forced(hass: HomeAssistant
         now = now + timedelta(minutes=1)
         entity._set_now(now)
         # A first call outside heat/cool sends the raw target and doesn't use up the forced send
-        with patch.object(ThermostatOverClimate, "vtherm_hvac_mode", VThermHvacMode_FAN_ONLY), patch.object(ThermostatOverClimate, "hvac_off_reason", None), patch(
+        with patch.object(ThermostatOverClimate, "vtherm_hvac_mode", VThermHvacMode_AUTO), patch.object(ThermostatOverClimate, "hvac_off_reason", None), patch(
             "homeassistant.core.ServiceRegistry.async_call"
         ):
             await entity._send_regulated_temperature(force=False)
@@ -318,8 +318,8 @@ async def test_keeps_regulating_only_for_an_auto_start_stop_off(hass: HomeAssist
         api.unregister_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
 
 
-async def test_core_manager_never_keeps_regulating(hass: HomeAssistant, skip_send_event):
-    """The core auto-start/stop manager doesn't opt in"""
+async def test_without_external_manager_never_keeps_regulating(hass: HomeAssistant, skip_send_event):
+    """Without an external auto-start/stop plugin, keeps_regulating_when_stopped is False"""
     now: datetime = datetime.now(tz=get_tz(hass))
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -330,7 +330,7 @@ async def test_core_manager_never_keeps_regulating(hass: HomeAssistant, skip_sen
     await create_and_register_mock_climate(hass, "mock_climate", "MockClimateName", {})
     entity: ThermostatOverClimate = await create_thermostat(hass, entry, "climate.theoverclimatemockname")
     entity._set_now(now)
-    assert entity.auto_start_stop_manager is entity._auto_start_stop_manager
+    assert entity.auto_start_stop_manager is None
     with patch.object(ThermostatOverClimate, "vtherm_hvac_mode", VThermHvacMode_OFF), patch.object(ThermostatOverClimate, "hvac_off_reason", HVAC_OFF_REASON_AUTO_START_STOP):
         assert entity.keeps_regulating_when_stopped is False
     entity.remove_thermostat()

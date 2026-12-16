@@ -57,6 +57,13 @@ class Raising(Modifier):
         raise RuntimeError("boom offset")
 
 
+@pytest.fixture(autouse=True)
+def reset_modifier_result():
+    """The plugin result is a class attribute shared by the tests: reset it even when a test fails"""
+    yield
+    Modifier.result = None
+
+
 def entry(with_calibration: bool = True) -> MockConfigEntry:
     """An over_climate which synchronizes the temperature of its device"""
     return MockConfigEntry(
@@ -184,7 +191,6 @@ async def test_clamp_and_round(hass: HomeAssistant, fake_temp_sensor, fake_ext_t
         calibration.set_native_value(0)
         await hass.async_block_till_done()
         assert await synchronize(hass, vtherm, events) == [expected], result
-    Modifier.result = None
 
 
 async def test_no_write_when_equal_to_the_current_offset(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
@@ -198,7 +204,6 @@ async def test_no_write_when_equal_to_the_current_offset(hass: HomeAssistant, fa
     # the plugin gets to 2.2 which is rounded to the step 2.0
     Modifier.result = 2.2
     assert await synchronize(hass, vtherm, events) == []
-    Modifier.result = None
 
 
 async def test_exception_is_isolated(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, caplog):

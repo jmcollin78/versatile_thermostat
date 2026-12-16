@@ -28,12 +28,10 @@
           "power": "Powermanagement",
           "presence": "Anwesenheitserkennung",
           "advanced": "Erweiterte Einstellungen",
-          "auto_start_stop": "Auto Start und Stop (veraltet)",
           "valve_regulation": "Konfiguration Ventilsteuerung",
           "sync_device_internal_temp": "Synchronisierung der Gerätetemperatur",
           "humidity": "Luftfeuchtigkeit",
           "lock": "Sperrenverwaltung",
-          "heating_failure_detection": "Heizungsausfallerkennung (veraltet)",
           "auto_tpi_configuration": "Auto TPI - Konfiguration",
           "finalize": "Alles erledigt",
           "configuration_not_complete": "Konfiguration unvollständig"
@@ -92,13 +90,7 @@
           "use_motion_feature": "Bewegungserkennung",
           "use_power_feature": "Powermanagement",
           "use_presence_feature": "Anwesenheitserkennung",
-          "use_central_boiler_feature": "Zentralheizung hinzufügen. Aktivieren Sie diese Option, um eine Steuerung für eine Zentralheizung hinzuzufügen. Anschließend müssen die VTerms konfiguriert werden, die die Zentralheizung steuern. Sonst ist diese Option unwirksam. Sobald mindestens einer der VTherms heizen muss, wird die Zentralheizung aktiviert. Sollte keiner der VTherms heizen müssen, wird sie ausgeschaltet. Die Befehle zum Ein- und Ausschalten der Zentralheizung befinden sich auf der folgenden Konfigurationsseite",
-          "use_auto_start_stop_feature": "Mit automatischer Start- und Stoppfunktion",
-          "use_heating_failure_detection_feature": "Heizungsausfallerkennung"
-        },
-        "data_description": {
-          "use_auto_start_stop_feature": "Veraltet: ersetzt durch das Plugin {auto_start_stop_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden.",
-          "use_heating_failure_detection_feature": "Veraltet: ersetzt durch das Plugin {heating_failure_detection_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden."
+          "use_central_boiler_feature": "Zentralheizung hinzufügen. Aktivieren Sie diese Option, um eine Steuerung für eine Zentralheizung hinzuzufügen. Anschließend müssen die VTerms konfiguriert werden, die die Zentralheizung steuern. Sonst ist diese Option unwirksam. Sobald mindestens einer der VTherms heizen muss, wird die Zentralheizung aktiviert. Sollte keiner der VTherms heizen müssen, wird sie ausgeschaltet. Die Befehle zum Ein- und Ausschalten der Zentralheizung befinden sich auf der folgenden Konfigurationsseite"
         }
       },
       "type": {
@@ -119,7 +111,6 @@
           "max_closing_degree": "Maximale Schließweite",
           "auto_regulation_use_device_temp": "Interne Bezugstemperatur ausgleichen",
           "inverse_switch_command": "Umgekehrter Schalterbefehl",
-          "auto_fan_mode": "Automatischer Lüftermodus",
           "on_command_text": "Anpassung Einschaltbefehl",
           "vswitch_on_command": "Einschaltbefehl (optional)",
           "off_command_text": "Anpassung Ausschaltbefehl",
@@ -140,7 +131,6 @@
           "max_closing_degree": "Maximale Schließung. Das Ventil wird niemals über diesen Wert hinaus geschlossen. Zum vollständigen Schliessen auf 100 einstellen.",
           "auto_regulation_use_device_temp": "Geräteinnentemperatur ausgleichen, zur Selbstregulierungsbeschleunigung (in den meisten Fällen nicht erforderlich)",
           "inverse_switch_command": "Schaltersteuerung umkehren für Installationen mit Pilotdraht und Diode.",
-          "auto_fan_mode": "Automatisch Belüftung bei großen Abweichungen",
           "on_command_text": "Für verknüpfte Geräte des Typs `select` oder `climate` müssen die Befehle angepasst werden."
         }
       },
@@ -343,35 +333,6 @@
           "use_humidity_feature": "Deaktivieren Sie diese Option, um nur die Luftfeuchtigkeit der zugeordneten Klimaanlage zu verwenden.",
           "humidity_sensor_entity_id": "Leer lassen, um den erkannten Sensor automatisch zu verwenden."
         }
-      },
-      "heating_failure_detection": {
-        "title": "Erkennung von Heizungsausfällen",
-        "description": "Konfiguration der Heizungsausfallerkennung. Diese Funktion erkennt Anomalien, wenn Heizleistung angefordert wird, die Temperatur jedoch nicht steigt, oder wenn die Heizung ausgeschaltet ist, die Temperatur jedoch weiter steigt. Veraltete Funktion, ersetzt durch das Plugin {heating_failure_detection_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden.",
-        "data": {
-          "use_heating_failure_detection_feature": "Heizungsausfallerkennung aktivieren",
-          "use_heating_failure_detection_central_config": "Zentrale Konfiguration der Fehlererkennung verwenden",
-          "heating_failure_threshold": "Heizungsausfallschwellwert",
-          "cooling_failure_threshold": "Kühlungsausfallschwellwert",
-          "heating_failure_detection_delay": "Erkennungszeit (Minuten)",
-          "temperature_change_tolerance": "Toleranze (°C)",
-          "failure_detection_enable_template": "Template zur Aktivierung der Erkennung"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Aktiviert die Erkennung von Heizungsstörungen für VTherms mit TPI.",
-          "use_heating_failure_detection_central_config": "Bei aktivierter Option wird zentrale Konfiguration für die Fehlererkennung verwendet. Deaktivieren, um spezifische Einstellungen für diesen VTherm zu verwenden.",
-          "heating_failure_threshold": "Schwellenwert in Prozent, ab dem die Heizung die Temperatur erhöhen sollte (0,9 = 90 %)",
-          "cooling_failure_threshold": "Schwellenwert in Prozent, unter dem die Temperatur nicht steigen sollte (0,0 = 0 %)",
-          "heating_failure_detection_delay": "Wartezeit in Minuten, ehe überprüft wird, ob sich die Temperatur wie erwartet verändert hat",
-          "temperature_change_tolerance": "Minimale Temperaturänderung in Grad, die als aussagekräftig angesehen wird. Kleinere Änderungen werden ignoriert, um Störsignale der Sensoren herauszufiltern (Standardwert: 0,5 °C).",
-          "failure_detection_enable_template": "Ein optionales Jinja2-Template, das 'True' zurückgeben muss, um die Erkennung zu aktivieren. Nützlich, um die Erkennung vorübergehend zu deaktivieren, wenn eine externe Wärmequelle aktiv ist (z. B. `is_state('binary_sensor.holzofen', 'off')` zwischen doppelten geschweiften Klammern). Wenn leer, ist die Erkennung immer aktiv."
-        }
-      },
-      "auto_start_stop": {
-        "title": "Auto Start/Stopp",
-        "description": "Veraltete Funktion, ersetzt durch das Plugin {auto_start_stop_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden. Die unten stehende Erkennungsstufe wird vom Core weiterhin angewendet, solange die Funktion aktiviert bleibt.",
-        "data": {
-          "auto_start_stop_level": "Erkennungsstufe"
-        }
       }
     },
     "error": {
@@ -420,12 +381,10 @@
           "power": "Powermanagement",
           "presence": "Anwesenheitserkennung",
           "advanced": "Erweiterte Einstellungen",
-          "auto_start_stop": "Auto Start/Stopp (veraltet)",
           "valve_regulation": "Ventilsteuerung",
           "sync_device_internal_temp": "Synchronisierung der Gerätetemperatur",
           "humidity": "Luftfeuchtigkeit",
           "lock": "Sperrenverwaltung",
-          "heating_failure_detection": "Heizungsausfallerkennung (veraltet)",
           "finalize": "Abschliessen",
           "configuration_not_complete": "Konfiguration unvollständig"
         }
@@ -481,13 +440,7 @@
           "use_motion_feature": "Mit Bewegungserkennung",
           "use_power_feature": "Mit Powermanagement",
           "use_presence_feature": "Mit Anwesenheitserkennung",
-          "use_central_boiler_feature": "Benutze Zentralheizung. Aktivieren, um eine Steuerung für eine Zentralheizung hinzuzufügen. Anschließend muss VTerm für die Steuerung der Zentralheizung konfiguriert werden, um wirksam zu werden. Wenn mindestens einer der VTerms heizen muss, wird der Heizkessel angeschalten. Wenn kein VTherm heizen muss, wird sie abgeschalten. Die Befehle zum Ein- und Ausschalten der Zentralheizung finden sie auf der folgenden Konfigurationsseite.",
-          "use_auto_start_stop_feature": "Mit automatischer Start- und Stopfunktion.",
-          "use_heating_failure_detection_feature": "Mit Heizungsausfallerkennung"
-        },
-        "data_description": {
-          "use_auto_start_stop_feature": "Veraltet: ersetzt durch das Plugin {auto_start_stop_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden.",
-          "use_heating_failure_detection_feature": "Veraltet: ersetzt durch das Plugin {heating_failure_detection_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden."
+          "use_central_boiler_feature": "Benutze Zentralheizung. Aktivieren, um eine Steuerung für eine Zentralheizung hinzuzufügen. Anschließend muss VTerm für die Steuerung der Zentralheizung konfiguriert werden, um wirksam zu werden. Wenn mindestens einer der VTerms heizen muss, wird der Heizkessel angeschalten. Wenn kein VTherm heizen muss, wird sie abgeschalten. Die Befehle zum Ein- und Ausschalten der Zentralheizung finden sie auf der folgenden Konfigurationsseite."
         }
       },
       "type": {
@@ -508,7 +461,6 @@
           "max_closing_degree": "Maximale Schließweite",
           "auto_regulation_use_device_temp": "Ausgleich der Innentemperatur vom Gerät",
           "inverse_switch_command": "Umgekehrter Schaltbefehl",
-          "auto_fan_mode": "Automatischer Lüfterbetrieb",
           "on_command_text": "Anpassung der Einschaltsteuerung",
           "vswitch_on_command": "Einschaltbefehl (optional)",
           "off_command_text": "Anpassung der Abschaltsteuerung",
@@ -529,7 +481,6 @@
           "max_closing_degree": "Maximale Schließung. Das Ventil wird niemals über diesen Wert hinaus geschlossen. Zum vollständigen Schliessen auf 100 einstellen.",
           "auto_regulation_use_device_temp": "Ausgleich der eventuell vorhandenen Innentemperatur vom zugeordneten Gerät benutzen, zur Beschleunigung der Selbstregulierung (ist in den meisten Fällen nicht erforderlich)",
           "inverse_switch_command": "Kehrt die Schaltersteuerung bei Installationen mit Pilotdraht und Diode um.",
-          "auto_fan_mode": "Aktiviert die Belüftung automatisch bei großen Abweichugnen.",
           "on_command_text": "Für zugeordnete Geräte des Typs `select` oder `climate`."
         }
       },
@@ -734,35 +685,6 @@
           "heater_heating_time": "Zeit bis zum Erreichen der vollen Leistung (Minuten)\n\n| Typ | Aufheizzeit |\n| :--- | :--- |\n| Elektroheizkörper | 5 Min. |\n| Wasserheizkörper | 15 Min. |\n| Fußbodenheizung | 30 Min. |",
           "auto_tpi_continuous_kext": "Kontrollkästchen aktivieren, um das kontinuierliche Lernen des externen Koeffizienten (Kext) außerhalb von AutoTPI-Sitzungen zu ermöglichen."
         }
-      },
-      "heating_failure_detection": {
-        "title": "Erkennung eines Heizungsausfalls - {name}",
-        "description": "Konfiguration der Heizungsausfallerkennung. Diese Funktion erkennt Anomalien, wenn Heizleistung angefordert wird, die Temperatur jedoch nicht steigt, oder wenn die Heizung ausgeschaltet ist, die Temperatur jedoch weiter steigt. Veraltete Funktion, ersetzt durch das Plugin {heating_failure_detection_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden.",
-        "data": {
-          "use_heating_failure_detection_feature": "Heizungsausfallerkennung aktivieren",
-          "use_heating_failure_detection_central_config": "Zentrale Konfiguration der Fehlererkennung verwenden",
-          "heating_failure_threshold": "Heizungsausfallschwelle",
-          "cooling_failure_threshold": "Kühlungsausfallschwelle",
-          "heating_failure_detection_delay": "Erkennungszeit (Minuten)",
-          "temperature_change_tolerance": "Toleranz (°C)",
-          "failure_detection_enable_template": "Template zur Aktivierung der Erkennung"
-        },
-        "data_description": {
-          "use_heating_failure_detection_feature": "Aktivieren der Erkennung von Heizungsstörungen für VTherms mit TPI.",
-          "use_heating_failure_detection_central_config": "Aktivieren, um die zentrale Konfiguration für die Fehlererkennung zu verwenden. Deaktivieren, um spezifische Einstellungen bei diesen VTherm zu verwenden.",
-          "heating_failure_threshold": "Schwellenwert in Prozent, ab dem die Heizung die Temperatur erhöhen sollte (0,9 = 90 %)",
-          "cooling_failure_threshold": "Schwellenwert in Prozent, unter dem die Temperatur nicht steigen sollte (0,0 = 0 %)",
-          "heating_failure_detection_delay": "Wartezeit in Minuten, ehe überprüft wird, ob sich die Temperatur wie erwartet verändert hat",
-          "temperature_change_tolerance": "Minimale Temperaturänderung in Grad, die als aussagekräftig angesehen wird. Kleinere Änderungen werden ignoriert, um Störsignale der Sensoren herauszufiltern (Standardwert: 0,5 °C).",
-          "failure_detection_enable_template": "Ein optionales Jinja2-Template, das 'True' zurückgeben muss, um die Erkennung zu aktivieren. Nützlich, um die Erkennung vorübergehend zu deaktivieren, wenn eine externe Wärmequelle aktiv ist (z. B. `is_state('binary_sensor.holzofen', 'off')` zwischen doppelten geschweiften Klammern). Wenn leer, ist die Erkennung immer aktiv."
-        }
-      },
-      "auto_start_stop": {
-        "title": "Auto Start/Stopp - {name}",
-        "description": "Veraltete Funktion, ersetzt durch das Plugin {auto_start_stop_plugin_link}. Die Konfiguration im Core funktioniert weiter, neue Installationen sollten jedoch das Plugin verwenden. Die unten stehende Erkennungsstufe wird vom Core weiterhin angewendet, solange die Funktion aktiviert bleibt.",
-        "data": {
-          "auto_start_stop_level": "Erkennungsstufe"
-        }
       }
     },
     "error": {
@@ -803,15 +725,6 @@
         "auto_regulation_valve": "Direkte Ventilsteuerung"
       }
     },
-    "auto_fan_mode": {
-      "options": {
-        "auto_fan_none": "Ohne Lüfterautomatik",
-        "auto_fan_low": "Schwach",
-        "auto_fan_medium": "Mittel",
-        "auto_fan_high": "Hoch",
-        "auto_fan_turbo": "Turbo"
-      }
-    },
     "window_action": {
       "options": {
         "window_turn_off": "Ausschalten",
@@ -826,15 +739,6 @@
         "eco": "Eco",
         "comfort": "Komfort",
         "boost": "Boost"
-      }
-    },
-    "auto_start_stop": {
-      "options": {
-        "auto_start_stop_none": "Deaktiviert",
-        "auto_start_stop_very_slow": "Sehr langsam",
-        "auto_start_stop_slow": "Langsam",
-        "auto_start_stop_medium": "Mittel",
-        "auto_start_stop_fast": "Schnell"
       }
     },
     "power_unit": {
@@ -869,9 +773,6 @@
     "binary_sensor": {
       "safety_state": {
         "name": "Sicherheitsstatus"
-      },
-      "heating_failure_state": {
-        "name": "Heizstatus"
       },
       "overpowering_state": {
         "name": "Lastabwurfstatus"

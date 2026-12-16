@@ -33,7 +33,7 @@ def test_base_thermostat_excludes_attribute_sections():
 def test_over_climate_excludes_specific_sections():
     """The over_climate thermostat must also exclude its own sections."""
     excluded = ThermostatOverClimate._entity_component_unrecorded_attributes
-    for section in COMMON_EXCLUDED_SECTIONS | {"vtherm_over_climate", "auto_start_stop_manager"}:
+    for section in COMMON_EXCLUDED_SECTIONS | {"vtherm_over_climate", "auto_start_stop_manager", "auto_fan"}:
         assert section in excluded, f"Section '{section}' should be excluded from the recorder"
 
 

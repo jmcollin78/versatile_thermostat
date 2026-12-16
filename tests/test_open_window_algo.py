@@ -117,7 +117,8 @@ async def test_open_window_algo_wrong(
     hass: HomeAssistant,
     skip_hass_states_is_state,
 ):
-    """Tests the Algo with wrong date"""
+    """Tests the Algo with measurements which are not in chronological order"""
+
     the_algo = WindowOpenDetectionAlgorithm(60.0, 0.0)
     assert the_algo.last_slope is None
 
@@ -135,17 +136,61 @@ async def test_open_window_algo_wrong(
     assert the_algo.is_window_close_detected() is False
     assert the_algo.is_window_open_detected() is False
 
-    # The next datetime_measurement cannot be in the past
-    event_timestamp = now - timedelta(minutes=6)
+    # A measurement older than the previous one is ignored. Its slope would be
+    # -6 deg/h, which is acceptable, so only the time order rejects it.
     last_slope = the_algo.add_temp_measurement(
-        temperature=18, datetime_measure=event_timestamp
+        temperature=10.1, datetime_measure=now - timedelta(minutes=6)
     )
-
-    # No slope because same temperature
     assert last_slope is None
     assert the_algo.last_slope is None
+
+    # An aberrant measurement in the past is ignored as well.
+    last_slope = the_algo.add_temp_measurement(
+        temperature=18, datetime_measure=now - timedelta(minutes=6)
+    )
+    assert last_slope is None
+    assert the_algo.last_slope is None
+
+    # The next in-order measurement is computed from the first one: +0.5 deg in
+    # 1 minute is 30 deg/h. A reference moved to 18 deg would give -450 deg/h,
+    # which is aberrant, and no slope at all.
+    last_slope = the_algo.add_temp_measurement(
+        temperature=10.5, datetime_measure=now - timedelta(minutes=4)
+    )
+    assert last_slope == 30.0
+    assert the_algo.last_slope == 30.0
+
+    # 2 points are not enough to conclude and the slope is positive anyway
     assert the_algo.is_window_close_detected() is False
     assert the_algo.is_window_open_detected() is False
+
+    # Two more points in the past order reach the minimum number of points
+    assert (
+        the_algo.add_temp_measurement(
+            temperature=11.0, datetime_measure=now - timedelta(minutes=3)
+        )
+        == 30.0
+    )
+    assert the_algo.is_window_close_detected() is False
+    assert (
+        the_algo.add_temp_measurement(
+            temperature=11.5, datetime_measure=now - timedelta(minutes=2)
+        )
+        == 30.0
+    )
+    assert the_algo.is_window_close_detected() is True
+    assert the_algo.is_window_open_detected() is False
+
+    # A sharp drop is the open window signature: -1.5 deg in 1 minute settles
+    # the smoothed slope at -66 deg/h, under the -60 deg/h alert threshold.
+    assert (
+        the_algo.add_temp_measurement(
+            temperature=10.0, datetime_measure=now - timedelta(minutes=1)
+        )
+        == -66.0
+    )
+    assert the_algo.is_window_close_detected() is False
+    assert the_algo.is_window_open_detected() is True
 
 
 async def test_open_window_algo_fake_point(

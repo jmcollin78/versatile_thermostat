@@ -5,7 +5,6 @@
     - [Konfigurace koeficientů algoritmu TPI](#konfigurace-koeficientů-algoritmu-tpi)
     - [Princip](#princip)
   - [Algoritmus samo-regulace (bez ovládání ventilu)](#algoritmus-samo-regulace-bez-ovládání-ventilu)
-  - [Algoritmus funkce auto-start/stop](#algoritmus-funkce-auto-startstop)
 
 ## Algoritmus TPI
 
@@ -51,17 +50,3 @@ Algoritmus samo-regulace lze shrnout následovně:
           1. Vypočítání kompenzace (`trv_internal_temp - room_temp`),
      2. Přidání offsetu k cílové teplotě,
      3. Odeslání cílové teploty (= regulated_temp + (internal_temp - room_temp)) podkladovému zařízení.
-
-## Algoritmus funkce auto-start/stop
-
-Algoritmus používaný ve funkci auto-start/stop funguje následovně:
-1. Pokud je "Povolit auto-start/stop" vypnuto, zde končíme.
-2. Pokud je VTherm zapnutý a v režimu vytápění, když `error_accumulated` < `-error_threshold` -> vypnout a uložit HVAC režim.
-3. Pokud je VTherm zapnutý a v režimu chlazení, když `error_accumulated` > `error_threshold` -> vypnout a uložit HVAC režim.
-4. Pokud je VTherm vypnutý a uložený HVAC režim je vytápění, a `current_temperature + slope * dt <= target_temperature`, zapnout a nastavit HVAC režim na uložený režim.
-5. Pokud je VTherm vypnutý a uložený HVAC režim je chlazení, a `current_temperature + slope * dt >= target_temperature`, zapnout a nastavit HVAC režim na uložený režim.
-6. `error_threshold` je nastaven na `10 (° * min)` pro pomalou detekci, `5` pro střední a `2` pro rychlou.
-
-`dt` je nastaven na `30 min` pro pomalou, `15 min` pro střední a `7 min` pro rychlou úroveň detekce.
-
-Funkce je podrobně popsána [zde](https://github.com/jmcollin78/versatile_thermostat/issues/585).

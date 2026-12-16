@@ -24,28 +24,24 @@ logging.getLogger().setLevel(logging.DEBUG)
 
 
 @pytest.mark.parametrize(
-    "is_over_climate, is_device_active, power, max_power, check_power_available",
+    "is_over_climate, is_device_active, power, max_power, initial_overpowering, check_power_available, expected_overpowering",
     [
-        # don't switch to overpower (power is enough)
-        (False, False, 1000, 3000, True),
-        # switch to overpower (power is not enough)
-        (False, False, 2000, 3000, False),
-        # don't switch to overpower (power is not enough but device is already on)
-        (False, True, 2000, 3000, True),
-        # Same with a over_climate
-        # don't switch to overpower (power is enough)
-        (True, False, 1000, 3000, True),
-        # switch to overpower (power is not enough)
-        (True, False, 2000, 3000, False),
-        # don't switch to overpower (power is not enough but device is already on)
-        (True, True, 2000, 3000, True),
-        # Leave overpowering state
-        # switch to not overpower (power is enough)
-        (False, False, 1000, 3000, True),
-        # don't switch to overpower (power is still not enough)
-        (False, False, 2000, 3000, False),
-        # keep overpower (power is not enough but device is already on)
-        (False, True, 3000, 3000, False),
+        # not overpowering yet: power is enough, the state is published as off without any event
+        (False, False, 1000, 3000, None, True, STATE_OFF),
+        # not overpowering yet: power is not enough, overpowering starts
+        (False, False, 2000, 3000, None, False, STATE_ON),
+        # the device is already on, so the power is available again and the overpowering ends
+        (False, True, 2000, 3000, STATE_ON, True, STATE_OFF),
+        # same three cases with an over_climate
+        (True, False, 1000, 3000, None, True, STATE_OFF),
+        (True, False, 2000, 3000, None, False, STATE_ON),
+        (True, True, 2000, 3000, STATE_ON, True, STATE_OFF),
+        # overpowering ends: the end of overpowering is published
+        (False, False, 1000, 3000, STATE_ON, True, STATE_OFF),
+        # overpowering is still required: it is kept without any new event
+        (False, False, 2000, 3000, STATE_ON, False, STATE_ON),
+        # the device is already on and the power is still not enough: overpowering is kept
+        (False, True, 3000, 3000, STATE_ON, False, STATE_ON),
     ],
 )
 async def test_power_feature_manager(
@@ -54,9 +50,11 @@ async def test_power_feature_manager(
     is_device_active,
     power,
     max_power,
+    initial_overpowering,
     check_power_available,
+    expected_overpowering,
 ):
-    """Test the FeaturePresenceManager class direclty"""
+    """Test the FeaturePowerManager class direclty"""
 
     fake_vtherm = MagicMock(spec=BaseThermostat)
     type(fake_vtherm).name = PropertyMock(return_value="the name")
@@ -142,12 +140,56 @@ async def test_power_feature_manager(
         type(fake_vtherm).safe_on_percent = PropertyMock(return_value=1.0)
         fake_vtherm.async_get_last_state = AsyncMock(return_value=None)
 
+        # the initial overpowering state is explicit so that each row verifies a transition
+        power_manager._overpowering_state = initial_overpowering
+        fake_vtherm.send_event.reset_mock()
+        fake_vtherm.async_underlying_entity_turn_off.reset_mock()
+
         ret, power_consumption_max = await power_manager.check_power_available()
         assert ret == check_power_available
         if is_device_active:
             assert power_consumption_max == 0
         else:
             assert power_consumption_max == 1234
+
+        await power_manager.set_overpowering(not ret, power_consumption_max)
+
+        assert power_manager.is_overpowering_detected is (expected_overpowering is STATE_ON)
+        assert power_manager.overpowering_state == expected_overpowering
+
+        turned_on = expected_overpowering is STATE_ON and initial_overpowering is not STATE_ON
+        turned_off = expected_overpowering is STATE_OFF and initial_overpowering is STATE_ON
+
+        if turned_on:
+            assert fake_vtherm.send_event.call_args_list == [
+                call.send_event(
+                    EventType.POWER_EVENT,
+                    {
+                        "type": "start",
+                        "current_power": power,
+                        "device_power": 1234,
+                        "current_max_power": max_power,
+                        "current_power_consumption": power_consumption_max,
+                    },
+                )
+            ]
+            fake_vtherm.async_underlying_entity_turn_off.assert_awaited_once()
+        elif turned_off:
+            assert fake_vtherm.send_event.call_args_list == [
+                call.send_event(
+                    EventType.POWER_EVENT,
+                    {
+                        "type": "end",
+                        "current_power": power,
+                        "device_power": 1234,
+                        "current_max_power": max_power,
+                    },
+                )
+            ]
+            fake_vtherm.async_underlying_entity_turn_off.assert_not_awaited()
+        else:
+            assert fake_vtherm.send_event.call_args_list == []
+            fake_vtherm.async_underlying_entity_turn_off.assert_not_awaited()
 
 
 async def test_power_manager_custom_attributes_use_configured_units(
@@ -1946,7 +1988,6 @@ async def test_power_management_over_climate_valve(
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
             CONF_AUTO_REGULATION_DTEMP: 0.5,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_HIGH,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
             CONF_TPI_COEF_INT: 0.3,

@@ -1,5 +1,6 @@
 """Verify the optional follow plugin across the core switch handover."""
 
+import importlib.util
 from unittest.mock import Mock
 
 import pytest
@@ -12,7 +13,18 @@ from vtherm_api.interfaces import InterfaceThermostatRuntime
 
 from custom_components.versatile_thermostat.const import CONF_UNDERLYING_LIST
 
-pytest.importorskip("custom_components.vtherm_follow_device_changes")
+# An empty plugin directory is a valid namespace package, so the package alone
+# does not tell whether the plugin is installed: the module used below does.
+# A plugin which is installed but broken raises its own import error.
+try:
+    _plugin_spec = importlib.util.find_spec("custom_components.vtherm_follow_device_changes.manager")
+except ModuleNotFoundError:
+    _plugin_spec = None
+if _plugin_spec is None:
+    pytest.skip(
+        "the optional vtherm_follow_device_changes plugin is not installed",
+        allow_module_level=True,
+    )
 
 from custom_components.vtherm_follow_device_changes import config_store, registry
 from custom_components.vtherm_follow_device_changes.const import (

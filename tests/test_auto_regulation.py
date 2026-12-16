@@ -4,6 +4,7 @@
 from unittest.mock import patch, call, ANY, PropertyMock
 from datetime import datetime, timedelta
 
+from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.components.climate import HVACAction
 from homeassistant.config_entries import ConfigEntryState
@@ -17,6 +18,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.versatile_thermostat.thermostat_climate import (
     ThermostatOverClimate,
 )
+from custom_components.versatile_thermostat.underlyings import UnderlyingClimate
 
 from .commons import *  # pylint: disable=wildcard-import, unused-wildcard-import
 
@@ -289,7 +291,14 @@ async def test_over_climate_regulation_limitations(
     # change temperature so that the heating will start
     event_timestamp = now - timedelta(minutes=20)
 
-    with patch(
+    sent_temperatures: list[float] = []
+    original_set_temperature = UnderlyingClimate.set_temperature
+
+    async def spy_set_temperature(self, temperature, *args, **kwargs):
+        sent_temperatures.append(temperature)
+        return await original_set_temperature(self, temperature, *args, **kwargs)
+
+    with patch.object(UnderlyingClimate, "set_temperature", spy_set_temperature), patch(
         "custom_components.versatile_thermostat.const.NowClass.get_now",
         return_value=event_timestamp,
     ):
@@ -363,6 +372,8 @@ async def test_over_climate_regulation_limitations(
 
         # the regulated temperature should be under
         assert entity.regulated_target_temp <= old_regulated_temp
+        # ... and above the dtemp threshold, so the underlying is commanded
+        assert sent_temperatures[-1] == 17.5
 
         # 4. change temperature so that dtemp > 0.5 and time is > period_min (+ 3min)
         event_timestamp = now - timedelta(minutes=12)
@@ -374,6 +385,35 @@ async def test_over_climate_regulation_limitations(
         assert entity.regulated_target_temp != old_regulated_temp
         assert entity.regulated_target_temp >= entity.target_temperature
         assert entity.regulated_target_temp == 17 + 1.5
+        assert sent_temperatures[-1] == 18.5
+
+        underlying = entity.underlying_entity(0)
+        assert underlying.last_sent_temperature == 18.5
+
+        # 5. a regulation which lands on the temperature already sent is not sent again
+        sent_count = len(sent_temperatures)
+        event_timestamp = now - timedelta(minutes=9)
+        entity._set_now(event_timestamp)
+        await send_temperature_change_event(entity, 15.4, event_timestamp)
+        await send_ext_temperature_change_event(entity, 12, event_timestamp)
+        await hass.async_block_till_done()
+
+        assert entity.regulated_target_temp == 18.5
+        assert len(sent_temperatures) == sent_count
+        assert underlying.last_sent_temperature == 18.5
+
+        # 6. a regulation below the dtemp threshold does not justify a new command:
+        # the device keeps the last temperature it received.
+        underlying.mark_temperature_as_sent(18.7)
+        sent_count = len(sent_temperatures)
+        event_timestamp = now - timedelta(minutes=7)
+        entity._set_now(event_timestamp)
+        await send_temperature_change_event(entity, 15.4, event_timestamp)
+        await send_ext_temperature_change_event(entity, 12, event_timestamp)
+        await hass.async_block_till_done()
+
+        assert len(sent_temperatures) == sent_count
+        assert underlying.last_sent_temperature == 18.7
 
     entity.remove_thermostat()
 
@@ -741,7 +781,7 @@ async def test_over_climate_set_regulation_mode_none_replaces_algo(
     entity.remove_thermostat()
 
 
-@pytest.mark.parametrize("hvac_mode", [VThermHvacMode_HEAT, VThermHvacMode_COOL, VThermHvacMode_DRY])
+@pytest.mark.parametrize("hvac_mode", [VThermHvacMode_HEAT, VThermHvacMode_COOL, VThermHvacMode_AUTO])
 @pytest.mark.parametrize("use_device_temp", [False, True])
 async def test_over_climate_device_steps(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event, hvac_mode, use_device_temp):
     """Normalize each device's setpoint before filtering repeated commands (#2260)."""
@@ -750,7 +790,7 @@ async def test_over_climate_device_steps(hass: HomeAssistant, skip_hass_states_i
             hass,
             unique_id,
             unique_id,
-            hvac_modes=[VThermHvacMode_OFF, VThermHvacMode_HEAT, VThermHvacMode_COOL, VThermHvacMode_DRY],
+            hvac_modes=[VThermHvacMode_OFF, VThermHvacMode_HEAT, VThermHvacMode_COOL, VThermHvacMode_AUTO],
             step=step,
         )
 
@@ -783,7 +823,7 @@ async def test_over_climate_device_steps(hass: HomeAssistant, skip_hass_states_i
         first._last_sent_temperature = None
         second._last_sent_temperature = None
         mock_service_call.reset_mock()
-        expected_first = 21.5 if use_device_temp and hvac_mode != VThermHvacMode_DRY else 21.0
+        expected_first = 21.5 if use_device_temp and hvac_mode != VThermHvacMode_AUTO else 21.0
 
         with (
             patch.object(first, "set_temperature", wraps=first.set_temperature) as first_send,
@@ -809,7 +849,7 @@ async def test_over_climate_no_regulation_outside_heat_cool(
 ):
     """Test that auto-regulation is disabled when the over_climate is not in heat nor cool.
 
-    When the VTherm runs in a mode other than heat/cool (e.g. dry), the underlying must
+    When the VTherm runs in an active mode other than heat/cool (e.g. auto), the underlying must
     receive the original (non regulated) target temperature."""
 
     entry = MockConfigEntry(
@@ -834,7 +874,6 @@ async def test_over_climate_no_regulation_outside_heat_cool(
             CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_MEDIUM,
             CONF_AUTO_REGULATION_DTEMP: 0.5,
             CONF_AUTO_REGULATION_PERIOD_MIN: 2,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_NONE,
             CONF_AUTO_REGULATION_USE_DEVICE_TEMP: False,
             CONF_MINIMAL_ACTIVATION_DELAY: 30,
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,
@@ -843,13 +882,13 @@ async def test_over_climate_no_regulation_outside_heat_cool(
         },
     )
 
-    # The underlying must support DRY so the VTherm can be set to dry mode
+    # The underlying must support AUTO so the VTherm can be set to auto mode
     await create_and_register_mock_climate(
         hass,
         "mock_climate",
         "MockClimateName",
         {},
-        hvac_modes=[VThermHvacMode_OFF, VThermHvacMode_COOL, VThermHvacMode_HEAT, VThermHvacMode_DRY],
+        hvac_modes=[VThermHvacMode_OFF, VThermHvacMode_COOL, VThermHvacMode_HEAT, VThermHvacMode_AUTO],
     )
 
     tz = get_tz(hass)  # pylint: disable=invalid-name
@@ -890,14 +929,14 @@ async def test_over_climate_no_regulation_outside_heat_cool(
     # Patch the service call so the real set_temperature runs and updates
     # last_sent_temperature, allowing the de-duplication logic to be exercised.
     with patch("custom_components.versatile_thermostat.underlyings.UnderlyingClimate.hass_services_async_call") as mock_service_call:
-        # 2. Switch to DRY mode: auto-regulation must be disabled and the raw target
+        # 2. Switch to AUTO mode: auto-regulation must be disabled and the raw target
         # temperature must be sent to the underlying.
         now = now + timedelta(minutes=3)
         entity._set_now(now)
-        await entity.async_set_hvac_mode(VThermHvacMode_DRY)
+        await entity.async_set_hvac_mode(VThermHvacMode_AUTO)
         await hass.async_block_till_done()
 
-        assert entity.vtherm_hvac_mode is VThermHvacMode_DRY
+        assert entity.vtherm_hvac_mode is VThermHvacMode_AUTO
 
         # The regulated target temperature must be forced to the raw target temperature
         assert entity.regulated_target_temp == entity.target_temperature
@@ -913,5 +952,81 @@ async def test_over_climate_no_regulation_outside_heat_cool(
         await entity._send_regulated_temperature(force=True)
         await hass.async_block_till_done()
         assert mock_service_call.call_count == calls_after_switch
+
+    entity.remove_thermostat()
+
+
+@pytest.mark.parametrize("inactive_temp_mode", [VThermHvacMode_FAN_ONLY, VThermHvacMode_DRY])
+async def test_over_climate_no_set_temperature_in_fan_only_or_dry(
+    hass: HomeAssistant, skip_hass_states_is_state, skip_send_event, fake_temp_sensor, fake_ext_temp_sensor, inactive_temp_mode
+):
+    """Test that set_temperature is never sent in fan_only or dry mode."""
+    await create_and_register_mock_climate(
+        hass,
+        "mock_climate",
+        "MockClimateName",
+        {},
+        hvac_modes=[VThermHvacMode_OFF, VThermHvacMode_COOL, VThermHvacMode_HEAT, VThermHvacMode_FAN_ONLY, VThermHvacMode_DRY],
+    )
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="TheOverClimateMockName",
+        unique_id="uniqueId",
+        data=PARTIAL_CLIMATE_CONFIG | {
+            CONF_UNDERLYING_LIST: ["climate.mock_climate"],
+            CONF_AC_MODE: True,
+            CONF_AUTO_REGULATION_DTEMP: 0.5,
+            CONF_AUTO_REGULATION_PERIOD_MIN: 0,
+        },
+    )
+
+    tz = get_tz(hass)  # pylint: disable=invalid-name
+    now: datetime = datetime.now(tz=tz)
+
+    entity: ThermostatOverClimate = await create_thermostat(hass, entry, "climate.theoverclimatemockname")
+    await wait_for_local_condition(lambda: entity.is_ready is True)
+
+    fake_temp_sensor.set_native_value(26)
+    fake_ext_temp_sensor.set_native_value(30)
+    await entity.async_set_hvac_mode(VThermHvacMode_COOL)
+    await entity.async_set_temperature(temperature=24)
+    await hass.async_block_till_done()
+
+    under = entity._underlyings[0]
+
+    with patch.object(under, "hass_services_async_call") as mock_service_call:
+        now = now + timedelta(minutes=2)
+        entity._set_now(now)
+        await entity.async_set_hvac_mode(inactive_temp_mode)
+        await hass.async_block_till_done()
+
+        assert entity.vtherm_hvac_mode is inactive_temp_mode
+        assert mock_service_call.call_args_list == [
+            call(CLIMATE_DOMAIN, "set_hvac_mode", {ATTR_ENTITY_ID: "climate.mock_climate", "hvac_mode": str(inactive_temp_mode)})
+        ]
+
+        mock_service_call.reset_mock()
+
+        # Changing the target temperature or forcing a cycle while in fan_only/dry must not send set_temperature
+        await entity.async_set_temperature(temperature=22)
+        await entity._send_regulated_temperature(force=True)
+        await hass.async_block_till_done()
+        mock_service_call.assert_not_called()
+
+        # Direct call to UnderlyingClimate.set_temperature while in fan_only/dry must also be blocked
+        result = await under.set_temperature(22, entity.max_temp, entity.min_temp)
+        assert result is False
+        mock_service_call.assert_not_called()
+
+        # Switching back to COOL must send set_hvac_mode and resume sending set_temperature
+        now = now + timedelta(minutes=2)
+        entity._set_now(now)
+        await entity.async_set_hvac_mode(VThermHvacMode_COOL)
+        await hass.async_block_till_done()
+
+        services_called = [c.args[1] for c in mock_service_call.call_args_list]
+        assert "set_hvac_mode" in services_called
+        assert "set_temperature" in services_called
 
     entity.remove_thermostat()

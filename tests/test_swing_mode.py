@@ -1,7 +1,6 @@
 # pylint: disable=wildcard-import, unused-wildcard-import, protected-access, unused-argument, line-too-long, too-many-lines
 
 """Test the swing mode of a over_climate Vtherm"""
-from unittest.mock import patch, call
 
 from datetime import datetime  # , timedelta
 
@@ -55,7 +54,6 @@ async def test_over_climate_swing_horizontal_mode(
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,
             CONF_SAFETY_DELAY_MIN: 5,
             CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_NONE,
         },  # 5 minutes security delay
     )
 
@@ -86,10 +84,28 @@ async def test_over_climate_swing_horizontal_mode(
     assert entity.swing_horizontal_modes == swing_horizontal_modes
     assert entity.swing_horizontal_mode == "1"
 
-    # 2. Change swing horizontal mode
-    with patch("custom_components.versatile_thermostat.underlyings.UnderlyingClimate.set_fan_mode") as mock_send_fan_mode:
-        await entity.async_set_swing_horizontal_mode("auto")
-        assert entity._swing_horizontal_mode == "auto"
+    # 2. Change swing horizontal mode: the command must reach the underlying climate
+    assert fake_underlying_climate.swing_horizontal_mode == "1"
+    await entity.async_set_swing_horizontal_mode("auto")
+    await hass.async_block_till_done()
+
+    assert entity._swing_horizontal_mode == "auto"
+    assert entity.swing_horizontal_mode == "auto"
+    assert fake_underlying_climate.swing_horizontal_mode == "auto"
+
+    # A second, different value proves the propagation is not a one-shot side effect
+    await entity.async_set_swing_horizontal_mode("3")
+    await hass.async_block_till_done()
+
+    assert entity.swing_horizontal_mode == "3"
+    assert fake_underlying_climate.swing_horizontal_mode == "3"
+
+    # A None command is ignored: neither the VTherm nor the underlying change
+    await entity.async_set_swing_horizontal_mode(None)
+    await hass.async_block_till_done()
+
+    assert entity.swing_horizontal_mode == "3"
+    assert fake_underlying_climate.swing_horizontal_mode == "3"
 
 
 @pytest.mark.parametrize("expected_lingering_tasks", [True])
@@ -125,7 +141,6 @@ async def test_over_climate_swing_mode(
             CONF_MINIMAL_DEACTIVATION_DELAY: 0,
             CONF_SAFETY_DELAY_MIN: 5,
             CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-            CONF_AUTO_FAN_MODE: CONF_AUTO_FAN_NONE,
         },  # 5 minutes security delay
     )
 
@@ -154,7 +169,23 @@ async def test_over_climate_swing_mode(
     assert entity.swing_modes == swing_modes
     assert entity.swing_mode == "1"
 
-    # 2. Change swing mode
-    with patch("custom_components.versatile_thermostat.underlyings.UnderlyingClimate.set_fan_mode") as mock_send_fan_mode:
-        await entity.async_set_swing_mode("auto")
-        assert entity._swing_mode == "auto"
+    # 2. Change swing mode: the command must reach the underlying climate
+    assert fake_underlying_climate.swing_mode == "1"
+    await entity.async_set_swing_mode("auto")
+    await hass.async_block_till_done()
+
+    assert entity._swing_mode == "auto"
+    assert entity.swing_mode == "auto"
+    assert fake_underlying_climate.swing_mode == "auto"
+
+    await entity.async_set_swing_mode("3")
+    await hass.async_block_till_done()
+
+    assert entity.swing_mode == "3"
+    assert fake_underlying_climate.swing_mode == "3"
+
+    await entity.async_set_swing_mode(None)
+    await hass.async_block_till_done()
+
+    assert entity.swing_mode == "3"
+    assert fake_underlying_climate.swing_mode == "3"

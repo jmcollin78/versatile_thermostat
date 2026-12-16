@@ -464,9 +464,10 @@ async def test_sensors_over_climate(
     await send_temperature_change_event(entity, 15, event_timestamp)
     await send_ext_temperature_change_event(entity, 5, event_timestamp)
 
-    # to add energy we must have HVACAction underlying climate event
-    # Send a climate_change event with HVACAction=HEATING
-    event_timestamp = now - timedelta(minutes=60)
+    # The heating period is measured on the VTherm clock, so the clock is pinned
+    # to the heating start before the underlying reports HEATING.
+    heating_start = now - timedelta(minutes=60)
+    entity._set_now(heating_start)
     fake_underlying_climate._attr_hvac_mode = VThermHvacMode_HEAT
     fake_underlying_climate._attr_hvac_action = HVACAction.HEATING
     await send_climate_change_event(
@@ -475,11 +476,13 @@ async def test_sensors_over_climate(
         old_hvac_mode=VThermHvacMode_HEAT,
         new_hvac_action=HVACAction.HEATING,
         old_hvac_action=HVACAction.OFF,
-        date=event_timestamp,
+        date=heating_start,
         underlying_entity_id="climate.mock_climate",
     )
+    assert entity._underlying_climate_start_hvac_action_date == heating_start
 
-    # Send a climate_change event with HVACAction=IDLE (end of heating)
+    # The end of the heating phase closes the energy integration.
+    entity._set_now(now)
     fake_underlying_climate._attr_hvac_action = HVACAction.IDLE
     await send_climate_change_event(
         entity,
@@ -491,24 +494,20 @@ async def test_sensors_over_climate(
         underlying_entity_id="climate.mock_climate",
     )
 
-    # 60 minutes heating with 1.5 kW heating -> 1.5 kWh
-    # NOTE: With the new synchronization at startup behavior (PR #1719),
-    # the energy calculation may not work as expected in this test because
-    # the VTherm's hvac_action may already be synchronized with the underlying
-    # at the time the event is sent. This test needs to be updated to work
-    # with the new synchronization logic.
+    # 60 minutes of heating at 1.5 kW
     await energy_sensor.async_my_climate_changed()
-    # TODO: Fix this test to work with new synchronization behavior
-    # assert energy_sensor.state == 1.5
+    assert energy_sensor.native_value == 1.5
+    assert energy_sensor.state == 1.5
     assert energy_sensor.device_class == SensorDeviceClass.ENERGY
     assert energy_sensor.state_class == SensorStateClass.TOTAL_INCREASING
-    # because device_power is 1.5 kW
     assert energy_sensor.unit_of_measurement == UnitOfEnergy.KILO_WATT_HOUR
 
+    # A second increment without any heating period adds nothing
     entity.incremente_energy()
     await energy_sensor.async_my_climate_changed()
-    # With new sync, the energy might be 0 or a different value
-    # assert energy_sensor.state == 1.5
+    assert energy_sensor.native_value == 1.5
+
+    entity._set_now(None)
 
 
 @pytest.mark.parametrize("expected_lingering_tasks", [True])

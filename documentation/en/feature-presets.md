@@ -36,4 +36,4 @@ The list of entities varies depending on your feature choices:
 
 [Advanced Configuration](feature-advanced.md#safety-parameters): check the safety mode parameters ("Advanced parameters" menu). Without a central configuration, they are required to finish the creation.
 
-If you enabled other features in the [basic attributes](base-attributes.md#choosing-the-features-to-use), configure them too: [window detection](feature-window.md), [motion detection](feature-motion.md), [power management](feature-power.md), [presence management](feature-presence.md) or [automatic start/stop](feature-auto-start-stop.md).
+If you enabled other features in the [basic attributes](base-attributes.md#choosing-the-features-to-use), configure them too: [window detection](feature-window.md), [motion detection](feature-motion.md), [power management](feature-power.md) or [presence management](feature-presence.md).
