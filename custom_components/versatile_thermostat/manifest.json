@@ -22,6 +22,6 @@
     "vtherm_api>=0.14.1"
   ],
   "ssdp": [],
-  "version": "13.0.0",
+  "version": "13.0.0-alpha1",
   "zeroconf": []
 }
