@@ -102,6 +102,8 @@ The file is temporarily stored on your Home Assistant server in the folder acces
 
 > **Note**: Old log files (> 24h) are automatically deleted from the server.
 
+> **If the action reports `Log collector is not initialized`**: the in-memory buffer was not restored after the integration started. Reload the Versatile Thermostat integration from **Settings > Devices & Services** and call the action again. The buffer is kept across reloads but not across a Home Assistant restart.
+
 > **Important**: For the download URL to be correct, you must configure your internal or external URL in **Settings > System > Network** in Home Assistant. Otherwise, the URL may contain the Docker container's internal IP address.
 
 > **Tip**: the downloaded file can be opened directly in the [log analyzer](https://www.versatile-thermostat.org/en/debugger/) of the website. It plots the temperatures, modes, presets and features of the thermostat over the period and shows the configuration stored in the file header. The file is analyzed in your browser: nothing is uploaded.

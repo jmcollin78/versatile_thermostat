@@ -16,6 +16,7 @@ Durable traps that cost time and will bite again. One bullet each, by theme. Rem
 - A runtime write to `entry.data` reloads the thermostat (new entity, lost in-memory state: running cycle, sensor values, Auto TPI windows) unless it goes through `vtherm_central_api.py::async_update_entry_without_reload`; whoever writes without reload must also update the running objects that read the entry only at build time (e.g. `AutoTpiManager.set_configured_coefficients`).
 - Cycle ends drift by milliseconds around their grid: an Auto TPI delay checked at cycle ends that equals a whole number of cycles must use `AutoTpiManager.cycle_tolerance_min`, otherwise it slips by one cycle about half the time.
 - `FeatureSafetyManager.refresh_state` never sets safety for `over_climate` (`should_climate_be_in_safety` stays false) although the state manager has a branch for it.
+- `VersatileThermostatAPI.remove_entry` drops the whole `hass.data[DOMAIN]` (`log_handler` included) once the last entry is unloaded with no plugin registered, and a config entry reload never re-runs `async_setup`: anything created there must also be restored by `async_setup_entry`. The log collector is re-attached from `VThermLogger._collector` instead of being recreated, so its buffer survives the reload; its HTTP download endpoint is registered in `async_setup` only, because `HomeAssistantView.register` goes to `router.add_route` and aiohttp raises `RuntimeError` on a duplicate route rather than ignoring it.
 
 ## Configuration
 

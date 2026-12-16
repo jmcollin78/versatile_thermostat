@@ -102,6 +102,8 @@ Soubor je dočasně uložen na vašem serveru Home Assistant ve složce dostupn�
 
 > **Poznámka**: Staré soubory protokolů (> 24h) jsou automaticky odstraněny ze serveru.
 
+> **Pokud akce odpoví `Log collector is not initialized`**: paměťový buffer nebyl při startu integrace obnoven. Znovu načtěte integraci Versatile Thermostat v **Nastavení > Zařízení a služby** a akci spusťte znovu. Buffer zůstává zachován při opětovném načtení, nikoli však při restartu Home Assistant.
+
 > **Důležité**: Aby byla URL pro stažení správná, musíte nakonfigurovat svou interní nebo externí URL v **Nastavení > Systém > Síť** v Home Assistant. Jinak může URL obsahovat interní IP adresu Docker kontejneru.
 
 ## Formát a obsah souboru protokolu

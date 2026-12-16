@@ -102,6 +102,8 @@ Le fichier est stocké temporairement sur votre serveur Home Assistant dans le d
 
 > **Note** : Les anciens fichiers de logs (> 24 h) sont automatiquement supprimés du serveur.
 
+> **Si l'action répond `Log collector is not initialized`** : le tampon mémoire n'a pas été restauré au démarrage de l'intégration. Rechargez l'intégration Versatile Thermostat depuis **Paramètres > Appareils et services** puis relancez l'action. Le tampon est conservé lors d'un rechargement, mais pas lors d'un redémarrage de Home Assistant.
+
 > **Important** : Pour que l'URL de téléchargement soit correcte, vous devez configurer votre URL interne ou externe dans **Paramètres > Système > Réseau** dans Home Assistant. Sinon, l'URL peut contenir l'adresse IP interne du conteneur Docker.
 
 > **Astuce** : le fichier téléchargé peut être ouvert directement dans l'[analyseur de logs](https://www.versatile-thermostat.org/fr/debugger/) du site. Il trace les températures, modes, presets et fonctionnalités du thermostat sur la période et affiche la configuration contenue dans l'en-tête du fichier. Le fichier est analysé dans votre navigateur : rien n'est envoyé.

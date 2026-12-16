@@ -22,7 +22,7 @@ from homeassistant.helpers.entity_registry import (
     async_entries_for_config_entry,
 )
 
-from vtherm_api.log_collector import VThermLogHandler, async_export_logs, async_register_log_download_endpoint, DEFAULT_MAX_AGE_HOURS
+from vtherm_api.log_collector import VThermLogger, VThermLogHandler, async_export_logs, async_register_log_download_endpoint, DEFAULT_MAX_AGE_HOURS
 from .base_thermostat import BaseThermostat
 
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
@@ -66,6 +66,30 @@ CONFIG_SCHEMA = vol.Schema(
     },
     extra=vol.ALLOW_EXTRA,
 )
+
+
+def _ensure_log_collector(hass: HomeAssistant, max_age_hours: int = DEFAULT_MAX_AGE_HOURS, reuse_running: bool = False) -> bool:
+    """Store the shared log collector in ``hass.data[DOMAIN]``.
+
+    Returns True when a new collector has been created (the download endpoint must then be
+    registered), False when an existing one has just been kept or re-attached.
+
+    With *reuse_running*, the collector already feeding the VTherm loggers is re-attached
+    instead of creating a new one: unloading the last VTherm without plugin registration
+    drops the whole DOMAIN data (see ``VersatileThermostatAPI.remove_entry``) while the
+    handler keeps buffering records, so re-attaching it preserves the logs of the reload.
+    """
+    data = hass.data.setdefault(DOMAIN, {})
+    if "log_handler" in data:
+        return False
+
+    collector = VThermLogger._collector if reuse_running else None  # pylint: disable=protected-access
+    if collector is None:
+        data["log_handler"] = VThermLogHandler(max_age_hours=max_age_hours)
+        return True
+
+    data["log_handler"] = collector
+    return False
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType):  # pylint: disable=unused-argument
@@ -116,10 +140,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType):  # pylint: disab
     # Initialize log collector
     # Note: Single shared instance stored in hass.data[DOMAIN] is used for all VTherm loggers.
     # This ensures that all log records are centralized in one ring buffer, regardless of reload.
-    if "log_handler" not in hass.data[DOMAIN]:
-        max_age_hours = vtherm_config.get(CONF_LOG_BUFFER_MAX_AGE_HOURS, DEFAULT_MAX_AGE_HOURS) if vtherm_config is not None else DEFAULT_MAX_AGE_HOURS
-        log_handler = VThermLogHandler(max_age_hours=max_age_hours)
-        hass.data[DOMAIN]["log_handler"] = log_handler
+    max_age_hours = vtherm_config.get(CONF_LOG_BUFFER_MAX_AGE_HOURS, DEFAULT_MAX_AGE_HOURS) if vtherm_config is not None else DEFAULT_MAX_AGE_HOURS
+    if _ensure_log_collector(hass, max_age_hours):
         _LOGGER.info("VTherm log collector initialized (buffer: %d h)", max_age_hours)
 
         # Register the HTTP endpoint for log downloads
@@ -178,6 +200,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     api: VersatileThermostatAPI = VersatileThermostatAPI.get_vtherm_api(hass)
+
+    # A reload of the last VTherm drops hass.data[DOMAIN] (see remove_entry): re-attach the
+    # running collector so download_logs and LLM log diagnostics keep working.
+    if _ensure_log_collector(hass, reuse_running=True):
+        _LOGGER.info("%s - VTherm log collector initialized on entry setup", name)
+        await async_register_log_download_endpoint(hass)
 
     api.add_entry(entry)
 
