@@ -3,7 +3,9 @@
 At every decision of the central boiler, the core asks the decider registered with
 ``VThermAPI.register_central_boiler_decider`` and applies its answer: True to heat, False not
 to heat. Without a decider, or when it answers None, raises or returns something other than a
-bool, the two thresholds decide, as they do without any plugin.
+bool, the two thresholds decide, as they do without any plugin. While the central configuration
+is unloaded, a registered decider is not asked and the boiler keeps the state the core last
+applied: a reload of the central configuration, or turning its boiler off, does not switch it.
 
 A decision requested by the plugin runs after the current one, never inside the request: a
 non-blocking service call starts its handler at once, so a plugin that follows the boiler entity
@@ -49,7 +51,9 @@ class CentralBoilerDecision:
         """The central configuration that holds the boiler commands is set up (True) or unloaded (False).
 
         While it is unloaded, the decider is not asked and no decision is requested: its answers would
-        command a boiler configuration that no longer exists. The thresholds behave as without a decider.
+        command a boiler configuration that no longer exists. With a decider registered, the boiler keeps
+        the state the core last applied instead of switching to the thresholds; without one, the
+        thresholds behave as always.
         """
         self._central_configuration_loaded = loaded
 
@@ -64,28 +68,33 @@ class CentralBoilerDecision:
         Never decides inside the call. While the central boiler is not ready, nothing is decided:
         the decision taken when it becomes ready asks the decider. Raises RuntimeError when called
         while the decider answers: the decision then falls back to the thresholds, as for any error
-        of the decider, and no chain of decisions starts.
+        of the decider, and no chain of decisions starts. The vtherm_api facade has checked the
+        event loop thread before calling it.
         """
-        # Checked before the coroutine is built, so that a call from another thread fails cleanly
-        hass = self._manager.hass
-        hass.verify_event_loop_thread("request_central_boiler_decision")
         if self._decider_answering:
             raise RuntimeError("A central boiler decision cannot be requested while the decider answers")
-        hass.async_create_task(self._async_decide_if_ready(), "central boiler decision", eager_start=False)
+        self._manager.hass.async_create_task(self._async_decide_if_ready(), "central boiler decision", eager_start=False)
 
     async def _async_decide_if_ready(self) -> None:
         if self._central_configuration_loaded and self._manager.is_ready:
             await self._manager.calculate_central_boiler_state(None)
 
-    def decide(self) -> bool:
+    def decide(self) -> bool | None:
         """Return True if the central boiler must heat: the on / off answer of the registered decider,
-        else the threshold rule (number of active VTherms or their total power)."""
+        else the threshold rule (number of active VTherms or their total power). While the central
+        configuration is unloaded with a decider registered, return the state the core last applied,
+        None while unknown: nothing is switched and a pending activation is cancelled."""
         manager = self._manager
         threshold_decision = manager.is_nb_active_active_for_boiler_exceeded or manager.is_total_power_active_for_boiler_exceeded
         self._decided_by = None
         decider = self._vtherm_api.get_central_boiler_decider()
-        if decider is None or not self._central_configuration_loaded:
+        if decider is None:
             return threshold_decision
+        if not self._central_configuration_loaded:
+            # The thresholds do not take the decider's place during an unload: the boiler would be switched,
+            # and left so when the central configuration comes back without its boiler
+            _LOGGER.debug("%s - the central configuration is not loaded: the decider is not asked and the boiler keeps its state", manager)
+            return manager.is_on
 
         request = CentralBoilerDecisionRequest(threshold_decision=threshold_decision, is_on=manager.is_on)
         self._decider_answering = True
@@ -103,6 +112,9 @@ class CentralBoilerDecision:
             if inspect.iscoroutine(answer):
                 answer.close()  # a coroutine is never awaited: close it so that it does not warn when collected
             _LOGGER.warning("%s - the central boiler decider %s returned %r, which is not a bool. The thresholds decide", manager, _class_name(decider), answer)
+            return threshold_decision
+        if self._vtherm_api.get_central_boiler_decider() is not decider:
+            _LOGGER.warning("%s - the central boiler decider %s removed its registration while answering. The thresholds decide", manager, _class_name(decider))
             return threshold_decision
 
         _LOGGER.debug("%s - the central boiler decider %s answers %s (thresholds: %s)", manager, _class_name(decider), answer, threshold_decision)

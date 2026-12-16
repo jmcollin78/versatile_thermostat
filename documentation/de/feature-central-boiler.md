@@ -108,7 +108,7 @@ Ein Plugin, das auf dem Paket [`vtherm_api`](https://github.com/jmcollin78/vther
 1. fragt _VTherm_ bei jeder Entscheidung das Plugin, ob der Kessel heizen soll. Das Plugin antwortet mit Ein oder Aus oder überlässt die Entscheidung den Schwellenwerten,
 2. ruft _VTherm_ weiterhin die Aktionen zum Aktivieren und Deaktivieren auf, wendet die Aktivierungsverzögerung und das Keep-Alive an, aktualisiert `binary_sensor.central_configuration_central_boiler` und sendet die unten beschriebenen [Ereignisse](#ereignisse): Nur wer entscheidet, ändert sich,
 3. entscheiden die Schwellenwerte wieder, sobald das Plugin ihnen die Entscheidung überlässt, fehlschlägt oder entfernt wird. Das Ausschalten hat keine Verzögerung: Ein Neuladen des Plugins kann den Kessel daher aus- und wieder einschalten,
-4. wird das Plugin nicht gefragt, solange die zentrale Konfiguration nicht geladen ist (zum Beispiel während sie neu geladen wird),
+4. wird das Plugin nicht gefragt, solange die zentrale Konfiguration nicht geladen ist (zum Beispiel während sie neu geladen wird), und der Kessel behält seinen Zustand,
 5. enthält in den Logs die Zeile `NEW EVENT`, die eine Aktivierung oder Deaktivierung ankündigt, `decided by` gefolgt vom Modul- und Klassennamen des Entscheiders des Plugins, wenn die Antwort des Plugins angewendet wurde.
 
 _VTherm_ fügt der Entscheidung des Plugins keine eigene Regel hinzu; zum Beispiel prüft es nicht, ob ein Heizkörper Wärme anfordert. Halten Sie die Schwellenwerte auf Werten, die für sich allein sicher sind: Sie übernehmen, sobald das Plugin nicht entscheidet. Die Plugins sind im [Plugin-Katalog](https://www.versatile-thermostat.org/de/plugins/) der Website aufgeführt.
