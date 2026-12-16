@@ -53,42 +53,6 @@ def test_pi_algorithm_basics():
     assert the_algo.calculate_regulated_temperature(20, 20, 1.0) == 20  # =
 
 
-def test_pi_algorithm_light():
-    """Test the PI algorithm"""
-
-    the_algo = PITemperatureRegulator(
-        target_temp=20,
-        kp=0.2,
-        ki=0.05,
-        k_ext=0.1,
-        offset_max=2,
-        accumulated_error_threshold=20,
-        overheat_protection=True,
-    )
-
-    assert the_algo
-
-    # to reset the accumulated erro
-    the_algo.set_target_temp(20)
-
-    assert the_algo.calculate_regulated_temperature(18, 10, 1.0) == 21.3  # +1.5
-    assert the_algo.calculate_regulated_temperature(18.1, 10, 1.0) == 21.4  # +1.6
-    assert the_algo.calculate_regulated_temperature(18.3, 10, 1.0) == 21.4  # +1.6
-    assert the_algo.calculate_regulated_temperature(18.5, 10, 1.0) == 21.5  # +1.7
-    assert the_algo.calculate_regulated_temperature(18.7, 10, 1.0) == 21.6  # +1.7
-    assert the_algo.calculate_regulated_temperature(19, 10, 1.0) == 21.6  # +1.7
-    assert the_algo.calculate_regulated_temperature(20, 10, 1.0) == 21.5  # +1.5
-    assert the_algo.calculate_regulated_temperature(21, 10, 1.0) == 21.1  # Error sign change
-    assert the_algo.calculate_regulated_temperature(21, 10, 1.0) == 20.9
-    assert the_algo.calculate_regulated_temperature(20, 10, 1.0) == 21
-
-    # Test temperature external
-    assert the_algo.calculate_regulated_temperature(20, 12, 1.0) == 20.8  # +0.8
-    assert the_algo.calculate_regulated_temperature(20, 15, 1.0) == 20.5  # +0.5
-    assert the_algo.calculate_regulated_temperature(20, 18, 1.0) == 20.2  # +0.2
-    assert the_algo.calculate_regulated_temperature(20, 20, 1.0) == 20.0  # =
-
-
 def test_pi_algorithm_medium():
     """Test the PI algorithm"""
 

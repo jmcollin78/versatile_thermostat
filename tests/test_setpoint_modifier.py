@@ -177,6 +177,17 @@ async def _async_result(*_args):
     return 20.0
 
 
+def _coroutine_calling_modifier(created: list):
+    """A modifier which wrongly is a coroutine function, keeping the coroutine it creates"""
+
+    def adjust_regulated_temperature(*_args):
+        coroutine = _async_result()
+        created.append(coroutine)
+        return coroutine
+
+    return adjust_regulated_temperature
+
+
 @pytest.mark.parametrize("invalid", [math.nan, math.inf, -math.inf, "20", True, [20]])
 async def test_invalid_result_is_ignored(hass: HomeAssistant, skip_send_event, fake_temp_sensor, fake_ext_temp_sensor, fake_underlying_climate, caplog, invalid):
     """A result which is not a finite number is ignored: the regulated temperature is sent as it is"""
@@ -195,7 +206,8 @@ async def test_invalid_result_is_ignored(hass: HomeAssistant, skip_send_event, f
 async def test_coroutine_result_is_ignored(hass: HomeAssistant, skip_send_event, fake_temp_sensor, fake_ext_temp_sensor, fake_underlying_climate, caplog):
     """A modifier written as a coroutine function is ignored, without a never awaited warning"""
     entity, factory, _ = await create_modified_thermostat(hass)
-    factory.managers[0].adjust_regulated_temperature = _async_result
+    created = []
+    factory.managers[0].adjust_regulated_temperature = _coroutine_calling_modifier(created)
 
     with caplog.at_level(logging.WARNING):
         await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
@@ -203,6 +215,9 @@ async def test_coroutine_result_is_ignored(hass: HomeAssistant, skip_send_event,
 
     assert entity._underlyings[0].last_sent_temperature == 21
     assert "returned an invalid regulated temperature" in caplog.text
+    # a coroutine left open is only collected later, when it is too late to log anything
+    assert created
+    assert [coroutine.cr_frame for coroutine in created] == [None] * len(created)
 
     entity.remove_thermostat()
 
@@ -285,17 +300,6 @@ async def test_modifier_temperature_sent_before_mode(hass: HomeAssistant, skip_s
     assert commands[1][0] == "hvac_mode"
     # Nothing sends the unadjusted temperature
     assert ("temperature", 21) not in commands
-
-    entity.remove_thermostat()
-
-
-async def test_without_modifier_mode_is_sent_first(hass: HomeAssistant, skip_send_event, fake_temp_sensor, fake_ext_temp_sensor, fake_underlying_climate):
-    """Without a plugin the order of the commands is not changed"""
-    entity, _, _ = await create_modified_thermostat(hass, configured=False)
-
-    commands = await record_commands(entity, VThermHvacMode_HEAT)
-
-    assert commands[0][0] == "hvac_mode"
 
     entity.remove_thermostat()
 

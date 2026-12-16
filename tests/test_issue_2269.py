@@ -32,9 +32,10 @@ class SlowRelay(MockSwitch):
     async def async_turn_off(self, **kwargs):
         self.commands.append("off")
 
-    def confirm(self):
-        """The relay reports the last command it received."""
-        self._attr_is_on = self.commands[-1] == "on"
+    def confirm(self, command: str | None = None):
+        """The relay reports the given pending command, defaulting to the last one it received."""
+        pending = command or self.commands[-1]
+        self._attr_is_on = pending == "on"
         self.async_write_ha_state()
 
 
@@ -103,9 +104,10 @@ async def test_quick_off_on_before_the_relay_confirms_turns_the_relay_back_on(ha
     await hass.async_block_till_done()
     assert under._should_be_on is True  # the scheduler believes the ON part is running
 
-    # 4. The turn_off lands late
-    relay.confirm()
+    # 4. The turn_off, still in flight, lands late and reports the relay off
+    relay.confirm("off")
     await hass.async_block_till_done()
+    assert under.is_device_active is False
 
     # 5. The keep-alive must hold the relay in the cycle's ON part
     await under._keep_alive_callback()

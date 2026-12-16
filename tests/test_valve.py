@@ -273,7 +273,7 @@ async def test_over_valve_full_start(hass: HomeAssistant, skip_hass_states_is_st
     [
         (False, "", [VThermHvacMode_HEAT, VThermHvacMode_SLEEP, VThermHvacMode_OFF], 40, 100, 18),
         (False, "70", [VThermHvacMode_HEAT, VThermHvacMode_SLEEP, VThermHvacMode_OFF], 28, 70, 18),
-        (True, "", [VThermHvacMode_HEAT, VThermHvacMode_COOL, VThermHvacMode_SLEEP, VThermHvacMode_OFF], 40, 100, 20),
+        (True, "", [VThermHvacMode_HEAT, VThermHvacMode_COOL, VThermHvacMode_SLEEP, VThermHvacMode_OFF], 40, 100, 26),
     ],
 )
 async def test_over_valve_sleep_mode(
@@ -313,20 +313,29 @@ async def test_over_valve_sleep_mode(
             CONF_AC_MODE: ac_mode,
         },
     )
-    vtherm: ThermostatOverValve = await create_thermostat(hass, entry, "climate.overvalvesleep", temps=default_temperatures)
+    vtherm: ThermostatOverValve = await create_thermostat(
+        hass,
+        entry,
+        "climate.overvalvesleep",
+        temps=default_temperatures_ac if ac_mode else default_temperatures,
+    )
     now = datetime.now(tz=get_tz(hass))
     active_mode = VThermHvacMode_COOL if ac_mode else VThermHvacMode_HEAT
 
     assert vtherm.vtherm_hvac_modes == expected_hvac_modes
     if ac_mode:
+        # the VTherm starts in HEAT: the COOL mode is only reachable through an explicit command
         await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
         assert vtherm.vtherm_hvac_mode is VThermHvacMode_HEAT
-    if not ac_mode:
-        await send_temperature_change_event(vtherm, current_temperature, now)
-        await send_ext_temperature_change_event(vtherm, 18, now)
-        await vtherm.async_set_hvac_mode(active_mode)
-        await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
-        await wait_for_local_condition(lambda: fake_underlying_valve.native_value == expected_regulation_command)
+
+    await send_temperature_change_event(vtherm, current_temperature, now)
+    await send_ext_temperature_change_event(vtherm, current_temperature, now)
+    await vtherm.async_set_hvac_mode(active_mode)
+    await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
+    await wait_for_local_condition(lambda: fake_underlying_valve.native_value == expected_regulation_command)
+
+    assert vtherm.target_temperature == (25 if ac_mode else 19)
+    assert vtherm.preset_mode == VThermPreset.COMFORT
 
     await vtherm.service_set_hvac_mode_sleep()
     await hass.async_block_till_done()
@@ -340,19 +349,19 @@ async def test_over_valve_sleep_mode(
     assert vtherm.valve_open_percent == 100
     assert vtherm.device_actives == []
     assert vtherm.nb_device_actives == 0
-    if ac_mode:
-        vtherm.remove_thermostat()
-        return
-
+    # SLEEP is an OFF-like mode, so the preset temperature is not the cool one anymore
     assert vtherm.target_temperature == 19
     assert vtherm.preset_mode == VThermPreset.COMFORT
 
+    # the resume goes back to the mode the VTherm was in before sleeping
     await vtherm.async_set_hvac_mode(active_mode)
     await hass.async_block_till_done()
     await wait_for_local_condition(lambda: fake_underlying_valve.native_value == expected_regulation_command)
 
     assert vtherm.is_sleeping is False
     assert vtherm.hvac_off_reason is None
+    assert vtherm.vtherm_hvac_mode is active_mode
+    assert vtherm.target_temperature == (25 if ac_mode else 19)
     assert vtherm.valve_open_percent == 40
     vtherm.remove_thermostat()
 
@@ -935,4 +944,95 @@ async def test_over_valve_hvac_mode_change_forces_recalculation(hass: HomeAssist
     await hass.async_block_till_done()
     await wait_for_local_condition(lambda: fake_underlying_valve.native_value == 40)
     assert vtherm.valve_open_percent == 40
+    vtherm.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_over_valve_incremente_energy(
+    hass: HomeAssistant, fake_underlying_valve: MockNumber
+):
+    """Test incremente_energy on an over_valve thermostat across off, first, subsequent and sleep states."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="OverValveEnergy",
+        unique_id="overValveEnergy",
+        data={
+            CONF_NAME: "OverValveEnergy",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_VALVE,
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_UNDERLYING_LIST: ["number.mock_valve"],
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_TPI_COEF_INT: 0.5,
+            CONF_TPI_COEF_EXT: 0.0,
+            CONF_AUTO_REGULATION_DTEMP: 0,
+            CONF_AUTO_REGULATION_PERIOD_MIN: 0,
+            CONF_DEVICE_POWER: 120,
+            CONF_USE_WINDOW_FEATURE: False,
+            CONF_USE_MOTION_FEATURE: False,
+            CONF_USE_POWER_FEATURE: False,
+            CONF_USE_PRESENCE_FEATURE: False,
+            CONF_AC_MODE: False,
+        },
+    )
+    vtherm: ThermostatOverValve = await create_thermostat(
+        hass, entry, "climate.overvalveenergy", temps=default_temperatures
+    )
+    now = datetime.now(tz=get_tz(hass))
+    energy_sensor = search_entity(hass, "sensor.overvalveenergy_energy", "sensor")
+    assert energy_sensor is not None
+
+    # 1. Off mode: incremente_energy does nothing and does not publish state
+    assert vtherm.vtherm_hvac_mode is VThermHvacMode_OFF
+    vtherm._total_energy = None  # pylint: disable=protected-access
+    with patch.object(vtherm, "async_write_ha_state", wraps=vtherm.async_write_ha_state) as write_state:
+        vtherm.incremente_energy()
+        write_state.assert_not_called()
+    assert vtherm.total_energy is None
+
+    # 2. Heat mode with 50% demand -> mean_cycle_power = 60 W -> 5.0 Wh per 5-minute cycle
+    await send_temperature_change_event(vtherm, 18, now)
+    await send_ext_temperature_change_event(vtherm, 18, now)
+    await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
+    await vtherm.async_set_preset_mode(VThermPreset.COMFORT)  # target 19 -> delta 1 -> on_percent 0.5
+    await wait_for_local_condition(lambda: fake_underlying_valve.native_value == 50)
+    assert vtherm.power_manager.mean_cycle_power == pytest.approx(60.0)
+
+    # First increment from None initializes _total_energy and publishes state
+    vtherm._total_energy = None  # pylint: disable=protected-access
+    with patch.object(vtherm, "async_write_ha_state", wraps=vtherm.async_write_ha_state) as write_state:
+        vtherm.incremente_energy()
+        write_state.assert_called_once()
+    assert vtherm.total_energy == pytest.approx(5.0)
+    state = hass.states.get(vtherm.entity_id)
+    assert state is not None
+    assert state.attributes["specific_states"]["total_energy"] == pytest.approx(5.0)
+    await energy_sensor.async_my_climate_changed()
+    assert energy_sensor.state == pytest.approx(5.0)
+
+    # Subsequent increment accumulates energy and publishes updated state
+    with patch.object(vtherm, "async_write_ha_state", wraps=vtherm.async_write_ha_state) as write_state:
+        vtherm.incremente_energy()
+        write_state.assert_called_once()
+    assert vtherm.total_energy == pytest.approx(10.0)
+    state = hass.states.get(vtherm.entity_id)
+    assert state is not None
+    assert state.attributes["specific_states"]["total_energy"] == pytest.approx(10.0)
+    await energy_sensor.async_my_climate_changed()
+    assert energy_sensor.state == pytest.approx(10.0)
+
+    # 3. Sleeping mode: incremente_energy is ignored and energy stays unchanged
+    await vtherm.service_set_hvac_mode_sleep()
+    await wait_for_local_condition(lambda: fake_underlying_valve.native_value == 100)
+    assert vtherm.is_sleeping is True
+    with patch.object(vtherm, "async_write_ha_state", wraps=vtherm.async_write_ha_state) as write_state:
+        vtherm.incremente_energy()
+        write_state.assert_not_called()
+    assert vtherm.total_energy == pytest.approx(10.0)
+    await energy_sensor.async_my_climate_changed()
+    assert energy_sensor.state == pytest.approx(10.0)
+
     vtherm.remove_thermostat()

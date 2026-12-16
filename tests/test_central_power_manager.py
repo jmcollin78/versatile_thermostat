@@ -4,6 +4,7 @@ import asyncio
 from unittest.mock import patch, AsyncMock, MagicMock, PropertyMock
 from datetime import datetime, timedelta
 import logging
+from typing import Callable
 
 from homeassistant.const import UnitOfPower
 
@@ -12,6 +13,7 @@ from custom_components.versatile_thermostat.feature_power_manager import (
 )
 from custom_components.versatile_thermostat.feature_central_power_manager import (
     FeatureCentralPowerManager,
+    MIN_DTEMP_SECS,
 )
 
 from custom_components.versatile_thermostat.thermostat_switch import (
@@ -593,202 +595,170 @@ async def test_central_power_manageer_calculate_shedding(
         assert registered_calls == expected_results
 
 
+class SheddingSchedulerSpy:
+    """Capture the delayed shedding calculation instead of waiting for it.
+
+    The central power manager programs its calculation MIN_DTEMP_SECS later so
+    that a burst of power changes produces a single calculation. Tests cannot
+    wait that long, so the scheduling is captured and replayed on demand.
+    """
+
+    def __init__(self):
+        """Init the spy"""
+        self.captured: list[tuple[timedelta, Callable]] = []
+
+    def __call__(self, hass, delay, action):
+        """Record the scheduling and return a cancellable no-op"""
+        self.captured.append((delay, action))
+        return lambda: None
+
+    async def run_pending(self):
+        """Run the captured calculation like the timer would do"""
+        assert self.captured, "no shedding calculation has been scheduled"
+        _, action = self.captured.pop(0)
+        await action(None)
+
+
+async def _init_central_power_manager(hass):
+    """Create a configured and listening central power manager"""
+    vtherm_api: VersatileThermostatAPI = MagicMock(spec=VersatileThermostatAPI)
+    central_power_manager = FeatureCentralPowerManager(hass, vtherm_api)
+
+    assert central_power_manager.current_power is None
+    assert central_power_manager.power_temperature is None
+    assert central_power_manager.name == "centralPowerManager"
+
+    central_power_manager.post_init(
+        {
+            CONF_POWER_SENSOR: "sensor.power_entity_id",
+            CONF_MAX_POWER_SENSOR: "sensor.max_power_entity_id",
+            CONF_USE_POWER_FEATURE: True,
+            CONF_PRESET_POWER: 13,
+        }
+    )
+
+    assert central_power_manager.is_configured is True
+    assert central_power_manager.current_max_power is None
+    assert central_power_manager.current_power is None
+    assert central_power_manager.power_temperature == 13
+
+    await central_power_manager.start_listening()
+    assert len(central_power_manager._active_listener) == 2
+
+    return central_power_manager
+
+
 @pytest.mark.parametrize(
-    "dsecs, power, nb_call",
+    "value, expected_power",
     [
-        (0, 1000, 1),
-        (0, None, 0),
-        (0, STATE_UNAVAILABLE, 0),
-        (0, STATE_UNKNOWN, 0),
-        (21, 1000, 1),
-        (19, 1000, 1),
+        (1000, 1000),
+        (None, None),
+        (STATE_UNAVAILABLE, None),
+        (STATE_UNKNOWN, None),
     ],
 )
 async def test_central_power_manager_power_event(
-    hass: HomeAssistant, dsecs, power, nb_call
+    hass: HomeAssistant, value, expected_power
 ):
-    """Tests the Power sensor event"""
-    vtherm_api: VersatileThermostatAPI = MagicMock(spec=VersatileThermostatAPI)
-    central_power_manager = FeatureCentralPowerManager(hass, vtherm_api)
+    """A power sensor event stores the power and schedules one calculation.
 
-    assert central_power_manager.current_power is None
-    assert central_power_manager.power_temperature is None
-    assert central_power_manager.name == "centralPowerManager"
+    A valid numeric value drops the started vtherm reservations and schedules a
+    single calculation, whatever the number of events received while it is
+    pending. An unavailable value changes nothing.
+    """
+    central_power_manager = await _init_central_power_manager(hass)
+    scheduler = SheddingSchedulerSpy()
 
-    # 2. post_init
-    central_power_manager.post_init(
-        {
-            CONF_POWER_SENSOR: "sensor.power_entity_id",
-            CONF_MAX_POWER_SENSOR: "sensor.max_power_entity_id",
-            CONF_USE_POWER_FEATURE: True,
-            CONF_PRESET_POWER: 13,
+    # fmt:off
+    with patch("custom_components.versatile_thermostat.feature_central_power_manager.async_call_later", new=scheduler), \
+         patch("custom_components.versatile_thermostat.feature_central_power_manager.FeatureCentralPowerManager.calculate_shedding", new_callable=AsyncMock) as mock_calculate_shedding:
+    # fmt:on
+        central_power_manager._started_vtherm_total_power_by_id = {
+            "climate.the_vtherm": 500
         }
-    )
 
-    assert central_power_manager.is_configured is True
-    assert central_power_manager.current_max_power is None
-    assert central_power_manager.current_power is None
-    assert central_power_manager.power_temperature == 13
-
-    # 3. start listening (not really useful but don't eat bread)
-    await central_power_manager.start_listening()
-    assert len(central_power_manager._active_listener) == 2
-
-    now: datetime = NowClass.get_now(hass)
-    # vtherm_api._set_now(now) vtherm_api is a MagicMock
-    vtherm_api.now = now
-
-    # 4. Call the _power_sensor_changed
-    side_effects = SideEffects(
-        {
-            "sensor.power_entity_id": State("sensor.power_entity_id", power),
-            "sensor.max_power_entity_id": State("sensor.max_power_entity_id", power),
-        },
-        State("unknown.entity_id", "unknown"),
-    )
-    # fmt:off
-    with patch("homeassistant.core.StateMachine.get", side_effect=side_effects.get_side_effects()), \
-         patch("custom_components.versatile_thermostat.feature_central_power_manager.FeatureCentralPowerManager.calculate_shedding", new_callable=AsyncMock) as mock_calculate_shedding:
-    # fmt:on
-        # set a default value to see if it has been replaced
-        central_power_manager._current_power = -999
-        await central_power_manager._power_sensor_changed(event=Event(
-            event_type=EVENT_STATE_CHANGED,
-            data={
-                "entity_id": "sensor.power_entity_id",
-                "new_state": State("sensor.power_entity_id", power),
-                "old_state": State("sensor.power_entity_id", STATE_UNAVAILABLE),
-            }))
-
-        if nb_call > 0:
-            await central_power_manager._do_immediate_shedding()
-
-        expected_power = power if isinstance(power, (int, float)) else -999
-        assert central_power_manager.current_power == expected_power
-        assert mock_calculate_shedding.call_count == nb_call
-
-    # Do another call x seconds later
-    now = now + timedelta(seconds=dsecs)
-    vtherm_api.now = now
-    # fmt:off
-    with patch("homeassistant.core.StateMachine.get", side_effect=side_effects.get_side_effects()), \
-         patch("custom_components.versatile_thermostat.feature_central_power_manager.FeatureCentralPowerManager.calculate_shedding", new_callable=AsyncMock) as mock_calculate_shedding:
-    # fmt:on
-        central_power_manager._current_power = -999
-
-        await central_power_manager._power_sensor_changed(event=Event(
-            event_type=EVENT_STATE_CHANGED,
-            data={
-                "entity_id": "sensor.power_entity_id",
-                "new_state": State("sensor.power_entity_id", power),
-                "old_state": State("sensor.power_entity_id", STATE_UNAVAILABLE),
-            }))
-
-        if nb_call > 0:
-            await central_power_manager._do_immediate_shedding()
+        hass.states.async_set("sensor.power_entity_id", value)
+        await hass.async_block_till_done()
 
         assert central_power_manager.current_power == expected_power
-        assert mock_calculate_shedding.call_count == nb_call
+        # the power handler drops the reservations whatever the received value
+        assert central_power_manager._started_vtherm_total_power_by_id == {}
+
+        if expected_power is None:
+            assert scheduler.captured == []
+            assert mock_calculate_shedding.call_count == 0
+            return
+
+        assert len(scheduler.captured) == 1
+        assert scheduler.captured[0][0] == timedelta(seconds=MIN_DTEMP_SECS)
+
+        # a change received before the calculation does not schedule another one
+        hass.states.async_set("sensor.power_entity_id", expected_power + 500)
+        await hass.async_block_till_done()
+        assert len(scheduler.captured) == 1
+        assert mock_calculate_shedding.call_count == 0
+
+        await scheduler.run_pending()
+        assert mock_calculate_shedding.call_count == 1
+        # the timer slot is released so that a new change schedules a new one
+        assert central_power_manager._cancel_calculate_shedding_call is None
+
+        hass.states.async_set("sensor.power_entity_id", expected_power + 1000)
+        await hass.async_block_till_done()
+        assert len(scheduler.captured) == 1
 
 
 @pytest.mark.parametrize(
-    "dsecs, max_power, nb_call",
+    "value, expected_max_power",
     [
-        (0, 1000, 1),
-        (0, None, 0),
-        (0, STATE_UNAVAILABLE, 0),
-        (0, STATE_UNKNOWN, 0),
-        (21, 1000, 1),
-        (19, 1000, 1),
+        (1000, 1000),
+        (None, None),
+        (STATE_UNAVAILABLE, None),
+        (STATE_UNKNOWN, None),
     ],
 )
 async def test_central_power_manager_max_power_event(
-    hass: HomeAssistant, dsecs, max_power, nb_call
+    hass: HomeAssistant, value, expected_max_power
 ):
-    """Tests the Power sensor event"""
-    vtherm_api: VersatileThermostatAPI = MagicMock(spec=VersatileThermostatAPI)
-    central_power_manager = FeatureCentralPowerManager(hass, vtherm_api)
+    """A max power sensor event stores the maximum power and schedules a calculation.
 
-    assert central_power_manager.current_power is None
-    assert central_power_manager.power_temperature is None
-    assert central_power_manager.name == "centralPowerManager"
+    Unlike the power handler, the max power handler keeps the started vtherm
+    reservations because the consumption did not change.
+    """
+    central_power_manager = await _init_central_power_manager(hass)
+    scheduler = SheddingSchedulerSpy()
 
-    # 2. post_init
-    central_power_manager.post_init(
-        {
-            CONF_POWER_SENSOR: "sensor.power_entity_id",
-            CONF_MAX_POWER_SENSOR: "sensor.max_power_entity_id",
-            CONF_USE_POWER_FEATURE: True,
-            CONF_PRESET_POWER: 13,
-        }
-    )
-
-    assert central_power_manager.is_configured is True
-    assert central_power_manager.current_max_power is None
-    assert central_power_manager.current_power is None
-    assert central_power_manager.power_temperature == 13
-
-    # 3. start listening (not really useful but don't eat bread)
-    await central_power_manager.start_listening()
-    assert len(central_power_manager._active_listener) == 2
-
-    now: datetime = NowClass.get_now(hass)
-    # vtherm_api._set_now(now) vtherm_api is a MagicMock
-    vtherm_api.now = now
-
-    # 4. Call the _power_sensor_changed
-    side_effects = SideEffects(
-        {
-            "sensor.power_entity_id": State("sensor.power_entity_id", max_power),
-            "sensor.max_power_entity_id": State(
-                "sensor.max_power_entity_id", max_power
-            ),
-        },
-        State("unknown.entity_id", "unknown"),
-    )
     # fmt:off
-    with patch("homeassistant.core.StateMachine.get", side_effect=side_effects.get_side_effects()), \
+    with patch("custom_components.versatile_thermostat.feature_central_power_manager.async_call_later", new=scheduler), \
          patch("custom_components.versatile_thermostat.feature_central_power_manager.FeatureCentralPowerManager.calculate_shedding", new_callable=AsyncMock) as mock_calculate_shedding:
     # fmt:on
-        # set a default value to see if it has been replaced
-        central_power_manager._current_max_power = -999
-        await central_power_manager._power_sensor_changed(event=Event(
-            event_type=EVENT_STATE_CHANGED,
-            data={
-                "entity_id": "sensor.max_power_entity_id",
-                "new_state": State("sensor.max_power_entity_id", max_power),
-                "old_state": State("sensor.max_power_entity_id", STATE_UNAVAILABLE),
-            }))
+        reservations = {"climate.the_vtherm": 500}
+        central_power_manager._started_vtherm_total_power_by_id = dict(reservations)
 
-        if nb_call > 0:
-            await central_power_manager._do_immediate_shedding()
+        hass.states.async_set("sensor.max_power_entity_id", value)
+        await hass.async_block_till_done()
 
-        expected_power = max_power if isinstance(max_power, (int, float)) else -999
-        assert central_power_manager.current_max_power == expected_power
-        assert mock_calculate_shedding.call_count == nb_call
+        assert central_power_manager.current_max_power == expected_max_power
+        assert central_power_manager.current_power is None
+        assert central_power_manager._started_vtherm_total_power_by_id == reservations
 
-    # Do another call x seconds later
-    now = now + timedelta(seconds=dsecs)
-    vtherm_api.now = now
-    # fmt:off
-    with patch("homeassistant.core.StateMachine.get", side_effect=side_effects.get_side_effects()), \
-         patch("custom_components.versatile_thermostat.feature_central_power_manager.FeatureCentralPowerManager.calculate_shedding", new_callable=AsyncMock) as mock_calculate_shedding:
-    # fmt:on
-        central_power_manager._current_max_power = -999
+        if expected_max_power is None:
+            assert scheduler.captured == []
+            assert mock_calculate_shedding.call_count == 0
+            return
 
-        await central_power_manager._power_sensor_changed(event=Event(
-            event_type=EVENT_STATE_CHANGED,
-            data={
-                "entity_id": "sensor.max_power_entity_id",
-                "new_state": State("sensor.max_power_entity_id", max_power),
-                "old_state": State("sensor.max_power_entity_id", STATE_UNAVAILABLE),
-            }))
+        assert len(scheduler.captured) == 1
+        assert scheduler.captured[0][0] == timedelta(seconds=MIN_DTEMP_SECS)
 
-        if nb_call > 0:
-            await central_power_manager._do_immediate_shedding()
+        # a change received before the calculation does not schedule another one
+        hass.states.async_set("sensor.max_power_entity_id", expected_max_power + 500)
+        await hass.async_block_till_done()
+        assert len(scheduler.captured) == 1
+        assert mock_calculate_shedding.call_count == 0
 
-        assert central_power_manager.current_max_power == expected_power
-        assert mock_calculate_shedding.call_count == nb_call
+        await scheduler.run_pending()
+        assert mock_calculate_shedding.call_count == 1
+        assert central_power_manager._cancel_calculate_shedding_call is None
 
 
 async def test_central_power_manager_start_vtherm_power(

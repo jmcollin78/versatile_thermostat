@@ -412,21 +412,22 @@ async def test_valve_hook_not_called_for_seed_nor_direct_number_write(hass: Home
     events.clear()
 
     with record_services(events):
-        # seed
+        # seed: the unknown closing degree is written, and this bootstrap write is
+        # not a gesture, so the valve hook is not notified
         hass.states.async_set(CLOSING, STATE_UNKNOWN, {"min": 0, "max": 100})
         await hass.async_block_till_done()
         await under._seed_unknown_degrees_once()
         await hass.async_block_till_done()
         assert any(e[0] == "service" and e[3] == CLOSING for e in events)
+        assert commands(events, "after_valve") == []
 
-        # direct write of the numbers
+        # direct write of the numbers: still not a gesture
         events.clear()
         await under.send_value_to_number(OPENING, 100)
         await under.send_value_to_number(CLOSING, 0)
         await hass.async_block_till_done()
         assert any(e[0] == "service" and e[3] == OPENING for e in events)
-
-    assert commands(events, "after_valve") == []
+        assert commands(events, "after_valve") == []
 
 
 def recalibration_commands(events: list) -> list:

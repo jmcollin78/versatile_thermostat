@@ -143,3 +143,32 @@ async def test_off_commanded_by_vtherm_honours_min_deactivation(mock_call_later,
 def test_keep_on_duration_when_postponed(on_t, off_t, new_on_t, penalty_in, expected):
     """The end of the ON window follows its start, within the cycle."""
     assert keep_on_duration_when_postponed(on_t, off_t, new_on_t, CYCLE_SEC, penalty_in) == pytest.approx(expected)
+
+
+@patch("custom_components.versatile_thermostat.cycle_scheduler.async_call_later", return_value=MagicMock())
+async def test_off_command_then_restart_honours_min_deactivation(mock_call_later, freezer):
+    """A relay switched off by the VTherm OFF command keeps its delay on the next cycle."""
+    freezer.move_to("2026-11-06T07:34:10Z")
+    relay = make_relay(3600)
+    scheduler = make_scheduler(relay)
+
+    await scheduler.start_cycle(VThermHvacMode_HEAT, ON_PERCENT, force=True)
+    relay.turn_on.assert_called_once()
+
+    # The OFF command of the thermostat cancels the cycle then switches every
+    # underlying off, which is the sequence followed on a window detection.
+    freezer.tick(ON_TIME)
+    await scheduler.cancel_cycle()
+    await relay.turn_off()
+    relay.turn_off.assert_called_once()
+    assert scheduler.is_cycle_running is False
+
+    relay.turn_on.reset_mock()
+    freezer.tick(60)
+    await scheduler.start_cycle(VThermHvacMode_HEAT, ON_PERCENT, force=True)
+    relay.turn_on.assert_not_called()
+    assert scheduler._states[0].on_t == pytest.approx(MIN_DEACTIVATION - 60)
+
+    freezer.tick(MIN_DEACTIVATION - 60)
+    await scheduler._tick()
+    relay.turn_on.assert_called_once()

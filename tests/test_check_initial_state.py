@@ -224,8 +224,9 @@ async def test_check_initial_state_underlying_switch(hass, request, hvac_mode, l
     request.addfinalizer(u.remove_entity)
     assert u._is_on_part_running is None
 
-    # Replace set_hvac_mode with a mock to assert it is invoked by check_initial_state
+    # Replace the command entry points with mocks to assert which one is invoked
     u.turn_off = AsyncMock()
+    u.turn_on = AsyncMock()
 
     # Ensure no previous state
     assert u._last_known_underlying_state is None
@@ -248,10 +249,14 @@ async def test_check_initial_state_underlying_switch(hass, request, hvac_mode, l
         # still not initialized
         assert u.state_manager.is_all_states_initialized is False
 
+    # The switch underlying is never turned on by the initial state check, whatever
+    # the configured state and mode combination.
+    u.turn_on.assert_not_awaited()
+
     if last_state is None:
         # no state provided -> no initial check should be done
         assert u._last_known_underlying_state is None
-        assert u.turn_off.await_count == 0
+        u.turn_off.assert_not_awaited()
         assert u._is_on_part_running is None
     else:
         # state provided -> check_initial_state should try to set HVAC mode
@@ -259,7 +264,9 @@ async def test_check_initial_state_underlying_switch(hass, request, hvac_mode, l
         # verify the stored state matches the passed state
         assert u._last_known_underlying_state.state == last_state
         if expect_off_call:
-            assert u.turn_off.await_count == 1
+            u.turn_off.assert_awaited_once()
+        else:
+            u.turn_off.assert_not_awaited()
         expected_logical_state = True if last_state == STATE_ON else False if last_state == STATE_OFF else None
         assert u._is_on_part_running is expected_logical_state
 
@@ -303,21 +310,28 @@ async def test_switch_inhibition_resync_preserves_unknown_state(hass, expected_s
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "hvac_mode, percent_open, last_state, min_open, max_open, expect_percent_open_call",
+    "hvac_mode, percent_open, last_state, min_open, max_open, expected_percent_open",
     [
-        (VThermHvacMode_OFF, 0, "50", 0, 100, True),
-        (VThermHvacMode_OFF, None, "50", 20, 100, True),
-        (VThermHvacMode_OFF, 5, "0", 10, 100, False),
-        (VThermHvacMode_HEAT, 50, "0", 10, 100, False),
-        (VThermHvacMode_HEAT, 15, "0", 20, 100, False),
-        (VThermHvacMode_OFF, None, None, 0, 100, False),
-        (VThermHvacMode_HEAT, 10, STATE_UNAVAILABLE, 0, 100, False),
-        (VThermHvacMode_AUTO, 20, STATE_UNKNOWN, 0, 100, False),
+        # an open valve is closed to the minimum opening when the thermostat is off
+        (VThermHvacMode_OFF, 0, "50", 0, 100, 0),
+        (VThermHvacMode_OFF, None, "50", 20, 100, 20),
+        # a closed valve stays closed
+        (VThermHvacMode_OFF, 5, "0", 10, 100, None),
+        # a closed valve is opened when the thermostat asks for heat
+        (VThermHvacMode_HEAT, 50, "0", 10, 100, 50),
+        # a demand below the underlying minimum opening does not open the valve
+        (VThermHvacMode_HEAT, 15, "0", 20, 100, None),
+        # an unknown valve state is never driven
+        (VThermHvacMode_OFF, None, None, 0, 100, None),
+        (VThermHvacMode_HEAT, 10, STATE_UNAVAILABLE, 0, 100, None),
+        (VThermHvacMode_AUTO, 20, STATE_UNKNOWN, 0, 100, None),
     ],
 )
-async def test_check_initial_state_underlying_valve(hass, hvac_mode, percent_open, last_state, min_open, max_open, expect_percent_open_call):
+async def test_check_initial_state_underlying_valve(hass, hvac_mode, percent_open, last_state, min_open, max_open, expected_percent_open):
     """Test check_initial_state behavior for UnderlyingValve.
 
+    Only a mismatch between the expected and the observed valve activity produces a
+    command, and the command carries the opening derived from the thermostat demand.
     """
 
     hass.services = MagicMock()
@@ -354,15 +368,17 @@ async def test_check_initial_state_underlying_valve(hass, hvac_mode, percent_ope
         # still not initialized
         assert u.state_manager.is_all_states_initialized is False
 
+    if expected_percent_open is None:
+        u.send_percent_open.assert_not_awaited()
+    else:
+        u.send_percent_open.assert_awaited_once()
+        assert u.send_percent_open.await_args.kwargs == {"cause": ValveCommandCause.STARTUP}
+        assert u.percent_open == expected_percent_open
+
     if last_state is None:
         assert u._last_known_underlying_state is None
-        assert u.send_percent_open.await_count == 0
     else:
         assert u._last_known_underlying_state.state == last_state
-        if expect_percent_open_call:
-            assert u.send_percent_open.await_count == 1
-            assert u.send_percent_open.await_args.kwargs == {"cause": ValveCommandCause.STARTUP}
-            assert u.percent_open == min_open
 
 
 @pytest.mark.asyncio
@@ -630,15 +646,16 @@ async def test_check_initial_state_underlying_climate(hass, hvac_mode, last_stat
     if last_state is None:
         # no state provided -> no initial check should be done
         assert u._last_known_underlying_state is None
-        assert u.set_hvac_mode.await_count == 0
+        u.set_hvac_mode.assert_not_awaited()
     else:
         # state provided -> check_initial_state should try to set HVAC mode
         assert u._last_known_underlying_state is not None
         # verify the stored state matches the passed state
         assert u._last_known_underlying_state.state == last_state
         if expect_hvac_call:
-            assert u.set_hvac_mode.await_count == 1
             u.set_hvac_mode.assert_awaited_once_with(thermostat.vtherm_hvac_mode)
+        else:
+            u.set_hvac_mode.assert_not_awaited()
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
@@ -749,13 +766,13 @@ async def test_check_initial_state_underlying_climate_valve(hass, hvac_mode, is_
         # verify the stored state matches the passed state
         assert u._last_known_underlying_state.state == str(current_valve_opening)
         if expect_percent_open_call:
-            # not called because thermostat is a MagicMock
-            # assert under_climate.set_hvac_mode.await_count == 1
-            # under_climate.set_hvac_mode.assert_awaited_once_with(thermostat.vtherm_hvac_mode)
-
-            assert u.send_percent_open.await_count == 1
+            u.send_percent_open.assert_awaited_once()
             # 7 is opening_threshold
             expected_percent = 7 if hvac_mode == VThermHvacMode_OFF else thermostat.valve_open_percent
             assert u._percent_open == expected_percent
+        else:
+            u.send_percent_open.assert_not_awaited()
 
-        assert under_climate.check_initial_state.await_count == 1
+        # the valve regulation underlying drives the valve opening, never the climate mode
+        under_climate.set_hvac_mode.assert_not_awaited()
+        under_climate.check_initial_state.assert_awaited_once()

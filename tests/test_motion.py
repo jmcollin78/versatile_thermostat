@@ -20,7 +20,6 @@ logging.getLogger().setLevel(logging.DEBUG)
     [
         (STATE_OFF, STATE_ON, 21, 1, STATE_ON, True, VThermPreset.BOOST, True),
         # motion is ON. So is_motion_detected is true and preset is BOOST
-        (STATE_OFF, STATE_ON, 21, 1, STATE_ON, True, VThermPreset.BOOST, True),
         # current_state is ON and motion is OFF. So is_motion_detected is false and preset is ECO
         (STATE_ON, STATE_OFF, 17, 1, STATE_OFF, False, VThermPreset.ECO, True),
     ],
@@ -107,6 +106,9 @@ async def test_motion_feature_manager_refresh(
         assert motion_manager.is_motion_detected is is_motion_detected
 
         assert mock_get_state.call_count == 1
+        assert fake_vtherm.update_states.call_count == nb_call
+        if nb_call:
+            fake_vtherm.update_states.assert_called_once_with(True)
 
         fake_vtherm.reset_mock()
 
@@ -133,8 +135,8 @@ async def test_motion_feature_manager_refresh(
         (STATE_OFF, False, STATE_ON, 21, 1, STATE_ON, True, VThermPreset.BOOST, True),
         # motion is OFF for enough time. So is_motion_detected is false and preset is ECO
         (STATE_ON, True, STATE_OFF, 17, 1, STATE_OFF, False, VThermPreset.ECO, True),
-        # motion is OFF for not enough time. So is_motion_detected is false and preset is ECO
-        (STATE_ON, False, STATE_OFF, 21, 1, STATE_ON, True, VThermPreset.BOOST, True),
+        # motion is OFF for not enough time and the sensor is back on at the end, so the motion state stays on and nothing is recomputed
+        (STATE_ON, False, STATE_OFF, 21, 0, STATE_ON, True, VThermPreset.BOOST, False),
     ],
 )
 async def test_motion_feature_manager_event(
@@ -192,7 +194,9 @@ async def test_motion_feature_manager_event(
         assert motion_manager.is_configured is True
         assert motion_manager.motion_state == motion_state
         assert motion_manager.is_motion_detected is is_motion_detected
-
+        assert fake_vtherm.update_states.call_count == nb_call
+        if nb_call:
+            fake_vtherm.update_states.assert_called_once_with(True)
 
     fake_vtherm.reset_mock()
 

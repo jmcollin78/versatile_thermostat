@@ -184,10 +184,11 @@ class TestKeepAlive:
     def _assert_service_call(
         self, cm: CommonMocks, expected_additional_calls: list[_Call]
     ):
-        """Assert that hass.services.async_call() was called with the expected arguments,
-        cumulatively over the course of long test cases."""
+        """Assert the complete hass.services.async_call() sequence, cumulatively over
+        the course of long test cases. Comparing the whole list makes an unexpected
+        extra call fail, which a containment check would not detect."""
         self._prev_service_calls.extend(expected_additional_calls)
-        cm.mock_service_call.assert_has_calls(self._prev_service_calls)
+        assert cm.mock_service_call.call_args_list == self._prev_service_calls
 
     def _assert_async_mock_track_time_interval(
         self, cm: CommonMocks, expected_additional_calls: int
