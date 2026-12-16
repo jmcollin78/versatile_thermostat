@@ -209,6 +209,11 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             compute_only = True
             self._regulated_while_stopped = True
 
+        if self.vtherm_hvac_mode in (VThermHvacMode_FAN_ONLY, VThermHvacMode_DRY):
+            _LOGGER.debug("%s - don't send regulated temperature cause VTherm hvac_mode is %s", self, self.vtherm_hvac_mode)
+            self._last_regulation_change = self.now
+            return
+
         if self.target_temperature is None:
             _LOGGER.warning(
                 "%s - don't send regulated temperature cause VTherm target_temp (%s) is None. This should be a temporary warning message.",
@@ -885,7 +890,7 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         means False.
 
         Only an ``off`` stop mode keeps regulating. With a ``fan_only`` or ``dry`` stop
-        mode the device stays active and receives the raw target, as before.
+        mode the device stays active without receiving target temperature commands.
         Setpoint modifiers are not called while regulating stopped (nothing is sent),
         and the first regulated send after the restart is forced. The PI integral keeps
         following the room while stopped (bounded by its threshold as usual): opting in
