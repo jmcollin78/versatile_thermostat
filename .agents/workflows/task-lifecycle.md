@@ -6,6 +6,7 @@ Every task follows the same five steps. The size of each step scales with the ta
 
 - Restate the goal in one or two sentences. Ask when the goal, the scope or an acceptance criterion is unclear.
 - Read only what the routing table of `AGENTS.md` names for this kind of task, then grep the code.
+- For a behaviour or contract change, read the related current capability in `openspec/specs/`; use an OpenSpec change to record proposed requirements before implementation.
 - For a bug: reproduce or locate the failing path before proposing anything (`debugging-user-reports.md`).
 
 ## 2. Plan
@@ -18,6 +19,7 @@ Every task follows the same five steps. The size of each step scales with the ta
   - files touched, contracts or config changes, migration needs;
   - tests to add or change, docs and translations to update;
   - expected memory updates.
+- For behaviour or contract changes, keep the validated implementation plan aligned with the OpenSpec proposal and spec deltas in `openspec/changes/`.
 - A plan is revised, not bypassed: when the implementation reveals a different path, update the plan and tell the user.
 
 ## 3. Implement
@@ -31,6 +33,7 @@ Every task follows the same five steps. The size of each step scales with the ta
 - Targeted tests, then the related areas, then the full suite in the background when the change is not local (`testing.md`).
 - Re-read the full diff: only intended hunks, no debug leftovers, no plan vocabulary, English comments, docstrings present.
 - For a non-trivial change, an independent review (`vt-reviewer`) of the diff against the plan.
+- Validate OpenSpec artifacts; after implementation and verification are complete, archive the change so its deltas update `openspec/specs/`.
 
 ## 5. Close
 
