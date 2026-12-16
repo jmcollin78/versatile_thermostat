@@ -460,6 +460,9 @@ async def test_add_number_for_over_switch_use_central(
             CONF_USE_WINDOW_CENTRAL_CONFIG: True,
             CONF_USE_POWER_CENTRAL_CONFIG: True,
             CONF_USE_MOTION_CENTRAL_CONFIG: True,
+            # Legacy local preset temperatures: the central configuration wins
+            # so they must be ignored and no local entity created.
+            **temps,
         },
     )
 
@@ -476,14 +479,17 @@ async def test_add_number_for_over_switch_use_central(
 
     assert vtherm_entry.state is ConfigEntryState.LOADED
 
-    # We search for NumberEntities
-    for preset_name, _ in temps.items():
-        temp_entity = search_entity(
-            hass,
-            "number.central_configuration_preset_" + preset_name,
-            NUMBER_DOMAIN,
+    # We search for NumberEntities: no local preset entity, and the central ones
+    # are not the place where a legacy local value could reappear.
+    for preset_name in temps:
+        assert (
+            search_entity(
+                hass,
+                "number.theoverswitchvtherm_preset_" + preset_name,
+                NUMBER_DOMAIN,
+            )
+            is None
         )
-        assert temp_entity is None
 
         # Find temp Number into vtherm_api
         val = vtherm_api.get_temperature_number_value(
@@ -630,22 +636,23 @@ async def test_add_number_for_over_switch_use_central_presets_and_restore(hass: 
 
     vtherm_api: VersatileThermostatAPI = VersatileThermostatAPI.get_vtherm_api(hass)
 
-    temps = {}
-    temps_missing = {
-        "frost_away": 23,
-        "eco_away": 23,
-        "comfort_away": 23,  # To test absence of preset
-        "boost_away": 23,
-        "frost": 10,
-        "eco": 17.1,
-        "comfort": 18.1,
-        "boost": 19.1,
-        "eco_ac": 25.1,
-        "comfort_ac": 23.1,
-        "boost_ac": 21.1,
-        "eco_ac_away": 30.5,
-        "comfort_ac_away": 30.6,
-        "boost_ac_away": 30.7,
+    # Legacy local preset temperatures: the central configuration wins, so none of
+    # them must survive and no local NumberEntity must be created.
+    legacy_temps = {
+        "frost_temp": 11.5,
+        "eco_temp": 16.4,
+        "comfort_temp": 20.2,
+        "boost_temp": 22.9,
+        "eco_ac_temp": 24.6,
+        "comfort_ac_temp": 26.3,
+        "boost_ac_temp": 27.8,
+        "frost_away_temp": 12.1,
+        "eco_away_temp": 13.2,
+        "comfort_away_temp": 14.3,
+        "boost_away_temp": 15.4,
+        "eco_ac_away_temp": 28.5,
+        "comfort_ac_away_temp": 29.6,
+        "boost_ac_away_temp": 30.7,
     }
 
     vtherm_entry = MockConfigEntry(
@@ -674,6 +681,7 @@ async def test_add_number_for_over_switch_use_central_presets_and_restore(hass: 
             CONF_USE_WINDOW_CENTRAL_CONFIG: True,
             CONF_USE_POWER_CENTRAL_CONFIG: True,
             CONF_USE_MOTION_CENTRAL_CONFIG: True,
+            **legacy_temps,
         },
     )
 
@@ -689,48 +697,38 @@ async def test_add_number_for_over_switch_use_central_presets_and_restore(hass: 
         # We should try to restore all 0 temp entities and the VTherm itself
         assert mock_restore_state.call_count == 0 + 2
 
-    # 1. We search for NumberEntities
-    for preset_name, value in temps.items():
+    # 1. No local preset NumberEntity must exist for any legacy preset value, and
+    # the VTherm API must not know them either.
+    for preset_name in legacy_temps:
         temp_entity = search_entity(
             hass,
-            "number.theoverswitchvtherm_preset_" + preset_name + PRESET_TEMP_SUFFIX,
-            NUMBER_DOMAIN,
-        )
-        assert temp_entity
-        assert temp_entity.state == value
-
-        # This test is dependent to translation en.json. If translations change
-        # this may fails
-        assert (
-            temp_entity.name.lower()
-            == preset_name.replace(PRESET_TEMP_SUFFIX, "")
-            .replace(PRESET_AC_SUFFIX, " ac")
-            .replace(PRESET_AWAY_SUFFIX, " away")
-            .lower()
-        )
-
-        # Find temp Number into vtherm_api
-        val = vtherm_api.get_temperature_number_value(
-            config_id=vtherm_entry.entry_id,
-            preset_name=preset_name + PRESET_TEMP_SUFFIX,
-        )
-        assert val == value
-
-    # 2. We search for NumberEntities to be missing
-    for preset_name, value in temps_missing.items():
-        temp_entity = search_entity(
-            hass,
-            "number.theoverswitchvtherm_" + preset_name + PRESET_TEMP_SUFFIX,
+            "number.theoverswitchvtherm_preset_" + preset_name,
             NUMBER_DOMAIN,
         )
         assert temp_entity is None
 
-        # Find temp Number into vtherm_api
         val = vtherm_api.get_temperature_number_value(
-            config_id=vtherm_entry.entry_id,
-            preset_name=preset_name + PRESET_TEMP_SUFFIX,
+            config_id=vtherm_entry.entry_id, preset_name=preset_name
         )
         assert val is None
+
+    # 2. The central config owns the preset temperatures: they are the ones the
+    # VTherm uses, never the legacy values declared in its own entry.
+    for preset_name in (
+        "frost_temp",
+        "eco_temp",
+        "comfort_temp",
+        "boost_temp",
+    ):
+        central_entity = search_entity(
+            hass,
+            "number.central_configuration_preset_" + preset_name,
+            NUMBER_DOMAIN,
+        )
+        assert central_entity is not None
+        assert central_entity.state == FULL_CENTRAL_CONFIG[preset_name]
+        # The legacy local value is different, so a mix-up would be visible
+        assert legacy_temps[preset_name] != central_entity.state
 
     # 3. The VTherm should be initialized with all presets and correct temperature
     assert vtherm
@@ -795,6 +793,8 @@ async def test_change_central_config_temperature(
             CONF_USE_WINDOW_CENTRAL_CONFIG: True,
             CONF_USE_POWER_CENTRAL_CONFIG: True,
             CONF_USE_MOTION_CENTRAL_CONFIG: True,
+            # Legacy local preset temperature which the central config must override
+            "boost_temp": 25.4,
         },
     )
 
@@ -847,17 +847,29 @@ async def test_change_central_config_temperature(
 
     assert vtherm2.use_central_config_temperature is False
 
-    # 1. No temp Number should be present cause central config mode
+    # 1. The central config VTherm has no local preset NumberEntity and the legacy
+    # local preset temperature of its entry is ignored in favour of the central one.
     preset_name = "boost"
-    temp_entity = search_entity(
-        hass,
-        "number.theovervalvevtherm_" + preset_name + PRESET_TEMP_SUFFIX,
-        NUMBER_DOMAIN,
+    assert (
+        search_entity(
+            hass,
+            "number.theovervalvevtherm_preset_" + preset_name + PRESET_TEMP_SUFFIX,
+            NUMBER_DOMAIN,
+        )
+        is None
     )
-    assert not temp_entity
     assert (
         vtherm.find_preset_temp(preset_name) == 19.1
-    )  # 19.1 is the value of the central_config boost preset temp
+    )  # 19.1 is the central_config boost preset temp, not the legacy 25.4
+
+    # The VTherm which does not use the central presets owns its local preset entity
+    local_entity = search_entity(
+        hass,
+        "number.theovervalvevtherm2_preset_" + preset_name + PRESET_TEMP_SUFFIX,
+        NUMBER_DOMAIN,
+    )
+    assert local_entity is not None
+    assert local_entity.state == 15  # the min temp is the default value
 
     assert (
         vtherm2.find_preset_temp(preset_name) == 15
@@ -919,6 +931,8 @@ async def test_change_vtherm_temperature(hass: HomeAssistant, skip_hass_states_i
             CONF_USE_WINDOW_CENTRAL_CONFIG: True,
             CONF_USE_POWER_CENTRAL_CONFIG: True,
             CONF_USE_MOTION_CENTRAL_CONFIG: True,
+            # Legacy local preset temperature which the central config must override
+            "boost_temp": 25.4,
         },
     )
 
@@ -968,17 +982,29 @@ async def test_change_vtherm_temperature(hass: HomeAssistant, skip_hass_states_i
     assert vtherm2.use_central_config_temperature is False
     await wait_for_local_condition(lambda: vtherm2.is_ready)
 
-    # 1. No temp Number should be present cause central config mode
+    # 1. The central config VTherm has no local preset NumberEntity and the legacy
+    # local preset temperature of its entry is ignored in favour of the central one.
     preset_name = "boost"
-    temp_entity = search_entity(
-        hass,
-        "number.theovervalvevtherm_" + preset_name + PRESET_TEMP_SUFFIX,
-        NUMBER_DOMAIN,
+    assert (
+        search_entity(
+            hass,
+            "number.theovervalvevtherm_preset_" + preset_name + PRESET_TEMP_SUFFIX,
+            NUMBER_DOMAIN,
+        )
+        is None
     )
-    assert not temp_entity
     assert (
         vtherm.find_preset_temp(preset_name) == 19.1
-    )  # 19.1 is the value of the central_config boost preset temp
+    )  # 19.1 is the central_config boost preset temp, not the legacy 25.4
+
+    # The VTherm which does not use the central presets owns its local preset entity
+    local_entity = search_entity(
+        hass,
+        "number.theovervalvevtherm2_preset_" + preset_name + PRESET_TEMP_SUFFIX,
+        NUMBER_DOMAIN,
+    )
+    assert local_entity is not None
+    assert local_entity.state == 15  # the min temp is the default value
 
     assert (
         vtherm2.find_preset_temp(preset_name) == 15

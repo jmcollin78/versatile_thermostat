@@ -273,7 +273,7 @@ async def test_over_valve_full_start(hass: HomeAssistant, skip_hass_states_is_st
     [
         (False, "", [VThermHvacMode_HEAT, VThermHvacMode_SLEEP, VThermHvacMode_OFF], 40, 100, 18),
         (False, "70", [VThermHvacMode_HEAT, VThermHvacMode_SLEEP, VThermHvacMode_OFF], 28, 70, 18),
-        (True, "", [VThermHvacMode_HEAT, VThermHvacMode_COOL, VThermHvacMode_SLEEP, VThermHvacMode_OFF], 40, 100, 20),
+        (True, "", [VThermHvacMode_HEAT, VThermHvacMode_COOL, VThermHvacMode_SLEEP, VThermHvacMode_OFF], 40, 100, 26),
     ],
 )
 async def test_over_valve_sleep_mode(
@@ -313,20 +313,29 @@ async def test_over_valve_sleep_mode(
             CONF_AC_MODE: ac_mode,
         },
     )
-    vtherm: ThermostatOverValve = await create_thermostat(hass, entry, "climate.overvalvesleep", temps=default_temperatures)
+    vtherm: ThermostatOverValve = await create_thermostat(
+        hass,
+        entry,
+        "climate.overvalvesleep",
+        temps=default_temperatures_ac if ac_mode else default_temperatures,
+    )
     now = datetime.now(tz=get_tz(hass))
     active_mode = VThermHvacMode_COOL if ac_mode else VThermHvacMode_HEAT
 
     assert vtherm.vtherm_hvac_modes == expected_hvac_modes
     if ac_mode:
+        # the VTherm starts in HEAT: the COOL mode is only reachable through an explicit command
         await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
         assert vtherm.vtherm_hvac_mode is VThermHvacMode_HEAT
-    if not ac_mode:
-        await send_temperature_change_event(vtherm, current_temperature, now)
-        await send_ext_temperature_change_event(vtherm, 18, now)
-        await vtherm.async_set_hvac_mode(active_mode)
-        await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
-        await wait_for_local_condition(lambda: fake_underlying_valve.native_value == expected_regulation_command)
+
+    await send_temperature_change_event(vtherm, current_temperature, now)
+    await send_ext_temperature_change_event(vtherm, current_temperature, now)
+    await vtherm.async_set_hvac_mode(active_mode)
+    await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
+    await wait_for_local_condition(lambda: fake_underlying_valve.native_value == expected_regulation_command)
+
+    assert vtherm.target_temperature == (25 if ac_mode else 19)
+    assert vtherm.preset_mode == VThermPreset.COMFORT
 
     await vtherm.service_set_hvac_mode_sleep()
     await hass.async_block_till_done()
@@ -340,19 +349,19 @@ async def test_over_valve_sleep_mode(
     assert vtherm.valve_open_percent == 100
     assert vtherm.device_actives == []
     assert vtherm.nb_device_actives == 0
-    if ac_mode:
-        vtherm.remove_thermostat()
-        return
-
+    # SLEEP is an OFF-like mode, so the preset temperature is not the cool one anymore
     assert vtherm.target_temperature == 19
     assert vtherm.preset_mode == VThermPreset.COMFORT
 
+    # the resume goes back to the mode the VTherm was in before sleeping
     await vtherm.async_set_hvac_mode(active_mode)
     await hass.async_block_till_done()
     await wait_for_local_condition(lambda: fake_underlying_valve.native_value == expected_regulation_command)
 
     assert vtherm.is_sleeping is False
     assert vtherm.hvac_off_reason is None
+    assert vtherm.vtherm_hvac_mode is active_mode
+    assert vtherm.target_temperature == (25 if ac_mode else 19)
     assert vtherm.valve_open_percent == 40
     vtherm.remove_thermostat()
 

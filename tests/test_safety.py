@@ -91,10 +91,22 @@ async def test_safety_feature_manager_post_init(
     assert custom_attributes["is_safety_configured"] is is_configured
 
     if safety_manager.is_configured:
+        expected_min_on_percent = (
+            safety_min_on_percent
+            if safety_min_on_percent is not None
+            else DEFAULT_SAFETY_MIN_ON_PERCENT
+        )
+        expected_default_on_percent = (
+            safety_default_on_percent
+            if safety_default_on_percent is not None
+            else DEFAULT_SAFETY_DEFAULT_ON_PERCENT
+        )
+        assert safety_manager.safety_min_on_percent == expected_min_on_percent
+        assert safety_manager.safety_default_on_percent == expected_default_on_percent
         assert custom_attributes["safety_manager"]["safety_state"] is state
-        assert custom_attributes["safety_manager"].get("safety_delay_min", None) == safety_delay_min
-        assert custom_attributes["safety_manager"].get("safety_min_on_percent", None) == safety_min_on_percent or DEFAULT_SAFETY_MIN_ON_PERCENT
-        assert custom_attributes["safety_manager"].get("safety_default_on_percent", None) == safety_default_on_percent or DEFAULT_SAFETY_DEFAULT_ON_PERCENT
+        assert custom_attributes["safety_manager"]["safety_delay_min"] == safety_delay_min
+        assert custom_attributes["safety_manager"]["safety_min_on_percent"] == expected_min_on_percent
+        assert custom_attributes["safety_manager"]["safety_default_on_percent"] == expected_default_on_percent
 
 
 async def test_safety_manager_clears_proportional_override_when_requested_off(
@@ -293,9 +305,8 @@ async def test_security_feature(
             any_order=True,
         )
 
-        # Heating should be turned on due to safety start (10% power)
-        # We need to run the scheduler tick
-        assert mock_heater_on.call_count >= 0
+        # The safety start commands the heater once at the default on-percent
+        mock_heater_on.assert_called_once_with()
 
     # 3. Change the preset to Boost (we should stay in SAFETY)
     with patch(
@@ -356,8 +367,8 @@ async def test_security_feature(
             any_order=True,
         )
 
-        # Heater is now on
-        assert mock_heater_on.call_count >= 0
+        # The end of the safety mode commands the heater once for the new preset
+        mock_heater_on.assert_called_once_with()
 
 
 @pytest.mark.parametrize("expected_lingering_tasks", [True])
@@ -454,10 +465,9 @@ async def test_security_feature_back_on_percent(hass: HomeAssistant, skip_hass_s
         assert entity.safety_state is not STATE_ON
         assert mock_send_event.call_count == 0
 
-        # With CycleScheduler, if heater is already active, true tick might skip turn_on.
-        # But here preset changes, cycle_await scheduler.cancel_cycle() was called, so it starts fresh (_is_initial=True)
-        # So it SHOULD call turn_on.
-        assert mock_heater_on.call_count >= 0
+        # The cycle was cancelled before the temperature change so the scheduler
+        # starts from a fresh cycle and commands the heater once
+        mock_heater_on.assert_called_once_with()
 
     # 3. Set safety mode with a preset change
     await entity.cycle_scheduler.cancel_cycle()
@@ -507,8 +517,8 @@ async def test_security_feature_back_on_percent(hass: HomeAssistant, skip_hass_s
             any_order=True,
         )
 
-        # heating have been started due to safety change (which cancelled the previous cycle)
-        assert mock_heater_on.call_count >= 0
+        # The safety start cancels the running cycle and commands the heater once
+        mock_heater_on.assert_called_once_with()
 
     # 4. change preset so that on_percent will be low
     event_timestamp = event_timestamp + timedelta(minutes=1)

@@ -27,6 +27,17 @@ class ThermalModel:
         self.room_temp += net_change_rate * dt_h
         return self.room_temp
 
+STABLE_CYCLES = 10
+
+
+def _simulation_report(history, count: int = 10) -> str:
+    """Describe the last cycles so that a failing assertion shows the trajectory, not only the final value."""
+    lines = [f"{'Cycle':<5} | {'RoomT':<8} | {'ExtT':<8} | {'Power%':<8} | {'Kint':<8} | {'Kext':<8} | Status"]
+    for cycle, room_temp, ext_temp, power, kint, kext, status in history[-count:]:
+        lines.append(f"{cycle:<5} | {room_temp:<8.3f} | {ext_temp:<8.1f} | {power:<8.2f} | {kint:<8.3f} | {kext:<8.3f} | {status}")
+    return "\n".join(lines)
+
+
 @pytest.fixture
 def mock_hass():
     hass = MagicMock()
@@ -98,9 +109,7 @@ async def test_auto_tpi_convergence_simulation(mock_hass, mock_store, mock_confi
     target_temp = 20.0
     sim_time = datetime(2024, 1, 1, 8, 0, 0)
     
-    # Print header for analysis
-    print(f"\n{'Cycle':<5} | {'RoomT':<8} | {'ExtT':<8} | {'Power%':<8} | {'Kint':<8} | {'Kext':<8} | {'Status'}")
-    print("-" * 80)
+    history = []
 
     with patch("custom_components.versatile_thermostat.auto_tpi_manager.dt_util") as mock_dt_util:
         
@@ -181,8 +190,17 @@ async def test_auto_tpi_convergence_simulation(mock_hass, mock_store, mock_confi
             # so elapsed ≈ cycle_min → valid learning boundary
             await manager.on_cycle_completed()
 
-            status = manager.state.last_learning_status
-            print(f"{i+1:<5} | {model.room_temp:<8.3f} | {model.ext_temp:<8.1f} | {power:<8.2f} | {manager.state.coeff_indoor_heat:<8.3f} | {manager.state.coeff_outdoor_heat:<8.3f} | {status}")
+            history.append(
+                (
+                    i + 1,
+                    model.room_temp,
+                    model.ext_temp,
+                    power,
+                    manager.state.coeff_indoor_heat,
+                    manager.state.coeff_outdoor_heat,
+                    manager.state.last_learning_status,
+                )
+            )
 
             # Perturbation: Drop external temp to force Kext learning
             if i == 30:
@@ -190,21 +208,33 @@ async def test_auto_tpi_convergence_simulation(mock_hass, mock_store, mock_confi
 
         final_kext = manager.state.coeff_outdoor_heat
         final_kint = manager.state.coeff_indoor_heat
-        
-        # Verification
-        # 1. Kint should have increased to compensate for startup load
-        assert final_kint > 0.3, f"Kint should have increased from 0.3, got {final_kint}"
-        
-        # 2. Kext should have increased towards ideal 0.02
-        assert final_kext > 0.01, f"Kext should have increased from 0.01, got {final_kext}"
-        
-        # Ideal Kext is 0.02. We accept a range.
-        assert 0.015 < final_kext < 0.03, f"Kext should be close to 0.02, got {final_kext}"
-        
-        # 3. Room temp should be stable near target (within 0.1 deg)
-        assert abs(model.room_temp - target_temp) < 0.1, f"Room temp {model.room_temp} should be close to target {target_temp}"
+        report = _simulation_report(history)
 
-        # Cleanup
-        pass
+        # 1. Kint should have increased to compensate for startup load
+        assert final_kint > 0.3, f"Kint should have increased from 0.3, got {final_kint}\n{report}"
+
+        # 2. Kext should have increased towards ideal 0.02
+        assert final_kext > 0.01, f"Kext should have increased from 0.01, got {final_kext}\n{report}"
+
+        # Ideal Kext is 0.02. We accept a range.
+        assert 0.015 < final_kext < 0.03, f"Kext should be close to 0.02, got {final_kext}\n{report}"
+
+        # 3. Room temp should be stable near target over the last cycles, which
+        # also proves the coefficients are not still drifting when the run ends
+        final_temps = [row[1] for row in history[-STABLE_CYCLES:]]
+        final_kints = [row[4] for row in history[-STABLE_CYCLES:]]
+        final_kexts = [row[5] for row in history[-STABLE_CYCLES:]]
+        assert all(abs(temp - target_temp) < 0.1 for temp in final_temps), (
+            f"Every one of the last {STABLE_CYCLES} cycles should stay within 0.1 deg of {target_temp}, got {final_temps}\n{report}"
+        )
+        assert max(final_temps) - min(final_temps) < 0.05, (
+            f"The room temperature should be steady over the last {STABLE_CYCLES} cycles, got {final_temps}\n{report}"
+        )
+        assert max(final_kints) - min(final_kints) < 1e-9, (
+            f"Kint should be settled over the last {STABLE_CYCLES} cycles, got {final_kints}\n{report}"
+        )
+        assert max(final_kexts) - min(final_kexts) < 1e-9, (
+            f"Kext should be settled over the last {STABLE_CYCLES} cycles, got {final_kexts}\n{report}"
+        )
 
 

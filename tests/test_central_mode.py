@@ -122,43 +122,54 @@ async def test_config_with_central_mode_false(
 
 
 @pytest.mark.parametrize("expected_lingering_timers", [True])
+@pytest.mark.parametrize(
+    "central_mode",
+    [
+        True,
+        None,
+        "absent",
+    ],
+)
 async def test_config_with_central_mode_none(
-    hass: HomeAssistant, skip_hass_states_is_state
+    hass: HomeAssistant, skip_hass_states_is_state, central_mode
 ):
-    """A config with central_mode is None"""
+    """A config with central_mode None or absent stays controlled by the central mode"""
 
-    # Add a Switch VTherm
+    config = {
+        CONF_NAME: "TheOverValveMockName",
+        CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_VALVE,
+        CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+        CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+        CONF_USE_CENTRAL_MODE: central_mode,
+        CONF_CYCLE_MIN: 5,
+        CONF_TEMP_MIN: 8,
+        CONF_TEMP_MAX: 18,
+        "frost_temp": 10,
+        "eco_temp": 17,
+        "comfort_temp": 18,
+        "boost_temp": 21,
+        CONF_USE_WINDOW_FEATURE: False,
+        CONF_USE_MOTION_FEATURE: False,
+        CONF_USE_POWER_FEATURE: False,
+        CONF_USE_PRESENCE_FEATURE: False,
+        CONF_VALVE: "number.mock_valve",
+        CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+        CONF_TPI_COEF_INT: 0.3,
+        CONF_TPI_COEF_EXT: 0.01,
+        CONF_MINIMAL_ACTIVATION_DELAY: 30,
+        CONF_MINIMAL_DEACTIVATION_DELAY: 0,
+        CONF_SAFETY_DELAY_MIN: 5,
+        CONF_SAFETY_MIN_ON_PERCENT: 0.3,
+        CONF_SAFETY_DEFAULT_ON_PERCENT: 0.1,
+    }
+    if central_mode == "absent":
+        config.pop(CONF_USE_CENTRAL_MODE)
+
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="TheOverValveMockName",
         unique_id="uniqueId",
-        data={
-            CONF_NAME: "TheOverValveMockName",
-            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_VALVE,
-            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
-            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
-            CONF_USE_CENTRAL_MODE: True,
-            CONF_CYCLE_MIN: 5,
-            CONF_TEMP_MIN: 8,
-            CONF_TEMP_MAX: 18,
-            "frost_temp": 10,
-            "eco_temp": 17,
-            "comfort_temp": 18,
-            "boost_temp": 21,
-            CONF_USE_WINDOW_FEATURE: False,
-            CONF_USE_MOTION_FEATURE: False,
-            CONF_USE_POWER_FEATURE: False,
-            CONF_USE_PRESENCE_FEATURE: False,
-            CONF_VALVE: "number.mock_valve",
-            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
-            CONF_TPI_COEF_INT: 0.3,
-            CONF_TPI_COEF_EXT: 0.01,
-            CONF_MINIMAL_ACTIVATION_DELAY: 30,
-            CONF_MINIMAL_DEACTIVATION_DELAY: 0,
-            CONF_SAFETY_DELAY_MIN: 5,
-            CONF_SAFETY_MIN_ON_PERCENT: 0.3,
-            CONF_SAFETY_DEFAULT_ON_PERCENT: 0.1,
-        },
+        data=config,
     )
 
     with patch("homeassistant.core.ServiceRegistry.async_call"):
@@ -168,7 +179,8 @@ async def test_config_with_central_mode_none(
         assert entity
         assert entity.name == "TheOverValveMockName"
         assert entity.is_over_valve
-        assert entity.is_controlled_by_central_mode
+        # None and absent both mean "controlled by the central mode"
+        assert entity.is_controlled_by_central_mode is True
         assert entity.last_central_mode is None  # cause no central config exists
 
 

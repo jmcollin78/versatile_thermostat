@@ -31,7 +31,7 @@ from vtherm_api import (
 from .commons import *
 from .const import *
 from .fake_plugin import FakePluginManager, register_plugin
-from .test_inhibition import CLIMATE, heating_climate_valve_vtherm, heating_climate_vtherm, heating_switch_vtherm, switch_entry
+from .test_inhibition import CLIMATE, PRESETS, climate_entry, heating_climate_valve_vtherm, heating_climate_vtherm, heating_switch_vtherm, switch_entry
 
 logging.getLogger().setLevel(logging.DEBUG)
 
@@ -115,11 +115,17 @@ async def test_underlying_diagnostics_copy_the_facts(hass: HomeAssistant, fake_t
     assert diagnostic.min_temp == 15 and diagnostic.max_temp == 30
     assert diagnostic.is_initialized and diagnostic.is_available
 
+    snapshot = vtherm.underlying_diagnostics[0]
+
     await device_reports(hass, temperature=45)
     assert vtherm.underlying_diagnostics[0].observed_target_temperature is None
+    # The previously read diagnostic is a copy of the facts, not a live view
+    assert snapshot.observed_target_temperature == under.last_sent_temperature
+    assert snapshot.is_available is True
 
     await device_reports(hass, STATE_UNAVAILABLE)
     assert vtherm.underlying_diagnostics[0].is_available is False
+    assert snapshot.is_available is True
 
 
 async def test_underlying_diagnostics_empty_without_climate(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, fake_underlying_switch):
@@ -150,10 +156,20 @@ async def test_observations_carry_delivered_values(hass: HomeAssistant, fake_tem
     assert observation.new_value == 45 and observation.observed_target_temperature is None
     events.clear()
 
-    # Mode and action in one state change: two observations
+    # Mode and action in one state change: exactly one observation per changed attribute
     await device_reports(hass, HVACMode.COOL, hvac_action=HVACAction.COOLING)
-    kinds = {observation.kind for observation in of_kind(events, "observed")}
-    assert {UnderlyingObservationKind.HVAC_MODE, UnderlyingObservationKind.HVAC_ACTION} <= kinds
+    observations = of_kind(events, "observed")
+    assert [observation.kind for observation in observations] == [
+        UnderlyingObservationKind.HVAC_MODE,
+        UnderlyingObservationKind.HVAC_ACTION,
+    ]
+    assert [observation.new_value for observation in observations] == [HVACMode.COOL, HVACAction.COOLING]
+    assert all(observation.observed_hvac_mode == HVACMode.COOL for observation in observations)
+    events.clear()
+
+    # An unchanged state change produces no observation at all
+    await device_reports(hass, HVACMode.COOL, hvac_action=HVACAction.COOLING)
+    assert of_kind(events, "observed") == []
 
 
 async def test_observations_for_unavailable_and_removed(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
@@ -182,12 +198,27 @@ async def test_observations_for_unavailable_and_removed(hass: HomeAssistant, fak
 
 
 async def test_no_observation_before_initialization_nor_unconfigured(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):
-    """The startup states are not observations and an unconfigured manager receives nothing."""
+    """Nothing is observed before the underlying is initialized; an unconfigured manager receives nothing."""
     events = register_plugin(hass, ObserverManager)
     unconfigured = register_plugin(hass, ObserverManager, name="unconfigured_plugin", configured=False)
-    await heating_climate_vtherm(hass, fake_temp_sensor)
-    # The startup of the underlying sent its initial state before any change
-    assert all(observation.kind != UnderlyingObservationKind.REMOVED for observation in of_kind(events, "observed"))
+    await create_and_register_mock_climate(hass, "mock_climate", "MockClimateName", {}, fan_modes=["low", "medium", "high", "auto"])
+    # An unavailable underlying leaves the thermostat uninitialized, which opens the pre-initialization period
+    await device_reports(hass, STATE_UNAVAILABLE)
+    vtherm = await create_thermostat(hass, climate_entry(), "climate.theoverclimatemockname", temps=PRESETS)
+    assert vtherm._underlyings[0].is_initialized is False
+
+    await device_reports(hass, STATE_UNAVAILABLE, temperature=13)
+    assert of_kind(events, "observed") == []
+
+    # The state that completes the initialization is not an observation
+    await device_reports(hass, HVACMode.HEAT, temperature=20)
+    assert vtherm._underlyings[0].is_initialized is True
+    assert all(observation.kind != UnderlyingObservationKind.AVAILABILITY for observation in of_kind(events, "observed"))
+
+    # Once initialized, a real change is observed by the configured manager only
+    await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
+    await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
+    await hass.async_block_till_done()
     events.clear()
 
     await device_reports(hass, temperature=21)
@@ -389,7 +420,9 @@ async def test_internal_fan_request_is_not_a_user_gesture(hass: HomeAssistant, f
     vtherm, _ = await heating_climate_vtherm(hass, fake_temp_sensor)
     events.clear()
     await vtherm.async_set_underlying_fan_mode("low")
-    assert all(info.source == ExternalCommandSource.INTERNAL for info in of_kind(events, "command"))
+    internal = of_kind(events, "command")
+    assert internal, "the fan request must be notified"
+    assert all(info.source == ExternalCommandSource.INTERNAL for info in internal)
     events.clear()
     await vtherm.async_set_fan_mode("high")
     assert of_kind(events, "command")[0].source == ExternalCommandSource.USER
@@ -528,6 +561,8 @@ async def test_invalid_delivered_value_is_still_observed(hass: HomeAssistant, fa
     (observation,) = of_kind(events, "observed")
     assert observation.kind == UnderlyingObservationKind.TARGET_TEMPERATURE
     assert observation.observed_target_temperature is None
+    assert observation.new_value is not None
+    assert str(observation.new_value) == str(temperature)
 
 
 async def test_removal_observation_survives_normal_handler_failure(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor):

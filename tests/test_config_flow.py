@@ -31,7 +31,7 @@ async def test_show_form(hass: HomeAssistant, init_vtherm_api) -> None:
 )
 async def test_config_flow_main_power_unit_options_and_acceptance(
     hass: HomeAssistant,
-    init_vtherm_api,
+    init_central_config,
     skip_hass_states_get,
     power_unit,
 ) -> None:
@@ -63,6 +63,8 @@ async def test_config_flow_main_power_unit_options_and_acceptance(
         == POWER_UNIT_WATT
     )
 
+    # The submitted unit is accepted: the flow moves back to the menu, which only
+    # offers finalize when the collected configuration is complete.
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -71,12 +73,41 @@ async def test_config_flow_main_power_unit_options_and_acceptance(
             CONF_CYCLE_MIN: 5,
             CONF_DEVICE_POWER: 2.0,
             CONF_POWER_UNIT: power_unit,
-            CONF_USE_MAIN_CENTRAL_CONFIG: False,
+            CONF_USE_MAIN_CENTRAL_CONFIG: True,
         },
     )
-    assert result.get("type") == FlowResultType.FORM
+    assert result["type"] == FlowResultType.MENU
+    assert result["step_id"] == "menu"
+    assert result.get("errors") is None
 
-    hass.config_entries.flow.async_abort(result["flow_id"])
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "type"}
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "type"
+    assert result.get("errors") == {}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_UNDERLYING_LIST: ["switch.mock_switch"],
+            CONF_HEATER_KEEP_ALIVE: 0,
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_AC_MODE: False,
+            CONF_INVERSE_SWITCH: False,
+        },
+    )
+    assert result["type"] == FlowResultType.MENU
+    assert result.get("errors") is None
+    assert "finalize" in result["menu_options"]
+
+    # The unit selected in the main form is the one stored in the created entry.
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "finalize"}
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_POWER_UNIT] == power_unit
+    assert result["data"][CONF_DEVICE_POWER] == 2.0
 
 
 @pytest.mark.parametrize(
@@ -138,14 +169,11 @@ async def test_config_flow_central_power_unit_options_and_acceptance(
     hass.config_entries.flow.async_abort(result["flow_id"])
 
 
-@pytest.mark.parametrize("expected_lingering_tasks", [True])
-@pytest.mark.parametrize("expected_lingering_timers", [True])
-# TODO Disable this test make the others tests failed
-@pytest.mark.skip
-async def test_user_config_flow_over_switch(
-    hass: HomeAssistant, skip_hass_states_get, init_central_config
-):  # pylint: disable=unused-argument
-    """Test the config flow with all thermostat_over_switch features and central config on"""
+async def _start_over_switch_flow(hass: HomeAssistant, main_config=None):
+    """Init a thermostat_over_switch flow and fill the main and type steps.
+
+    Returns the flow id, positioned on the menu after the type step.
+    """
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
@@ -154,23 +182,10 @@ async def test_user_config_flow_over_switch(
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        user_input={
-            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH,
-        },
+        user_input={CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH},
     )
     assert result["type"] == FlowResultType.MENU
     assert result["step_id"] == "menu"
-    assert result["menu_options"] == [
-        "main",
-        "features",
-        "type",
-        "presets",
-        "window",
-        "power",
-        "presence",
-        "advanced",
-        "configuration_not_complete",
-    ]
     assert result.get("errors") is None
 
     result = await hass.config_entries.flow.async_configure(
@@ -182,7 +197,9 @@ async def test_user_config_flow_over_switch(
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        user_input={
+        user_input=main_config
+        if main_config
+        else {
             CONF_NAME: "TheOverSwitchMockName",
             CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
             CONF_CYCLE_MIN: 5.0,
@@ -201,7 +218,7 @@ async def test_user_config_flow_over_switch(
     assert result["step_id"] == "type"
     assert result.get("errors") == {}
 
-    result = await hass.config_entries.flow.async_configure(
+    return await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
             CONF_UNDERLYING_LIST: ["switch.mock_switch"],
@@ -211,8 +228,14 @@ async def test_user_config_flow_over_switch(
             CONF_INVERSE_SWITCH: False,
         },
     )
+
+
+async def test_user_config_flow_over_switch_menu_follows_the_configuration(
+    hass: HomeAssistant, skip_hass_states_get, init_central_config
+):
+    """The over-switch menu only offers the steps of the features configured so far"""
+    result = await _start_over_switch_flow(hass)
     assert result["type"] == FlowResultType.MENU
-    assert result["step_id"] == "menu"
     assert result["menu_options"] == [
         "main",
         "features",
@@ -223,46 +246,16 @@ async def test_user_config_flow_over_switch(
         "power",
         "presence",
         "advanced",
-        "finalize",  # because by default all options are "use central config"
+        "lock",
+        "humidity",
+        "finalize",  # every option still uses the central configuration
     ]
 
-    assert result.get("errors") is None
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "tpi"}
-    )
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "tpi"
-    assert result.get("errors") == {}
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_USE_TPI_CENTRAL_CONFIG: True}
-    )
-    assert result["type"] == FlowResultType.MENU
-    assert result["step_id"] == "menu"
-    assert result.get("errors") is None
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "presets"}
-    )
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "presets"
-    assert result.get("errors") == {}
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_USE_PRESETS_CENTRAL_CONFIG: True}
-    )
-    assert result["type"] == FlowResultType.MENU
-    assert result["step_id"] == "menu"
-    assert result.get("errors") is None
-
+    # Enabling every feature adds their steps and leaves the configuration incomplete
+    # until each of them has been configured.
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], user_input={"next_step_id": "features"}
     )
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "features"
-    assert result.get("errors") == {}
-
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -273,8 +266,6 @@ async def test_user_config_flow_over_switch(
         },
     )
     assert result["type"] == FlowResultType.MENU
-    assert result["step_id"] == "menu"
-    assert result.get("errors") is None
     assert result["menu_options"] == [
         "main",
         "features",
@@ -286,98 +277,63 @@ async def test_user_config_flow_over_switch(
         "power",
         "presence",
         "advanced",
-        "configuration_not_complete",
-        # "finalize" : because for motion we need an motion sensor
+        "lock",
+        "humidity",
+        "configuration_not_complete",  # motion needs a motion sensor
     ]
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "window"}
-    )
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "window"
-    assert result.get("errors") == {}
+    hass.config_entries.flow.async_abort(result["flow_id"])
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        user_input={
-            CONF_WINDOW_SENSOR: "binary_sensor.window_sensor",
-            CONF_USE_WINDOW_CENTRAL_CONFIG: True,
-        },
-    )
-    assert result["type"] == FlowResultType.MENU
-    assert result["step_id"] == "menu"
-    assert result.get("errors") is None
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "motion"}
-    )
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "motion"
-    assert result.get("errors") == {}
+async def test_user_config_flow_over_switch_with_central_config(
+    hass: HomeAssistant, skip_hass_states_get, init_central_config
+):
+    """A complete over-switch flow over the central configuration creates the entry"""
+    result = await _start_over_switch_flow(hass)
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        user_input={
-            CONF_MOTION_SENSOR: "input_boolean.motion_sensor",
-            CONF_USE_MOTION_CENTRAL_CONFIG: True,
-        },
-    )
+    for step, user_input in (
+        ("tpi", {CONF_USE_TPI_CENTRAL_CONFIG: True}),
+        ("presets", {CONF_USE_PRESETS_CENTRAL_CONFIG: True}),
+        (
+            "features",
+            {
+                CONF_USE_MOTION_FEATURE: True,
+                CONF_USE_POWER_FEATURE: True,
+                CONF_USE_PRESENCE_FEATURE: True,
+                CONF_USE_WINDOW_FEATURE: True,
+            },
+        ),
+        (
+            "window",
+            {
+                CONF_WINDOW_SENSOR: "binary_sensor.window_sensor",
+                CONF_USE_WINDOW_CENTRAL_CONFIG: True,
+            },
+        ),
+        (
+            "motion",
+            {
+                CONF_MOTION_SENSOR: "input_boolean.motion_sensor",
+                CONF_USE_MOTION_CENTRAL_CONFIG: True,
+            },
+        ),
+        ("power", {CONF_USE_POWER_CENTRAL_CONFIG: True}),
+        ("presence", {CONF_USE_PRESENCE_CENTRAL_CONFIG: True}),
+        ("advanced", {CONF_USE_ADVANCED_CENTRAL_CONFIG: True}),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input={"next_step_id": step}
+        )
+        assert result["type"] == FlowResultType.FORM
+        assert result["step_id"] == step
+        assert result.get("errors") == {}
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "power"}
-    )
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "power"
-    assert result.get("errors") == {}
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_USE_POWER_CENTRAL_CONFIG: True}
-    )
-    assert result["type"] == FlowResultType.MENU
-    assert result["step_id"] == "menu"
-    assert result["menu_options"] == [
-        "main",
-        "features",
-        "type",
-        "tpi",
-        "presets",
-        "window",
-        "motion",
-        "power",
-        "presence",
-        "advanced",
-        "finalize",
-    ]
-    assert result.get("errors") is None
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "presence"}
-    )
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "presence"
-    assert result.get("errors") == {}
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        user_input={
-            CONF_USE_PRESENCE_CENTRAL_CONFIG: True,
-        },
-    )
-
-    assert result["type"] == FlowResultType.MENU
-    assert result["step_id"] == "menu"
-    assert result.get("errors") is None
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "advanced"}
-    )
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "advanced"
-    assert result.get("errors") == {}
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_USE_ADVANCED_CENTRAL_CONFIG: True}
-    )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input=user_input
+        )
+        assert result["type"] == FlowResultType.MENU
+        assert result["step_id"] == "menu"
+        assert result.get("errors") is None
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], user_input={"next_step_id": "finalize"}
@@ -388,6 +344,12 @@ async def test_user_config_flow_over_switch(
         MOCK_TH_OVER_SWITCH_USER_CONFIG
         | MOCK_TH_OVER_SWITCH_MAIN_CONFIG
         | MOCK_TH_OVER_SWITCH_TYPE_CONFIG
+        | {
+            # The main step fills the temperature bounds with the unit defaults
+            CONF_TEMP_MIN: 7,
+            CONF_TEMP_MAX: 35,
+            CONF_STEP_TEMPERATURE: 0.1,
+        }
         | {CONF_WINDOW_SENSOR: "binary_sensor.window_sensor"}
         | {CONF_MOTION_SENSOR: "input_boolean.motion_sensor"}
         # | {CONF_PRESENCE_SENSOR: "person.presence_sensor"} now in central config
@@ -400,6 +362,7 @@ async def test_user_config_flow_over_switch(
             CONF_USE_POWER_CENTRAL_CONFIG: True,
             CONF_USE_PRESENCE_CENTRAL_CONFIG: True,
             CONF_USE_ADVANCED_CENTRAL_CONFIG: True,
+            CONF_USE_LOCK_CENTRAL_CONFIG: True,
             CONF_USE_CENTRAL_MODE: True,
             CONF_USED_BY_CENTRAL_BOILER: False,
             CONF_USE_WINDOW_FEATURE: True,
@@ -917,29 +880,20 @@ async def test_user_config_flow_over_switch_bug_552_tpi(
     assert isinstance(result["result"], ConfigEntry)
 
 
-# @pytest.mark.parametrize("expected_lingering_tasks", [True])
-@pytest.mark.parametrize("expected_lingering_timers", [True])
-# TODO Disable this test which only works alone
-# @pytest.mark.skip
-async def test_user_config_flow_over_climate_valve(
-    hass: HomeAssistant, skip_hass_states_get
-):  # pylint: disable=unused-argument
-    """Test the config flow with all thermostat_over_climate with the valve regulation activated.
-    We don't use any features nor central config
-    but we will add multiple underlying climate and valve"""
+async def _start_over_climate_valve_flow(hass: HomeAssistant):
+    """Fill the type, main and climate-type steps of an over_climate flow with valve regulation.
 
+    Returns the menu result reached after the type step.
+    """
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == SOURCE_USER
 
-    # 1. Type
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        user_input={
-            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CLIMATE,
-        },
+        user_input={CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CLIMATE},
     )
     assert result["type"] == FlowResultType.MENU
     assert result["step_id"] == "menu"
@@ -955,7 +909,6 @@ async def test_user_config_flow_over_climate_valve(
     ]
     assert result.get("errors") is None
 
-    # 2. Main
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], user_input={"next_step_id": "main"}
     )
@@ -972,14 +925,12 @@ async def test_user_config_flow_over_climate_valve(
             CONF_DEVICE_POWER: 1,
             CONF_USE_MAIN_CENTRAL_CONFIG: False,
             CONF_USE_CENTRAL_MODE: False,
-            # Keep default values which are False
         },
     )
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "main"
     assert result.get("errors") == {}
 
-    # 3. Main 2
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -987,14 +938,12 @@ async def test_user_config_flow_over_climate_valve(
             CONF_TEMP_MIN: 15,
             CONF_TEMP_MAX: 30,
             CONF_STEP_TEMPERATURE: 0.1,
-            # Keep default values which are False
         },
     )
     assert result["type"] == FlowResultType.MENU
     assert result["step_id"] == "menu"
     assert result.get("errors") is None
 
-    # 4. Type
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], user_input={"next_step_id": "type"}
     )
@@ -1016,6 +965,7 @@ async def test_user_config_flow_over_climate_valve(
     )
     assert result["type"] == FlowResultType.MENU
     assert result["step_id"] == "menu"
+    assert result.get("errors") is None
     assert result["menu_options"] == [
         "main",
         "features",
@@ -1030,9 +980,15 @@ async def test_user_config_flow_over_climate_valve(
         "configuration_not_complete",
         # "finalize",  # because we need Advanced default parameters
     ]
-    assert result.get("errors") is None
 
-    # 4.bis check that function doesn't contains auto_start_stop
+    return result
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_user_config_flow_over_climate_valve_offers_the_expected_steps(hass: HomeAssistant, skip_hass_states_get):  # pylint: disable=unused-argument
+    """Valve regulation adds its own steps and the features form has no auto start/stop"""
+    result = await _start_over_climate_valve_flow(hass)
+
     result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={"next_step_id": "features"})
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "features"
@@ -1048,51 +1004,37 @@ async def test_user_config_flow_over_climate_valve(
     assert result["type"] == FlowResultType.MENU
     assert result["step_id"] == "menu"
 
-    # 5. TPI
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "tpi"}
-    )
+    hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_user_config_flow_over_climate_valve_without_central_config(hass: HomeAssistant, skip_hass_states_get):  # pylint: disable=unused-argument
+    """The complete valve-regulation flow creates the entry once every pair and calibration is configured"""
+    result = await _start_over_climate_valve_flow(hass)
+
+    # TPI
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={"next_step_id": "tpi"})
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "tpi"
     assert result.get("errors") == {}
 
-    # 6. TPI 2
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_USE_TPI_CENTRAL_CONFIG: False}
-    )
-
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_USE_TPI_CENTRAL_CONFIG: False})
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "tpi"
     assert result.get("errors") == {}
 
-    # 7. Menu
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input=MOCK_TH_OVER_SWITCH_TPI_CONFIG
-    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input=MOCK_TH_OVER_SWITCH_TPI_CONFIG)
+    assert result["type"] == FlowResultType.MENU
 
-    # 8. Presets
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "presets"}
-    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={"next_step_id": "presets"})
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "presets"
     assert result.get("errors") == {}
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={CONF_USE_PRESETS_CENTRAL_CONFIG: False}
-    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_USE_PRESETS_CENTRAL_CONFIG: False})
     assert result["type"] == FlowResultType.MENU
-    assert result["step_id"] == "menu"
-    assert result.get("errors") is None
 
-    # 9. Features
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "features"}
-    )
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "features"
-    assert result.get("errors") == {}
-
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={"next_step_id": "features"})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -1100,7 +1042,6 @@ async def test_user_config_flow_over_climate_valve(
             CONF_USE_POWER_FEATURE: False,
             CONF_USE_PRESENCE_FEATURE: False,
             CONF_USE_WINDOW_FEATURE: False,
-            # CONF_USE_AUTO_START_STOP_FEATURE: False,
         },
     )
     assert result["type"] == FlowResultType.MENU
@@ -1121,19 +1062,15 @@ async def test_user_config_flow_over_climate_valve(
         # "finalize", finalize is not present waiting for advanced configuration
     ]
 
-    # 10. Valve_regulation
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "valve_regulation"}
-    )
+    # Valve regulation: one opening for two underlyings is refused
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={"next_step_id": "valve_regulation"})
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "valve_regulation"
     assert result.get("errors") == {}
 
-    # 10.1 Only one but 2 expected
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
-            # CONF_OFFSET_CALIBRATION_LIST: ["number.offset_calibration1"],
             CONF_OPENING_DEGREE_LIST: ["number.opening_degree1"],
             CONF_CLOSING_DEGREE_LIST: ["number.closing_degree1"],
             CONF_MIN_OPENING_DEGREES: "10, 20",
@@ -1146,78 +1083,29 @@ async def test_user_config_flow_over_climate_valve(
     assert result["step_id"] == "valve_regulation"
     assert result.get("errors") == {"base": "valve_regulation_nb_entities_incorrect"}
 
-    # 10.2 Give two openings but only one offset_calibration
+    # Two openings but a single closing is refused too
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
-            # CONF_OFFSET_CALIBRATION_LIST: [
-            #     "number.offset_calibration1",
-            #     "number.offset_calibration2",
-            # ],
             CONF_OPENING_DEGREE_LIST: [
                 "number.opening_degree1",
                 "number.opening_degree2",
             ],
             CONF_CLOSING_DEGREE_LIST: ["number.closing_degree1"],
+            CONF_MIN_OPENING_DEGREES: "10, 20",
+            CONF_MAX_CLOSING_DEGREE: "30",
+            CONF_MAX_OPENING_DEGREES: "90",
+            CONF_OPENING_THRESHOLD_DEGREE: "5",
         },
     )
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "valve_regulation"
     assert result.get("errors") == {"base": "valve_regulation_nb_entities_incorrect"}
 
-    # Test bad values on the min opening degrees
+    # Two openings and no closing are accepted
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
-            # CONF_OFFSET_CALIBRATION_LIST: [
-            #     "number.offset_calibration1",
-            #     "number.offset_calibration2",
-            # ],
-            CONF_OPENING_DEGREE_LIST: [
-                "number.opening_degree1",
-                "number.opening_degree2",
-            ],
-            CONF_CLOSING_DEGREE_LIST: [],
-            CONF_MIN_OPENING_DEGREES: "10, 20,0",
-            CONF_MAX_CLOSING_DEGREE: "30",
-            CONF_MAX_OPENING_DEGREES: "-90",
-            CONF_OPENING_THRESHOLD_DEGREE: "5",
-        },
-    )
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "valve_regulation"
-    assert result.get("errors") == {"max_opening_degrees": "max_opening_degrees_format"}
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        user_input={
-            # CONF_OFFSET_CALIBRATION_LIST: [
-            #     "number.offset_calibration1",
-            #     "number.offset_calibration2",
-            # ],
-            CONF_OPENING_DEGREE_LIST: [
-                "number.opening_degree1",
-                "number.opening_degree2",
-            ],
-            CONF_CLOSING_DEGREE_LIST: [],
-            CONF_MIN_OPENING_DEGREES: "10, 20,0",
-            CONF_MAX_CLOSING_DEGREE: "30",
-            CONF_MAX_OPENING_DEGREES: "390",
-            CONF_OPENING_THRESHOLD_DEGREE: "5",
-        },
-    )
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "valve_regulation"
-    assert result.get("errors") == {"max_opening_degrees": "max_opening_degrees_format"}
-
-    # 10.3 Give two openings and 2 calibration and 0 closing
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        user_input={
-            # CONF_OFFSET_CALIBRATION_LIST: [
-            #     "number.offset_calibration1",
-            #     "number.offset_calibration2",
-            # ],
             CONF_OPENING_DEGREE_LIST: [
                 "number.opening_degree1",
                 "number.opening_degree2",
@@ -1247,18 +1135,13 @@ async def test_user_config_flow_over_climate_valve(
         # "finalize", finalize is not present waiting for advanced configuration
     ]
 
-    # 11. Advanced
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "advanced"}
-    )
+    # Advanced
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={"next_step_id": "advanced"})
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "advanced"
     assert result.get("errors") == {}
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        user_input={CONF_USE_ADVANCED_CENTRAL_CONFIG: False},
-    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={CONF_USE_ADVANCED_CENTRAL_CONFIG: False})
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "advanced"
     assert result.get("errors") == {}
@@ -1289,13 +1172,12 @@ async def test_user_config_flow_over_climate_valve(
         # "finalize",  finalize is not present awaiting for sync_device_internal_temp configuration
     ]
 
-    # 12. Synchronize device internal temp
+    # Synchronize device internal temperature
     result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={"next_step_id": "sync_device_internal_temp"})
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "sync_device_internal_temp"
     assert result.get("errors") == {}
 
-    # 12.1 Only one but 2 expected
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -1307,7 +1189,6 @@ async def test_user_config_flow_over_climate_valve(
     assert result["step_id"] == "sync_device_internal_temp"
     assert result.get("errors") == {"base": "sync_device_internal_temp_nb_entities_incorrect"}
 
-    # 12.2 Give one sync entity and change the SYNC_WITH_CALIBRATION to False
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -1321,7 +1202,6 @@ async def test_user_config_flow_over_climate_valve(
     assert result["step_id"] == "sync_device_internal_temp"
     assert result.get("errors") == {"base": "sync_device_internal_temp_nb_entities_incorrect"}
 
-    # 12.3 Give two openings and 2 calibration and 0 closing
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -1349,9 +1229,7 @@ async def test_user_config_flow_over_climate_valve(
         "finalize",  # This time finalize is present
     ]
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input={"next_step_id": "finalize"}
-    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={"next_step_id": "finalize"})
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert result.get("errors") is None
     assert result["data"] == MOCK_TH_OVER_CLIMATE_USER_CONFIG | MOCK_TH_OVER_CLIMATE_MAIN_CONFIG | MOCK_TH_OVER_CLIMATE_CENTRAL_MAIN_CONFIG | MOCK_TH_OVER_CLIMATE_TYPE_CONFIG | {

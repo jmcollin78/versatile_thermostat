@@ -1,4 +1,5 @@
 """Test the AutoTpiManager class."""
+import time
 import pytest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch, AsyncMock, PropertyMock
@@ -211,33 +212,64 @@ async def test_update_state(manager):
     assert manager._current_target_temp == 21.0
     assert manager._current_hvac_mode == "heat"
 
-async def test_should_learn_basic(manager):
-    """Test _should_learn basic conditions."""
+def make_learning_eligible(manager):
+    """Set every learning prerequisite to an eligible value so that one guard can be tested alone."""
     manager.state.autolearn_enabled = True
+    manager._continuous_kext = False
     manager.state.last_power = 0.5  # 50%
     manager.state.previous_state = "heat"
     manager.state.last_order = 20
     manager.state.last_state = "heat"
-    manager._current_temp_out = 0
     manager.state.last_temp_in = 19
-    
+    manager._current_temp_out = 0
+    manager._current_cycle_interrupted = False
+    manager._central_boiler_off = False
+    manager._current_is_heating_failure = False
+
+async def test_should_learn_basic(manager):
+    """Test _should_learn basic conditions."""
+    make_learning_eligible(manager)
+
     assert manager._should_learn() is True
 
 async def test_should_learn_disabled(manager):
-    """Test _should_learn when disabled."""
+    """Learning is refused when the session is stopped, whatever the cycle looks like."""
+    make_learning_eligible(manager)
     manager.state.autolearn_enabled = False
+    manager._continuous_kext = False
+
     assert manager._should_learn() is False
 
-async def test_should_learn_power_saturation(manager):
-    """Test _should_learn power saturation."""
-    manager.state.autolearn_enabled = True
-    
-    # 0%
-    manager.state.last_power = 0.0
+@pytest.mark.parametrize("last_power", [0.0, 1.0, 1.01])
+async def test_should_learn_power_saturation(manager, last_power):
+    """Both a fully off and a fully on cycle are saturated and skipped."""
+    make_learning_eligible(manager)
+    manager.state.last_power = last_power
+
     assert manager._should_learn() is False
-    
-    # 100%
-    manager.state.last_power = 1.0  # > 0.99
+
+@pytest.mark.parametrize(
+    "exclusion",
+    ["interrupted_cycle", "central_boiler_off", "heating_failure", "first_cycle", "no_order", "mild_weather"],
+)
+async def test_should_learn_single_exclusion(manager, exclusion):
+    """Each exclusion refuses learning while every other prerequisite stays eligible."""
+    make_learning_eligible(manager)
+
+    if exclusion == "interrupted_cycle":
+        manager._current_cycle_interrupted = True
+    elif exclusion == "central_boiler_off":
+        manager._central_boiler_off = True
+    elif exclusion == "heating_failure":
+        manager._current_is_heating_failure = True
+    elif exclusion == "first_cycle":
+        manager.state.previous_state = "stop"
+    elif exclusion == "no_order":
+        manager.state.last_order = 0
+    else:
+        # an outdoor temperature close to the order is not significant enough
+        manager._current_temp_out = 19.5
+
     assert manager._should_learn() is False
 
 @pytest.mark.parametrize("hvac_mode,start_temp,end_temp", [("heat", 19.0, 18.5), ("cool", 23.0, 23.5)])
@@ -520,9 +552,13 @@ async def test_update_realized_power_no_cycle(manager):
 async def test_auto_tpi_realized_power_integration(
     hass: HomeAssistant, skip_hass_states_is_state: None
 ):
-    """Test that initialized AutoTpiManager correctly receives realized power updates in integration."""
-    
-    # 1. Configure Thermostat with TPI and AutoTPI
+    """Completed scheduler cycles deliver the realized power to Auto TPI.
+
+    The demand requested by the TPI algorithm is clamped by the minimum
+    activation/deactivation delays and by max_on_percent. The realized power the
+    learner receives is the duty cycle actually applied by the cycle scheduler
+    when the master cycle ends, not the requested demand.
+    """
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="AutoTpiTest",
@@ -532,7 +568,7 @@ async def test_auto_tpi_realized_power_integration(
             CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH,
             CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
             CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
-            CONF_CYCLE_MIN: 5,  # 300 seconds
+            CONF_CYCLE_MIN: 5,
             CONF_TEMP_MIN: 15,
             CONF_TEMP_MAX: 30,
             CONF_USE_WINDOW_FEATURE: False,
@@ -543,13 +579,12 @@ async def test_auto_tpi_realized_power_integration(
             CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
             CONF_TPI_COEF_INT: 0.5,
             CONF_TPI_COEF_EXT: 0.01,
-            CONF_MINIMAL_ACTIVATION_DELAY: 30,      # 10% of 300s
-            CONF_MINIMAL_DEACTIVATION_DELAY: 30,    # 10% of 300s
+            CONF_MINIMAL_ACTIVATION_DELAY: 30,  # 10 % of the 300 s cycle
+            CONF_MINIMAL_DEACTIVATION_DELAY: 30,  # 10 % of the 300 s cycle
             CONF_AUTO_TPI_MODE: True,
         },
     )
 
-    # Setup initial states
     hass.states.async_set("switch.mock_switch", "off")
     hass.states.async_set("sensor.mock_temp_sensor", "18.0")
     hass.states.async_set("sensor.mock_ext_temp_sensor", "10.0")
@@ -561,95 +596,52 @@ async def test_auto_tpi_realized_power_integration(
     assert entity._algo_handler
     assert entity._algo_handler._auto_tpi_manager
     manager = entity._algo_handler._auto_tpi_manager
-    
-    # Force startup done to allow control_heating
+
     entity._startup_done = True
-    assert entity._startup_done
-    
-    # Ensure cycle is active so updates are processed
-    manager.state.cycle_active = True
-    
-    # ---------------------------------------------------------
-    # Case 1: Minimal Activation Delay (Forced OFF)
-    # ---------------------------------------------------------
-    # Request very low power (1%). Min activation is 10%. Should be forced to 0.
-    
-    # Setup conditions
+
     now = datetime.now()
     await entity.async_set_hvac_mode(HVACMode.HEAT)
-    assert entity.hvac_mode == HVACMode.HEAT
-    
     await entity.async_set_preset_mode(PRESET_NONE)
     await entity.async_set_temperature(temperature=20.0)
-    
-    # Target 20, Current 19.98 (Delta 0.02), Ext 20 (Delta 0)
-    # Coef_int=0.5 -> 0.5 * 0.02 = 0.01 (1%)
-    # Coef_ext=0.01 * 0 = 0
-    # Total = 1%. 3s < 30s. Forced to 0.
-    
+
+    scheduler = entity.cycle_scheduler
+    assert scheduler
+
+    async def complete_cycle() -> float:
+        """End the running master cycle as the scheduler timer would do."""
+        scheduler._cycle_start_time = time.time() - scheduler._cycle_duration_sec
+        manager.state.cycle_start_date = dt_util.now() - timedelta(
+            seconds=scheduler._cycle_duration_sec
+        )
+        await scheduler._on_master_cycle_end(None)
+        return manager.state.last_power
+
+    # Case 1 - the 1 % demand is below the minimum activation delay: the applied
+    # duty cycle is 0 % while the requested demand stays at 1 %.
     await send_temperature_change_event(entity, 19.98, now)
-    await send_ext_temperature_change_event(entity, 20.0, now) # No external contribution
-    
-    await entity.async_control_heating()
-    
-    assert entity.on_percent == 0.01 # The requested power is still 1%
-    
-    # 1% is below the minimal activation delay (10%), so e_eff is 0.0
-    # Bypass scheduler tick loops, just spoof cycle validation variables
-    from homeassistant.util import dt as dt_util
-    
-    manager.state.cycle_start_date = dt_util.now() - timedelta(minutes=5)
-    manager.state.current_cycle_params = {"on_time_sec": 0, "off_time_sec": 300}
-    manager.state.cycle_active = True
-    
-    await manager.on_cycle_completed(0.0) 
-    assert manager.state.last_power == 0.0 # Realized power is 0%
-    
-    # ---------------------------------------------------------
-    # Case 2: Minimal Deactivation Delay (Forced ON)
-    # ---------------------------------------------------------
-    # Request high power (95%). Min deactivation is 10% (30s).
-    # 95% means 5% off = 15s. 15s < 30s. Forced to 100%.
-    
-    # Target 20. Current 18.1 (Delta 1.9).
-    # Coef_int=0.5 * 1.9 = 0.95 (95%)
+    await send_ext_temperature_change_event(entity, 20.0, now)
+    await entity.async_control_heating(force=True)
+
+    assert entity.on_percent == 0.01
+    assert scheduler._active_on_time_sec == 0
+    assert await complete_cycle() == 0.0
+
+    # Case 2 - the 95 % demand is above the minimum deactivation delay: the
+    # applied duty cycle is 100 %.
     await send_temperature_change_event(entity, 18.1, now)
-    
-    await entity.async_control_heating()
-    
-    assert abs(entity.on_percent - 0.95) < 0.001 # Requested 95%
-    
-    # 95% means 5% off which is below min deactivation delay (10%), so e_eff is 1.0 (forced ON)
-    manager.state.cycle_start_date = dt_util.now() - timedelta(minutes=5)
-    manager.state.current_cycle_params = {"on_time_sec": 300, "off_time_sec": 0}
-    manager.state.cycle_active = True
-    
-    await manager.on_cycle_completed(1.0)
-    assert manager.state.last_power == 1.0 # Realized 100%
-    
-    # ---------------------------------------------------------
-    # Case 3: Max On Percent Clamping
-    # ---------------------------------------------------------
-    # Set max_on_percent to 0.5
+    await entity.async_control_heating(force=True)
+
+    assert abs(entity.on_percent - 0.95) < 0.001
+    assert scheduler._active_on_time_sec == scheduler._cycle_duration_sec
+    assert await complete_cycle() == 1.0
+
+    # Case 3 - the demand is clamped to max_on_percent and no delay applies, so
+    # the applied duty cycle matches the clamped demand.
     entity._max_on_percent = 0.5
-    
-    # Request 95% again.
-    # Should be clamped to 50% by thermostat_prop.on_percent
-    # 50% is 150s. Delays are 30s. No timing forcing.
-    
-    # We need to force a recalculation/control heating
-    # Just calling control_heating again with same temps
-    await entity.async_control_heating()
-    
-    assert entity.on_percent == 0.5 # Clamped
-    
-    # 50% is not forced by min delays, so e_eff equals clamped requested on_percent
-    manager.state.cycle_start_date = dt_util.now() - timedelta(minutes=5)
-    manager.state.current_cycle_params = {"on_time_sec": 150, "off_time_sec": 150}
-    manager.state.cycle_active = True
-    
-    await manager.on_cycle_completed(0.5)
-    assert manager.state.last_power == 0.5 # Realized matches clamped
+    await entity.async_control_heating(force=True)
+
+    assert entity.on_percent == 0.5
+    assert await complete_cycle() == pytest.approx(0.5, abs=1e-3)
 
 
 class _FakeTpiThermostat:

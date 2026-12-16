@@ -11,6 +11,7 @@ from custom_components.versatile_thermostat.prop_algo_tpi import TpiAlgorithm
 from custom_components.versatile_thermostat.const import PROPORTIONAL_FUNCTION_TPI
 from custom_components.versatile_thermostat.cycle_scheduler import calculate_cycle_times
 from .commons import *  # pylint: disable=wildcard-import, unused-wildcard-import
+from .test_inhibition import climate_entry
 
 
 @pytest.mark.parametrize("expected_lingering_tasks", [True])
@@ -70,8 +71,6 @@ async def test_tpi_calculation(
     assert tpi_algo.calculated_on_percent == 0.4
     on_sec, off_sec, _ = calculate_cycle_times(tpi_algo.on_percent, entity.cycle_min, entity.minimal_activation_delay, entity.minimal_deactivation_delay)
     assert on_sec == 120
-    assert off_sec == 180
-
     assert off_sec == 180
 
     # Test minimal activation delay
@@ -240,53 +239,17 @@ async def test_minimal_deactivation_delay(
     assert off_sec == 60
 
 
-@pytest.mark.parametrize("expected_lingering_tasks", [True])
-@pytest.mark.parametrize("expected_lingering_timers", [True])
-async def test_wrong_tpi_parameters(
-    hass: HomeAssistant, skip_hass_states_is_state: None
-):  # pylint: disable=unused-argument
-    """Test the wrong TPI parameters"""
+def test_wrong_tpi_parameters():
+    """The TPI algorithm refuses a missing coefficient or a missing VTherm entity id"""
 
-    # Nominal case
-    try:
-        algo = TpiAlgorithm(
+    algo = TpiAlgorithm(0.6, 0.01, "entity_id")
+    assert algo
 
-            0.6,
-            0.01,
-            "entity_id",
-        )
-        # We should be there
-        assert True
-    except TypeError as e:
-        # the normal case
-        assert False
+    with pytest.raises(TypeError):
+        TpiAlgorithm(0.6, None, "entity_id")
 
-    # Test coef_ext
-    try:
-        algo = TpiAlgorithm(
-
-            0.6,
-            None,
-            "entity_id",
-        )
-        # We should not be there
-        assert False
-    except TypeError as e:
-        # the normal case
-        pass
-
-    # Test vtherm_entity_id
-    try:
-        algo = TpiAlgorithm(
-            0.6,
-            0.00001,
-            None,
-        )
-        # We should not be there
-        assert False
-    except TypeError as e:
-        # the normal case
-        pass
+    with pytest.raises(TypeError):
+        TpiAlgorithm(0.6, 0.00001, None)
 
 
 @pytest.mark.parametrize(
@@ -308,6 +271,10 @@ async def test_wrong_tpi_parameters(
         (1.1,               2.0,                14,          15,           0,               -1,     VThermHvacMode_HEAT, 0.04),
         # Above low negative threshold but below high threshold (no effect)
         (-1,                2.0,                15,          14.1,         0,               -1,     VThermHvacMode_HEAT, 0.24),
+        # Overshoot exactly on the high threshold is not above it (no cut, 0.04 uncut)
+        (0.5,               1.0,                14,          15,           0,                1,     VThermHvacMode_HEAT, 0.04),
+        # Overshoot just above the high threshold with a positive uncut value (cut to 0)
+        (0.5,               1.0,                14,          15.1,         0,                1,     VThermHvacMode_HEAT, 0.0),
         ## COOL mode
         # temp > target, No thresholds
         (0.0,               0.0,                14,          15,          29,                0,     VThermHvacMode_COOL, 0.25), #  0.1 + 0,15
@@ -321,8 +288,11 @@ async def test_wrong_tpi_parameters(
         (0.5,               1.1,                15,          14,          29,                1,     VThermHvacMode_COOL, 0.04),
         # Below low threshold (no effect)
         (1.1,               2,                  15,          14,          29,                1,     VThermHvacMode_COOL, 0.04),
-        # Above high threshold with a negative low threshold (clamp to 0)
-        (-1,                2.0,                14,          16.1,        29,               1,      VThermHvacMode_HEAT, 0.0),
+        # Above high threshold with a negative low threshold. The uncut value is
+        # +0.03 (0.1 * -2.1 + 0.01 * 24) so only the cut explains the 0.
+        (-1,                2.0,                14,          16.1,        -10,              1,      VThermHvacMode_HEAT, 0.0),
+        # Overshoot exactly on the high threshold in cool mode (no cut, 0.04 uncut)
+        (0.5,               1.0,                15,          14,          29,               -1,     VThermHvacMode_COOL, 0.04),
 
     ],
     # fmt: on
@@ -604,64 +574,19 @@ async def test_service_set_tpi_parameters_keeps_the_running_thermostat(
 @pytest.mark.parametrize("expected_lingering_tasks", [True])
 @pytest.mark.parametrize("expected_lingering_timers", [True])
 async def test_tpi_services_not_allowed_on_over_climate(hass: HomeAssistant, skip_hass_states_is_state, skip_turn_on_off_heater):
-    """Test that TPI services cannot be called on a VTherm over_climate."""
+    """The TPI parameter and auto-TPI services are refused on an over_climate VTherm"""
 
-    # Create a mock climate entity
-    climate_entity = MockClimate(
-        hass=hass,
-        unique_id="mock_climate_entity",
-        name="Mock Climate Entity",
-        entry_infos={},
+    set_entity_states(
+        hass, entity_id="climate.mock_climate", state=HVACMode.HEAT, attributes={"supported_features": ClimateEntityFeature.TARGET_TEMPERATURE}
     )
 
-    # with patch(
-    #     "custom_components.versatile_thermostat.underlyings.UnderlyingClimate.find_underlying_climate",
-    #     return_value=climate_entity,
-    # ):
-    # Initialize a VTherm over_climate (which doesn't use TPI algorithm)
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="TheOverClimateMockName",
-        unique_id="uniqueIdOverClimate",
-        data={
-            CONF_NAME: "TheOverClimateMockName",
-            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CLIMATE,
-            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
-            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
-            CONF_CYCLE_MIN: 5,
-            CONF_TEMP_MIN: 15,
-            CONF_TEMP_MAX: 30,
-            "eco_temp": 17,
-            "comfort_temp": 18,
-            "boost_temp": 19,
-            CONF_USE_WINDOW_FEATURE: False,
-            CONF_USE_MOTION_FEATURE: False,
-            CONF_USE_POWER_FEATURE: False,
-            CONF_USE_PRESENCE_FEATURE: False,
-            CONF_UNDERLYING_LIST: ["climate.mock_climate"],
-            CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_NONE,
-        },
+    entity: BaseThermostat = await create_thermostat(
+        hass, climate_entry(unique_id="tpiOverClimate"), "climate.theoverclimatemockname"
     )
-
-    # set a state for the underlying climate
-    set_entity_states(hass, entity_id="climate.mock_climate", state=HVACMode.HEAT, attributes={"supported_features": ClimateEntityFeature.TARGET_TEMPERATURE})
-
-    entity: BaseThermostat = await create_thermostat(hass, entry, "climate.theoverclimatemockname")
-    assert entity
     assert entity.is_over_climate is True
-
-    # Verify that the entity doesn't have a prop_algorithm (TPI is not used for over_climate)
     assert getattr(entity, "proportional_algorithm", None) is None
 
-    with pytest.raises(ServiceValidationError):
-        await entity.service_set_auto_tpi_mode(
-            auto_tpi_mode=True,
-            reinitialise=True,
-        )
-
-    # Try to call the service - it should raise an error or do nothing
-    # since over_climate doesn't use TPI algorithm
-    try:
+    with pytest.raises(ServiceValidationError, match="set_tpi_parameters service is only available"):
         await entity.service_set_tpi_parameters(
             tpi_coef_int=0.6,
             tpi_coef_ext=0.02,
@@ -670,13 +595,12 @@ async def test_tpi_services_not_allowed_on_over_climate(hass: HomeAssistant, ski
             tpi_threshold_low=-0.5,
             tpi_threshold_high=0.5,
         )
-        await hass.async_block_till_done()
 
-    except (ServiceValidationError, AttributeError) as e:
-        # This is also acceptable - if the service tries to access
-        # prop_algorithm attributes that don't exist
-        # or if the method itself doesn't exist (AttributeError)
-        pass
+    with pytest.raises(ServiceValidationError, match="set_auto_tpi_mode service is only available"):
+        await entity.service_set_auto_tpi_mode(
+            auto_tpi_mode=True,
+            reinitialise=True,
+        )
 
-    finally:
-        entity.remove_thermostat()
+    entity.remove_thermostat()
+    await hass.async_block_till_done()

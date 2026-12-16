@@ -17,6 +17,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.versatile_thermostat.thermostat_climate import (
     ThermostatOverClimate,
 )
+from custom_components.versatile_thermostat.underlyings import UnderlyingClimate
 
 from .commons import *  # pylint: disable=wildcard-import, unused-wildcard-import
 
@@ -289,7 +290,14 @@ async def test_over_climate_regulation_limitations(
     # change temperature so that the heating will start
     event_timestamp = now - timedelta(minutes=20)
 
-    with patch(
+    sent_temperatures: list[float] = []
+    original_set_temperature = UnderlyingClimate.set_temperature
+
+    async def spy_set_temperature(self, temperature, *args, **kwargs):
+        sent_temperatures.append(temperature)
+        return await original_set_temperature(self, temperature, *args, **kwargs)
+
+    with patch.object(UnderlyingClimate, "set_temperature", spy_set_temperature), patch(
         "custom_components.versatile_thermostat.const.NowClass.get_now",
         return_value=event_timestamp,
     ):
@@ -363,6 +371,8 @@ async def test_over_climate_regulation_limitations(
 
         # the regulated temperature should be under
         assert entity.regulated_target_temp <= old_regulated_temp
+        # ... and above the dtemp threshold, so the underlying is commanded
+        assert sent_temperatures[-1] == 17.5
 
         # 4. change temperature so that dtemp > 0.5 and time is > period_min (+ 3min)
         event_timestamp = now - timedelta(minutes=12)
@@ -374,6 +384,35 @@ async def test_over_climate_regulation_limitations(
         assert entity.regulated_target_temp != old_regulated_temp
         assert entity.regulated_target_temp >= entity.target_temperature
         assert entity.regulated_target_temp == 17 + 1.5
+        assert sent_temperatures[-1] == 18.5
+
+        underlying = entity.underlying_entity(0)
+        assert underlying.last_sent_temperature == 18.5
+
+        # 5. a regulation which lands on the temperature already sent is not sent again
+        sent_count = len(sent_temperatures)
+        event_timestamp = now - timedelta(minutes=9)
+        entity._set_now(event_timestamp)
+        await send_temperature_change_event(entity, 15.4, event_timestamp)
+        await send_ext_temperature_change_event(entity, 12, event_timestamp)
+        await hass.async_block_till_done()
+
+        assert entity.regulated_target_temp == 18.5
+        assert len(sent_temperatures) == sent_count
+        assert underlying.last_sent_temperature == 18.5
+
+        # 6. a regulation below the dtemp threshold does not justify a new command:
+        # the device keeps the last temperature it received.
+        underlying.mark_temperature_as_sent(18.7)
+        sent_count = len(sent_temperatures)
+        event_timestamp = now - timedelta(minutes=7)
+        entity._set_now(event_timestamp)
+        await send_temperature_change_event(entity, 15.4, event_timestamp)
+        await send_ext_temperature_change_event(entity, 12, event_timestamp)
+        await hass.async_block_till_done()
+
+        assert len(sent_temperatures) == sent_count
+        assert underlying.last_sent_temperature == 18.7
 
     entity.remove_thermostat()
 

@@ -372,7 +372,10 @@ async def test_bug_82(hass: HomeAssistant, skip_hass_states_is_state, skip_turn_
         await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
         assert entity.hvac_mode == VThermHvacMode_HEAT
 
-        # 2. activate security feature when date is expired
+        # 2. A stale measure must not put an over_climate VTherm into safety: the
+        # climate regulates itself (issue 99), so the safety can only be triggered
+        # by the VTherm own proportional algorithm, which an over_climate VTherm
+        # does not have.
         with patch(
             "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
         ) as mock_send_event, patch(
@@ -382,10 +385,44 @@ async def test_bug_82(hass: HomeAssistant, skip_hass_states_is_state, skip_turn_
 
             # set temperature to 15 so that on_percent will be > safety_min_on_percent (0.2)
             await send_temperature_change_event(entity, 15, event_timestamp)
-            # Should stay False
             assert entity.safety_state is not STATE_ON
             assert entity.preset_mode == "none"
-            # assert entity._saved_preset_mode == "none"
+
+            # 3. Now make the underlying climate really unavailable: the VTherm must
+            # neither fall into safety nor lose its requested mode.
+            await fake_underlying_climate.async_set_hvac_mode(STATE_UNAVAILABLE)
+            await hass.async_block_till_done()
+
+            underlying = entity.underlying_entity(0)
+            assert underlying.is_initialized is True
+            assert underlying.hvac_mode == STATE_UNAVAILABLE
+            assert hass.states.get(underlying.entity_id).state == STATE_UNAVAILABLE
+
+            await send_temperature_change_event(entity, 15, event_timestamp)
+            await hass.async_block_till_done()
+
+            assert entity.safety_state is not STATE_ON
+            assert entity.safety_manager.is_safety_detected is False
+            assert entity.preset_mode == "none"
+            assert entity.vtherm_hvac_mode == VThermHvacMode_HEAT
+            assert entity.requested_state.hvac_mode == VThermHvacMode_HEAT
+            # an unavailable device is not reported as active
+            assert entity.is_device_active is False
+            # neither a safety event nor a mode change was emitted
+            assert mock_send_event.call_args_list == []
+
+            # 4. The unavailability must not have left the VTherm stuck: once the
+            # underlying answers again, it is tracked again and the safety stays off.
+            await fake_underlying_climate.async_set_hvac_mode(HVACMode.HEAT)
+            await hass.async_block_till_done()
+
+            assert underlying.hvac_mode == VThermHvacMode_HEAT
+            await send_temperature_change_event(entity, 15, datetime.now(tz=tz))
+            await hass.async_block_till_done()
+
+            assert entity.safety_state is not STATE_ON
+            assert entity.vtherm_hvac_mode == VThermHvacMode_HEAT
+            assert mock_send_event.call_args_list == []
 
     entity.remove_thermostat()
 
