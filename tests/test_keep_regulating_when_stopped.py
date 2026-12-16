@@ -222,7 +222,7 @@ async def test_first_send_after_regulating_stopped_is_forced(hass: HomeAssistant
         now = now + timedelta(minutes=1)
         entity._set_now(now)
         # A first call outside heat/cool sends the raw target and doesn't use up the forced send
-        with patch.object(ThermostatOverClimate, "vtherm_hvac_mode", VThermHvacMode_FAN_ONLY), patch.object(ThermostatOverClimate, "hvac_off_reason", None), patch(
+        with patch.object(ThermostatOverClimate, "vtherm_hvac_mode", VThermHvacMode_AUTO), patch.object(ThermostatOverClimate, "hvac_off_reason", None), patch(
             "homeassistant.core.ServiceRegistry.async_call"
         ):
             await entity._send_regulated_temperature(force=False)

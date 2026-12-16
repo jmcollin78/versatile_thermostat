@@ -20,9 +20,14 @@ In `heat` and `cool` modes, a setpoint-regulated `over_climate` thermostat SHALL
 - **THEN** the regulator attenuates the accumulated error before accumulating the new step
 
 #### Scenario: Non-heat/cool active modes send raw target
-- **GIVEN** an `over_climate` thermostat operating in `dry` or `fan_only` mode
+- **GIVEN** an `over_climate` thermostat operating in an active non-heat/cool mode other than `fan_only` or `dry` (such as `auto`)
 - **WHEN** temperature control runs
 - **THEN** the thermostat sends the raw target temperature without applying PI self-regulation
+
+#### Scenario: Fan-only and dry modes do not send target temperature
+- **GIVEN** an `over_climate` thermostat or underlying climate in `fan_only` or `dry` mode
+- **WHEN** temperature control runs or `set_temperature` is invoked on that underlying climate
+- **THEN** no `climate.set_temperature` service call is sent to the underlying climate
 
 ### Requirement: Runtime self-regulation mode change
 The `set_auto_regulation_mode` service SHALL switch the self-regulation mode of a setpoint-regulated `over_climate` thermostat at runtime, resetting accumulated integral error and immediately recalculating and sending the regulated setpoint.
