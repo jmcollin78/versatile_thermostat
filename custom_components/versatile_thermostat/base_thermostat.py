@@ -2712,8 +2712,7 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
 
         handler = self._hass.data.get(DOMAIN, {}).get("log_handler")
         if handler is None:
-            _LOGGER.warning("%s - Log collector is not initialized", self._name)
-            return
+            raise HomeAssistantError(f"{self._name} - Log collector is not initialized: reload the integration to restore it")
 
         await async_export_logs(
             hass=self._hass,

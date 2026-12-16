@@ -68,6 +68,17 @@ The integration SHALL capture Versatile Thermostat logs in a thread-safe ring bu
 - **WHEN** `versatile_thermostat.download_logs` is called on a thermostat entity with `log_level: INFO`
 - **THEN** a log file named `vtherm_logs_<safe_name>_<YYYYMMDD_HHMMSS>.log` containing the config entry header and matching entries is written, files older than 24 hours are removed, and a persistent notification is created with a signed download link
 
+#### Scenario: Log collector available after a VTherm entry reload
+- **GIVEN** an instance whose only config entry is a thermostat, with no central configuration and no plugin registered
+- **WHEN** that entry is reloaded
+- **THEN** the existing log collector is re-attached to the reloaded entry, the records buffered before the reload remain readable, and `download_logs` and the log LLM tool keep working
+
+#### Scenario: Download fails when the log collector is missing
+- **GIVEN** a thermostat whose log collector is not available
+- **WHEN** `versatile_thermostat.download_logs` is called on it
+- **THEN** the service call fails with an explicit error instead of reporting success without exporting anything
+- **AND** the log LLM tool reports a `collector_unavailable` error
+
 ### Requirement: Signed HTTP log download endpoint
 The integration SHALL serve exported log files at `GET /api/versatile_thermostat/logs/{filename}` requiring authentication, validating strict filename format (`vtherm_logs_<name>_<YYYYMMDD>_<HHMMSS>.log`), and rejecting path traversal or missing files.
 

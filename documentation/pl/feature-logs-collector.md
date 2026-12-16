@@ -102,6 +102,8 @@ Plik jest tymczasowo przechowywany na serwerze Home Assistant w folderze dostęp
 
 > **Uwaga**: Stare pliki dzienników (> 24h) są automatycznie usuwane z serwera.
 
+> **Jeśli akcja zwraca `Log collector is not initialized`**: bufor pamięci nie został odtworzony przy starcie integracji. Przeładuj integrację Versatile Thermostat w **Ustawienia > Urządzenia i usługi** i uruchom akcję ponownie. Bufor jest zachowywany przy przeładowaniu, ale nie przy restarcie Home Assistant.
+
 > **Ważne**: Aby URL do pobrania był prawidłowy, musisz skonfigurować swój wewnętrzny lub zewnętrzny URL w **Ustawienia > System > Sieć** w Home Assistant. W przeciwnym razie URL może zawierać wewnętrzny adres IP kontenera Docker.
 
 ## Format i zawartość pliku dziennika

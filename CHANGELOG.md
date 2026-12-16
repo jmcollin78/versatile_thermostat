@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - Auto-fan is provided by the [`vtherm_auto_fan_extended`](https://github.com/jmcollin78/vtherm_auto_fan_extended) plugin. The core configuration, automatic fan control and `versatile_thermostat.set_auto_fan_mode` action are removed. Install and configure the plugin separately: legacy settings are deleted and not transferred, and automations using the removed action require updating.
 - Heating failure detection is provided by the [`vtherm_heating_failure_detection`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection) plugin. The core feature, its configuration and sensor are removed. Configure the plugin separately: legacy settings are deleted and not transferred. The former core sensor is removed from the entity registry; its entity ID, including any custom name, may change.
+- **Log collector restored after a reload**: reloading the only thermostat of an instance that has neither a central configuration nor a plugin dropped the in-memory log buffer, so `versatile_thermostat.download_logs` did nothing and the log LLM tool reported the collector as unavailable until Home Assistant was restarted. The collector feeding the VTherm loggers is re-attached when the entry is set up again: the buffered records survive the reload and both consumers keep working. When the collector is genuinely unavailable, the action now fails with an explicit error instead of appearing to succeed.
 
 ## [13.0.0] - 2026-12-14
 

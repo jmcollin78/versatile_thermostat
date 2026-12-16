@@ -76,6 +76,11 @@ The integration SHALL support reloading all entries via the `versatile_thermosta
 - **WHEN** the last Versatile Thermostat config entry is unloaded while external plugin algorithms or feature managers remain registered
 - **THEN** the integration unloads all platforms and keeps the shared plugin registry active
 
+#### Scenario: Reloading the last entry without plugins
+- **GIVEN** an instance whose only config entry is a thermostat, with no central configuration and no plugin registration
+- **WHEN** that entry is reloaded
+- **THEN** the shared log collector is restored for the reloaded entry, so the log download service and the log LLM tool keep operating without a Home Assistant restart
+
 ### Requirement: Event bus notifications
 When significant thermostat transitions occur, the integration SHALL fire typed events on the Home Assistant event bus containing the entity ID, thermostat name, and current state attributes.
 

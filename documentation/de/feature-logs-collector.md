@@ -102,6 +102,8 @@ Die Datei wird vorübergehend auf Ihrem Home Assistant-Server im über das lokal
 
 > **Hinweis**: Alte Protokolldateien (> 24h) werden automatisch vom Server gelöscht.
 
+> **Wenn die Aktion `Log collector is not initialized` meldet**: Der Speicherpuffer wurde beim Start der Integration nicht wiederhergestellt. Laden Sie die Integration Versatile Thermostat unter **Einstellungen > Geräte & Dienste** neu und rufen Sie die Aktion erneut auf. Der Puffer bleibt bei einem Neuladen erhalten, nicht jedoch bei einem Neustart von Home Assistant.
+
 > **Wichtig**: Damit die Download-URL korrekt ist, müssen Sie Ihre interne oder externe URL unter **Einstellungen > System > Netzwerk** in Home Assistant konfigurieren. Andernfalls kann die URL die interne IP-Adresse des Docker-Containers enthalten.
 
 > **Tipp**: Die heruntergeladene Datei kann direkt im [Log-Analyser](https://www.versatile-thermostat.org/de/debugger/) der Website geöffnet werden. Er stellt Temperaturen, Modi, Presets und Funktionen des Thermostats über den Zeitraum dar und zeigt die im Dateikopf gespeicherte Konfiguration an. Die Datei wird in Ihrem Browser analysiert: Es wird nichts hochgeladen.
