@@ -85,7 +85,7 @@ Contracts between VT and its plugins. The `vtherm_api` package (separate reposit
 ### Inhibition (`inhibition.py`, `VThermAPI`)
 
 - A plugin owns detection and policy and calls `await api.set_inhibition(entity_id, stop_underlyings)` / `unset_inhibition(entity_id)`; `is_inhibition_started` tells whether the thermostat restored its state at startup (before that both raise `InhibitionNotStartedError`).
-- The facade finds the climate entity and calls `async_set_inhibition` / `async_unset_inhibition` on it (`base_thermostat.py`), delegated to `inhibition_manager.py::InhibitionManager`, which owns the state, the command gate on all underlying commands and the effective HVAC resolution. Design: `documentation/tech-docs/inhibition_manager.md` (historical record).
+- The facade finds the climate entity and calls `async_set_inhibition` / `async_unset_inhibition` on it (`base_thermostat.py`), delegated to `inhibition_manager.py::InhibitionManager`, which owns the state, the command gate on all underlying commands and the effective HVAC resolution. Internals: `documentation/tech-docs/inhibition_manager.md`.
 
 ### Plugin climate (`plugin_climate.py`, `interfaces.py::InterfaceThermostat`)
 

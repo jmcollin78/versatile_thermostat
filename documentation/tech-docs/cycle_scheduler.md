@@ -1,32 +1,26 @@
 # CycleScheduler — Technical Documentation
 
-## 1. Problem Statement
+## 1. Why the Scheduler Is Centralized
 
-### 1.1 Previous Architecture
+### 1.1 Rejected Alternative: One Cycle Per Underlying
 
-Each `UnderlyingSwitch` independently managed its own ON/OFF cycle:
+Letting each `UnderlyingSwitch` manage its own ON/OFF cycle looks simpler: per-underlying timers, chained turn-on and turn-off callbacks, and a fixed startup offset (`idx * delta_cycle`) to stagger the underlyings. A valve would call `set_valve_open_percent()` from inside its own cycle method.
 
-```
-start_cycle() → _turn_on_later() → _turn_off_later() → _turn_on_later() → ...
-```
-
-A fixed initial delay (`initial_delay_sec = idx * delta_cycle`) was applied at startup to stagger the underlyings. After the first cycle, each underlying looped independently with no further coordination.
-
-For valves, `UnderlyingValve` handled its own `set_valve_open_percent()` call directly inside a cycle method.
+It breaks as soon as the thermostat has several underlyings, for the reasons below. Every timer therefore belongs to the single scheduler described in this note, and no underlying keeps its own timing.
 
 ### 1.2 Problems
 
 | #   | Problem                     | Description                                                                                                                        |
 | --- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Temporal drift**          | Cycles of multiple underlyings progressively desynchronized from the master thermostat cycle.                                      |
-| 2   | **SmartPI incompatibility** | SmartPI computes a single `on_percent` for one global cycle. Independent sub-cycles per underlying made power feedback incoherent. |
-| 3   | **False power feedback**    | `update_realized_power` did not match physical reality because underlyings were not synchronized to the master cycle.              |
-| 4   | **Static initial delay**    | `initial_delay_sec` was computed once and never adapted to the actual `on_percent` at each cycle.                                  |
-| 5   | **Scattered logic**         | Cycle management was duplicated across `UnderlyingSwitch`, `UnderlyingValve`, and `UnderlyingValveRegulation`.                     |
+| 1   | **Temporal drift**          | Independently timed underlyings progressively desynchronize from the master thermostat cycle.                                       |
+| 2   | **SmartPI incompatibility** | SmartPI computes a single `on_percent` for one global cycle. Independent sub-cycles per underlying make power feedback incoherent.  |
+| 3   | **False power feedback**    | `update_realized_power` cannot match physical reality when the underlyings are not synchronized to the master cycle.                |
+| 4   | **Static initial delay**    | A start offset computed once never adapts to the actual `on_percent` of each cycle.                                                |
+| 5   | **Scattered logic**         | Cycle management is duplicated across `UnderlyingSwitch`, `UnderlyingValve`, and `UnderlyingValveRegulation`.                      |
 
 ### 1.3 Illustration (2 heaters, 10-minute cycle)
 
-**Before** — independent cycles with fixed initial delay:
+Independent cycles started with a fixed offset diverge from the master cycle:
 ```
 R1: |==ON==|----OFF----|==ON==|----OFF----|==ON==|----OFF----|
 R2:      |==ON==|----OFF----|==ON==|----OFF----|==ON==|----OFF----|
@@ -36,22 +30,22 @@ R2:      |==ON==|----OFF----|==ON==|----OFF----|==ON==|----OFF----|
                          desynchronized)
 ```
 
-After a few cycles, R1 and R2 drift and no longer align with the master cycle.
+After a few cycles, R1 and R2 drift and no longer align with the master cycle. A scheduler that owns both timers cannot drift apart from itself.
 
 ---
 
-## 2. Solution: Centralized CycleScheduler
+## 2. Design: One Centralized CycleScheduler
 
 ### 2.1 Principle
 
-A single `CycleScheduler` per thermostat orchestrates all underlyings within a shared master cycle window. It replaces the per-underlying cycle logic for both switches and valves.
+A single `CycleScheduler` per thermostat orchestrates all underlyings within a shared master cycle window and owns the cycle logic of both switches and valves.
 
 ```
-BEFORE:
+Rejected:
   Handler → for each underlying: underlying.start_cycle(on_time, off_time)
              (each underlying loops independently)
 
-AFTER:
+Retained:
   Handler → cycle_scheduler.start_cycle(hvac_mode, on_percent, force)
              (scheduler computes timing internally and orchestrates all underlyings)
 ```
@@ -142,7 +136,7 @@ def calculate_cycle_times(
 | -------------------------------------- | ----------------------------------------------- |
 | `on_time > 0` and not `is_duration_sufficient(on_time, min_activation)`            | `on_time` forced to 0 (too short to be useful)  |
 | `on_time < cycle_sec` and not `is_duration_sufficient(off_time, min_deactivation)` | `on_time` forced to `cycle_sec` (stays full ON) |
-| `forced_by_timing = True`             | Handlers use this to update `realized_power`    |
+| `forced_by_timing = True`             | Handlers push the realised percent to the algorithm |
 
 `is_duration_sufficient` is the single duration predicate exported by `cycle_tick_logic.py`. It compares a phase at second precision: `round(duration_sec) >= minimum_sec`. A minimum of `0` adds no constraint. For a minimum of `1800` s, `1799.9` s is sufficient and `1728` s is not. Python rounds exact half seconds to the even integer: `9.5` s is sufficient for `10` s, while `10.5` s is insufficient for `11` s.
 
@@ -371,7 +365,7 @@ Where:
 ### 10.3 Cycle End and Interruptions
 
 The method applies in two crucial contexts:
-1. **Normal end (`_on_master_cycle_end`)**: Called with `nominal_cycle_duration`.
+1. **Normal end (`_on_master_cycle_end`)**: `start_cycle(force=True)` restarts the cycle, so the end callback is fired by `cancel_cycle()` with the realized `e_eff` and the `elapsed_ratio` of the finished cycle.
 2. **Interruption (`cancel_cycle`)**: If a running cycle (> 1.0s) is canceled (e.g., the setpoint is changed mid-cycle), a partial `e_eff` is computed over the actual elapsed time (`elapsed_sec`). The scheduler then triggers a notification (`on_cycle_completed(partial_e_eff)` callback), ensuring the regulation algorithms (like Smart-PI) properly integrate this slice of thermal history.
 
 ---
@@ -551,15 +545,14 @@ At each master cycle boundary:
 - `on_cycle_started(on_time_sec, off_time_sec, realized_on_percent, hvac_mode)` fires → algo stores params, updates power feedback
 - `on_cycle_completed(e_eff)` fires → algo reads stored params, runs learning
 
-### 13.5 Removal of `CycleManager`
+### 13.5 Algorithm Contract
 
-`CycleManager` — a polling-based abstract class with `process_cycle(timestamp, data_provider, event_sender, force)` — has been deleted. Algorithm classes that previously inherited from it (`AutoTpiManager`, `SmartPI`) now:
+The scheduler pushes events; it never polls the algorithm. The algorithm side (`AutoTpiManager`, and the SmartPI plugin outside the core):
 
-- Implement `on_cycle_started()` / `on_cycle_completed()` callbacks directly
-- Do not inherit from `CycleManager`
-- Are no longer driven by `process_cycle()` calls from handlers
+- Implements `on_cycle_started()` / `on_cycle_completed()` and registers them through `on_scheduler_ready()`
+- Receives no data provider and is never called from `control_heating()` to fetch a cycle
 
-Handlers no longer contain a `_data_provider` / `process_cycle()` block in `control_heating()`.
+A handler that needs the realised power obtains it through `update_realized_power()`, called from its own control path.
 
 ### 13.6 `update_realized_power()` — Heartbeat Requirement
 
@@ -624,50 +617,20 @@ This call is independent of the `on_cycle_started` callback (which fires only at
 
 ---
 
-## 15. Impact on Existing Code
+## 15. File Responsibilities
 
-### 15.1 Removed from `underlyings.py`
+| File                          | Responsibility                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `cycle_scheduler.py`          | Cycle orchestration, `calculate_cycle_times()`, HA timers, callbacks, `e_eff` integration                            |
+| `cycle_tick_logic.py`         | Pure tick logic, no Home Assistant dependency: `UnderlyingCycleState`, `compute_circular_offsets`, `compute_target_state`, `evaluate_need_on`, `evaluate_need_off`, `is_duration_sufficient`, `keep_on_duration_when_postponed` |
+| `underlyings.py`              | Executes `turn_on()` / `turn_off()` and keeps the device alive; holds no cycle timer any more                        |
+| `thermostat_switch.py`, `thermostat_valve.py`, `thermostat_climate_valve.py` | Call `_bind_scheduler(CycleScheduler(...))` in `post_init()`                               |
+| `thermostat_prop.py`          | `_bind_scheduler()` stores the scheduler and notifies the handler through `on_scheduler_ready()`                     |
+| `base_thermostat.py`          | `cycle_scheduler` property; `async_underlying_entity_turn_off()` calls `cancel_cycle()`                              |
+| `prop_handler_tpi.py`         | Imports `calculate_cycle_times`; calls `start_cycle(hvac_mode, on_percent, force)`; registers `AutoTpiManager` callbacks in `on_scheduler_ready()`; calls `update_realized_power()` on every heartbeat |
+| `auto_tpi_manager.py`         | Implements `on_cycle_started()` / `on_cycle_completed()` and stores the cycle parameters in `state.current_cycle_params` |
 
-| Class                       | Removed                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------------------ |
-| `UnderlyingEntity`          | `start_cycle()`, `_cancel_cycle()`, `turn_off_and_cancel_cycle()`                                |
-| `UnderlyingSwitch`          | `start_cycle()`, `_turn_on_later()`, `_turn_off_later()`, `_cancel_cycle()`, `initial_delay_sec` |
-| `UnderlyingValve`           | `start_cycle()`, `_async_cancel_cycle`, `_cancel_cycle()` call in `remove_entity()`              |
-| `UnderlyingValveRegulation` | `start_cycle()`                                                                                  |
-
-`UnderlyingSwitch` retains: `turn_on()`, `turn_off()`, `_should_be_on`, `_on_time_sec`, `_off_time_sec`, keep-alive logic.
-
-### 15.2 Deleted Files
-
-| File               | Reason                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| `timing_utils.py`  | `calculate_cycle_times()` moved to module level of `cycle_scheduler.py`                     |
-| `cycle_manager.py` | Abstract polling-based cycle detection; replaced by timer callbacks in `CycleScheduler`     |
-
-### 15.3 Added Files
-
-| File                  | Role                                                                                         |
-| --------------------- | -------------------------------------------------------------------------------------------- |
-| `cycle_tick_logic.py` | Pure tick scheduler logic: `UnderlyingCycleState`, `compute_circular_offsets`, `compute_target_state`, `evaluate_need_on`, `evaluate_need_off` |
-
-### 15.4 Modified Files
-
-| File                          | Change                                                                                                                                                                                                                                  |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `thermostat_switch.py`        | Calls `_bind_scheduler(CycleScheduler(...))` in `post_init()` passing delay attributes (set by `init_algorithm()` earlier in the call chain)                                                                                           |
-| `thermostat_valve.py`         | Same as above                                                                                                                                                                                                                           |
-| `thermostat_climate_valve.py` | Same as above                                                                                                                                                                                                                           |
-| `thermostat_prop.py`          | Added `_bind_scheduler()` to store scheduler and notify handler via `on_scheduler_ready()`; removed `_on_prop_cycle_start()` (dead code)                                                                                                |
-| `base_thermostat.py`          | `_cycle_scheduler = None` in `__init__`; `cycle_scheduler` property; `async_underlying_entity_turn_off()` calls `cancel_cycle()`; removed `_fire_cycle_start_callbacks()` (dead code); removed unused `asyncio` import                 |
-| `prop_handler_tpi.py`         | Imports `calculate_cycle_times` from `cycle_scheduler`; calls `start_cycle(hvac_mode, on_percent, force)`; implements `on_scheduler_ready()` to register `AutoTpiManager` callbacks; calls `update_realized_power()` on every heartbeat |
-| `prop_handler_smartpi.py`     | Same pattern as TPI handler; implements `on_scheduler_ready()` to register `SmartPI` algo callbacks                                                                                                                                     |
-| `auto_tpi_manager.py`         | Removed `CycleManager` inheritance; implements `on_cycle_started()` / `on_cycle_completed()` callbacks; stores cycle params in `state.current_cycle_params`                                                                             |
-| `prop_algo_smartpi.py`        | Removed `CycleManager` inheritance; added `cycle_min` property; simplified `on_cycle_completed()`; added `reset_cycle_state()` method                                                                                                   |
-
-### 15.5 Unaffected Files
-
-- `prop_algo_tpi.py` (pure TPI algorithm)
-- Config flow, services, feature managers
+`prop_algo_tpi.py`, the config flow, the services and the feature managers are independent of the scheduler.
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines stale-sensor safety mode for proportional thermostats, automatic repair of divergent underlying device states, and user/automation lock protection with optional PIN codes and auto-relock.
+Defines stale-sensor safety mode for proportional thermostats, the expected state a cycling switch adopts at startup, automatic repair of divergent underlying device states, and user/automation lock protection with optional PIN codes and auto-relock.
 
 ## Requirements
 
@@ -44,6 +44,29 @@ When `repair_incorrect_state` is enabled, the thermostat SHALL check each underl
 - **GIVEN** an underlying device that fails to adopt repaired state for 5 consecutive control cycles
 - **WHEN** the 6th through 9th control cycles run
 - **THEN** repair attempts are skipped with error logs, and repair attempts resume after the cooldown resets
+
+### Requirement: Underlying switch expectation adoption and OFF safety
+A cycling `over_switch` underlying SHALL keep its expected ON/OFF state unknown until the first state it can decode against its configured ON and OFF command values, adopt that observation without issuing any command, and stay inactive for keep-alive and repair while the expectation is unknown; it SHALL skip an ON repair while the thermostat HVAC mode is `off` or its demand (`on_percent`) is zero, and SHALL turn the switch off when the thermostat is `off` and the switch is observed active.
+
+#### Scenario: First decodable observation is adopted without commanding
+- **GIVEN** an `over_switch` underlying that has not yet received a decodable state
+- **WHEN** the underlying reports a state matching its configured ON command value
+- **THEN** the expected state becomes `on` and no command is sent to the switch
+
+#### Scenario: Repair waits for a known expectation
+- **GIVEN** an `over_switch` underlying whose expected state is still unknown while the switch reports `on`
+- **WHEN** a control cycle triggers the repair check
+- **THEN** no turn-on and no turn-off command is sent
+
+#### Scenario: No ON repair behind an OFF thermostat or without demand
+- **GIVEN** an `over_switch` thermostat that expects its switch `on` while the switch is observed `off`
+- **WHEN** a control cycle runs while the thermostat HVAC mode is `off`, or while its `on_percent` is zero
+- **THEN** the turn-on repair is skipped, and the switch stays off
+
+#### Scenario: Active switch turned off when the thermostat is off
+- **GIVEN** an `over_switch` thermostat whose underlying switch is observed active
+- **WHEN** the initial state check runs while the thermostat HVAC mode is `off`
+- **THEN** the switch is turned off, while an observed inactive switch on a heating thermostat is left untouched
 
 ### Requirement: Thermostat lock, code validation, and auto-relock
 The `lock` and `unlock` services SHALL persist lock state across restarts, validate exact match of the 4-digit `lock_code` on both locking and unlocking when configured (raising an error on mismatch or when neither `lock_users` nor `lock_automations` is enabled), block configured user and/or automation mutation calls while allowing internal regulation and protections, and automatically re-lock after `auto_relock_sec` seconds when positive.

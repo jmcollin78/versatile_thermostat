@@ -1,7 +1,6 @@
 # InhibitionManager — Technical Documentation
 
-> French version: [inhibition_manager-fr.md](inhibition_manager-fr.md).
-> What the feature must do is in the [specification](../../openspec/specs/plugin-runtime-contracts/spec.md); why it is designed this way is in the [design](issue-2087-inhibition-design.md). This document explains **how `inhibition_manager.py` works**, so that the code can be read and changed safely.
+> What the feature must do is in the [specification](../../openspec/specs/plugin-runtime-contracts/spec.md). This document explains **how `inhibition_manager.py` works**, so that the code can be read and changed safely.
 
 ## 1. The idea in one minute
 
@@ -236,7 +235,7 @@ Home Assistant writes the restore states (the attributes a VTherm gets back afte
 **If you change …**
 
 - **a place that sends commands to a device**: make sure it goes through `hass_services_async_call` or `UnderlyingSwitch.turn_on/turn_off`, otherwise the gate does not see it;
-- **a new underlying type**: check `async_inhibition_stop` (default: `turn_off()`); override it if `turn_off` skips the command based on the reported state, or does not exist. If the type caches what it last sent, implement `async_inhibition_resync` (see `base-classes.md`);
+- **a new underlying type**: check `async_inhibition_stop` (default: `turn_off()`); override it if `turn_off` skips the command based on the reported state, or does not exist. If the type caches what it last sent, implement `async_inhibition_resync` (see "Core Components" in [underlyings.md](underlyings.md));
 - **startup**: `restore_state` must stay before anything that can command a device;
 - **`update_states`**: the entry and the exit rely on `update_states(force=True)` walking every underlying when `requested_state` and `current_state` are marked changed.
 

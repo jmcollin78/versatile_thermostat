@@ -28,7 +28,7 @@ Sent by `send_vtherm_event` (`const.py`; payload = data + `entity_id`, `name`, `
 ## 4. Logging
 - Modules use `get_vtherm_logger(__name__)` from `vtherm_api.log_collector` (a `Logger` subclass that always feeds the collector, whatever the configured level). Logger root: `custom_components.versatile_thermostat`. Messages are prefixed with the thermostat name (`"%s - ..."`), which the collector uses to filter per VTherm.
 - Users enable HA-level debug with `logger:` `logs:` `custom_components.versatile_thermostat: debug` (very verbose; old method, see `documentation/en/troubleshooting.md`, "Enable Logs").
-- Log collector (recommended): a single ring buffer `VThermLogHandler` stored in `hass.data[DOMAIN]["log_handler"]`, created in `async_setup` (`__init__.py`). Retention `log_buffer_max_age_hours` (YAML `versatile_thermostat:` key, default = the `vtherm_api` constant `DEFAULT_MAX_AGE_HOURS`; the user doc may state a different value, check `documentation/en/reference.md`). Action `versatile_thermostat.download_logs` (`services.yaml`; fields `log_level`, `period_start`, `period_end`; default period = last 60 min) writes a file and shows a persistent notification with a download link on an HTTP endpoint registered by `async_register_log_download_endpoint`. Docs: `documentation/en/feature-logs-collector.md`, design in `documentation/tech-docs/log-collector.md`.
+- Log collector (recommended): a single ring buffer `VThermLogHandler` stored in `hass.data[DOMAIN]["log_handler"]`, created in `async_setup` (`__init__.py`). Retention `log_buffer_max_age_hours` (YAML `versatile_thermostat:` key, default = the `vtherm_api` constant `DEFAULT_MAX_AGE_HOURS`; the user doc may state a different value, check `documentation/en/reference.md`). Action `versatile_thermostat.download_logs` (`services.yaml`; fields `log_level`, `period_start`, `period_end`; default period = last 60 min) writes a file and shows a persistent notification with a download link on an HTTP endpoint registered by `async_register_log_download_endpoint`. Docs: `documentation/en/feature-logs-collector.md`. The collector itself lives in `vtherm_api` (`vtherm_api.log_collector`), not in this repository.
 - Logs are in memory only: lost on HA restart.
 
 ## 5. LLM / MCP package (`llm/`)
@@ -37,7 +37,7 @@ Sent by `send_vtherm_event` (`const.py`; payload = data + `entity_id`, `name`, `
 - Write tools: `set_temperature`, `set_preset`, `set_hvac_mode`, `set_tpi_coefficients` (confirmation token for large changes).
 - Helpers: `llm/diagnostics.py` (log reading, plugin diagnostics), `llm/central_configuration.py` (scoped central-config snapshot, deliberately excludes lock codes and templates), `llm/diagnostic_time.py` (strict timestamps).
 - `recorder_export.py`: raw Recorder reads (`read_recorder_history`) and paged export (`async_export_history`) over recorded climate fields only (current temperature, target, hvac_action, preset_mode, unit), shared by `get_history` and TPI analysis (`tpi_history.py`, `tpi_identification.py`).
-- No HA `diagnostics.py` platform exists (verified; the log-collector design doc lists it as a rejected alternative).
+- No HA `diagnostics.py` platform exists: the collector exposes the buffer through its own service and HTTP download endpoint instead, because the diagnostics platform is designed for state dumps and offers neither level nor period filtering.
 
 ## 6. Symptom -> where to look
 

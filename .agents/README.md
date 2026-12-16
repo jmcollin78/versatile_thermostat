@@ -39,4 +39,4 @@ Admission test, promotion step and pruning rules: `workflows/memory-maintenance.
 - Code references are backticked repo-relative paths, optionally `path::Symbol`; `check_memory.py` verifies they exist.
 - The external package is named "the `vtherm_api` package (separate repository)"; never cite a local path to it.
 - No dates, issue or pull-request numbers, plan or review identifiers, people names, URLs or entity ids of real installations.
-- `documentation/tech-docs/` contains historical design records, not the current behavioural specification. Read one only when the task concerns that topic, and verify it against the code.
+- `documentation/tech-docs/` contains internal technical notes on how a mechanism is built, never behavioural requirements. Read one only when the task concerns that topic, and verify it against the code.
