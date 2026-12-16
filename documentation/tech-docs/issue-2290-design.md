@@ -1,12 +1,12 @@
 # Conception technique — issue #2290 : compteur d'appareils actifs de la chaudière centrale
 
-| Élément                       | Valeur                                                                                                          |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Issue                         | [#2290](https://github.com/jmcollin78/versatile_thermostat/issues/2290)                                         |
-| Spécification de référence    | [`issue-2290-central-boiler-active-device-count.md`](../specs/issue-2290-central-boiler-active-device-count.md) |
-| Rapport de revue de référence | [`issue-2290-review.md`](./issue-2290-review.md)                                                                |
-| Branche                       | `fix/2290-central-boiler-active-device-counter`                                                                 |
-| Statut                        | Conception proposée, soumise à validation ; aucune implémentation, aucun test exécuté                           |
+| Élément                       | Valeur                                                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Issue                         | [#2290](https://github.com/jmcollin78/versatile_thermostat/issues/2290)                              |
+| Spécification de référence    | [Exigences OpenSpec sur la chaudière centrale](../../openspec/specs/central-mode-and-boiler/spec.md) |
+| Rapport de revue de référence | [`issue-2290-review.md`](./issue-2290-review.md)                                                     |
+| Branche                       | `fix/2290-central-boiler-active-device-counter`                                                      |
+| Statut                        | Conception proposée, soumise à validation ; aucune implémentation, aucun test exécuté                |
 
 ## 1. Problème et cause racine
 

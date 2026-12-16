@@ -1,13 +1,13 @@
 # Revue post-développement — issue #2292 : durée égale au minimum d'activation ou de désactivation
 
-| Élément                  | Valeur                                                                                                                                             |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Issue                    | [#2292](https://github.com/jmcollin78/versatile_thermostat/issues/2292)                                                                            |
-| Référence de comparaison | `HEAD` (`7da31a1`) contre l'arbre de travail non commité                                                                                           |
-| Documents de référence   | [revue pré-dev](./issue-2292-review.md), [spécification](../specs/issue-2292-min-duration-equality.md), [conception](./issue-2292-design.md)       |
-| Nature de la revue       | Lecture du diff, mesures et mutations exécutées hors dépôt, tests exécutés. Aucun fichier du dépôt n'a été modifié par la revue, hormis ce rapport |
-| Décision actuelle        | **Approuver** : aucun constat bloquant ni élevé sur l'implémentation à la seconde, voir [§14](#14-revue-finale-de-limplémentation-à-la-seconde)    |
-| Décision historique      | ~~Corriger avant approbation~~ : verdict **obsolète** de la version à tolérance de 10 ms (§1 à §12), remplacé par le §14                           |
+| Élément                  | Valeur                                                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Issue                    | [#2292](https://github.com/jmcollin78/versatile_thermostat/issues/2292)                                                                                                               |
+| Référence de comparaison | `HEAD` (`7da31a1`) contre l'arbre de travail non commité                                                                                                                              |
+| Documents de référence   | [revue pré-dev](./issue-2292-review.md), [exigences OpenSpec sur le contrôle des cycles](../../openspec/specs/switch-and-cycle-control/spec.md), [conception](./issue-2292-design.md) |
+| Nature de la revue       | Lecture du diff, mesures et mutations exécutées hors dépôt, tests exécutés. Aucun fichier du dépôt n'a été modifié par la revue, hormis ce rapport                                    |
+| Décision actuelle        | **Approuver** : aucun constat bloquant ni élevé sur l'implémentation à la seconde, voir [§14](#14-revue-finale-de-limplémentation-à-la-seconde)                                       |
+| Décision historique      | ~~Corriger avant approbation~~ : verdict **obsolète** de la version à tolérance de 10 ms (§1 à §12), remplacé par le §14                                                              |
 
 Les sections 1 à 12 conservent, à titre d'historique **obsolète**, les constats et mesures de la version à tolérance de 10 ms ; leur verdict « corriger avant approbation » ne s'applique plus. La section 13 consigne l'implémentation autorisée à la seconde, rapportée par l'implémenteur. La section 14 est la revue indépendante finale de cette implémentation et porte le verdict actuel.
 
@@ -31,7 +31,7 @@ Fait vérifié : aucun changement dans le chemin `pending`, `feature_repair_inco
 
 ## 2. Exigences et critères
 
-FR-001 à FR-015, BR-001 à BR-010 et AC-001 à AC-013 de la [spécification](../specs/issue-2292-min-duration-equality.md). Décision d'architecture de la conception : prédicat unique `is_duration_sufficient` dans le module pur, quatre points d'appel, alignement de la valeur publiée sur le minimum.
+Les critères FR-001 à FR-015, BR-001 à BR-010 et AC-001 à AC-013 de la spécification historique ont servi de base à la vérification ; le comportement actuel est décrit dans la [capacité OpenSpec de contrôle des cycles](../../openspec/specs/switch-and-cycle-control/spec.md). Décision d'architecture de la conception : prédicat unique `is_duration_sufficient` dans le module pur, quatre points d'appel, alignement de la valeur publiée sur le minimum.
 
 ## 3. Composants inspectés
 
@@ -234,7 +234,7 @@ Revue indépendante exécutée par le relecteur sur l'arbre de travail non commi
 
 ### 14.1 Périmètre et exigences
 
-- Huit fichiers modifiés, tous attendus : [cycle_tick_logic.py](../../custom_components/versatile_thermostat/cycle_tick_logic.py), [cycle_scheduler.py](../../custom_components/versatile_thermostat/cycle_scheduler.py), [test_cycle_tick_logic.py](../../tests/test_cycle_tick_logic.py), [test_cycle_scheduler.py](../../tests/test_cycle_scheduler.py), la [spécification](../specs/issue-2292-min-duration-equality.md), la [conception](./issue-2292-design.md) et les deux documents [cycle_scheduler.md](./cycle_scheduler.md) / [cycle_scheduler-fr.md](./cycle_scheduler-fr.md). Le rapport est le neuvième (non suivi).
+- Huit fichiers modifiés, tous attendus : [cycle_tick_logic.py](../../custom_components/versatile_thermostat/cycle_tick_logic.py), [cycle_scheduler.py](../../custom_components/versatile_thermostat/cycle_scheduler.py), [test_cycle_tick_logic.py](../../tests/test_cycle_tick_logic.py), [test_cycle_scheduler.py](../../tests/test_cycle_scheduler.py), la spécification fonctionnelle historique, la [conception](./issue-2292-design.md) et les deux documents [cycle_scheduler.md](./cycle_scheduler.md) / [cycle_scheduler-fr.md](./cycle_scheduler-fr.md). Le comportement actuel est décrit dans la [capacité OpenSpec de contrôle des cycles](../../openspec/specs/switch-and-cycle-control/spec.md). Le rapport est le neuvième (non suivi).
 - `git diff HEAD --stat` vide sur `vtherm_api`, `vtherm_smartpi`, `prop_algo_tpi.py`, `prop_handler_tpi.py` et `feature_repair_incorrect_state_manager.py`. Le chemin `pending` (`_active_on_time_sec > 0`) n'est pas modifié. Aucun changement de configuration, de constante ni de traduction.
 - Exigences : FR-001..015, BR-001..010 et AC-001..015 de la spécification ; décision mainteneur validée : `round(duration_sec) >= minimum_sec`, demi-seconde Python vers l'entier pair et limite proche de la demi-seconde déjà définies, non rouvertes.
 
@@ -282,7 +282,7 @@ Les retards de 20 et 100 ms (ON à offset `3600` et OFF) échouent avec le préd
 
 Observations non bloquantes :
 
-1. *Observation, documentation* : la [conception](./issue-2292-design.md) annonce un statut validé et réalisé ([L8](./issue-2292-design.md#L8)) mais conserve, en fin de §10, des formulations au futur : « le code local conserve `1e-2` tant que cette étape n'est pas réalisée » et « ni l'implémentation ni sa validation applicative ne sont acquises » ([L362-L366](./issue-2292-design.md#L362-L366)). La [spécification](../specs/issue-2292-min-duration-equality.md#L10) garde aussi le statut « Proposée ». Ces textes sont des enregistrements de conception autorisés et non touchés par cette revue ; aucune conséquence fonctionnelle. Recommandation facultative : les aligner avant clôture.
+1. *Observation, documentation* : la [conception](./issue-2292-design.md) annonce un statut validé et réalisé ([L8](./issue-2292-design.md#L8)) mais conserve, en fin de §10, des formulations au futur : « le code local conserve `1e-2` tant que cette étape n'est pas réalisée » et « ni l'implémentation ni sa validation applicative ne sont acquises » ([L362-L366](./issue-2292-design.md#L362-L366)). Le statut « Proposée » de la spécification historique correspondait à l'état de la proposition à l'époque. Ces textes sont des enregistrements de conception autorisés et non touchés par cette revue ; aucune conséquence fonctionnelle. Recommandation facultative : aligner les formulations restantes avant clôture.
 2. *Observation, périmètre* : [cycle_tick_logic.py](../../custom_components/versatile_thermostat/cycle_tick_logic.py) contient des suppressions d'espaces en fin de ligne sans rapport (cinq lignes de commentaires et de séparateurs). Elles n'ont aucun effet fonctionnel ; `git diff -w` ramène le diff de production à 24 insertions et 5 suppressions pour les deux fichiers. À conserver ou à retirer selon la convention du mainteneur.
 
 Points positifs : prédicat de trois lignes, un seul point de vérité pour la planification, l'exécution et le report ; tests écrits à partir du comportement observable ; mutations de comparaison, d'arrondi, d'alignement et de garde de report toutes détectées ; documentation EN/FR cohérente ; paragraphe TPI/SmartPI conservé dans les deux langues ([EN L155](./cycle_scheduler.md#L155), [FR L155](./cycle_scheduler-fr.md#L155)) ; barrière orpheline française supprimée, 46 barrières de code dans chacun des deux documents ; plus aucune mention de `1e-2`, `1e-6`, `10 ms` ni `1 µs`.

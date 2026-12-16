@@ -54,7 +54,7 @@ Python version: the one required by the Home Assistant release pinned in `requir
 ## Repository map (short)
 
 - `custom_components/versatile_thermostat/` - the integration: thermostat classes (`base_thermostat.py`, `thermostat_*.py`), feature managers (`feature_*_manager.py`), underlyings (`underlyings.py`), cycle scheduler and proportional algorithms, config flow, platforms, `llm/`, `translations/`.
-- `tests/` - pytest suite. `openspec/specs/` holds current behavioural requirements and `openspec/changes/` holds proposed changes. `documentation/<lang>/` contains user docs; `documentation/tech-docs/` and `documentation/specs/` are historical per-topic design records, not the current specification. `CHANGELOG.md` (single English changelog), `README*.md`, `CONTRIBUTING*.md`.
+- `tests/` - pytest suite. `openspec/specs/` holds current behavioural requirements and `openspec/changes/` holds proposed changes. `documentation/<lang>/` contains user docs; `documentation/tech-docs/` contains historical technical design records, not the current specification. `CHANGELOG.md` (single English changelog), `README*.md`, `CONTRIBUTING*.md`.
 - Full map: `.agents/context/architecture.md`.
 
 ## Two memory tiers

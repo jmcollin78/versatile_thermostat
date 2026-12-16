@@ -1,13 +1,13 @@
 # Revue post-développement — issue #2290 : compteur d'appareils actifs de la chaudière centrale
 
-| Élément                  | Valeur                                                                                                                                                                  |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Issue                    | [#2290](https://github.com/jmcollin78/versatile_thermostat/issues/2290)                                                                                                 |
-| Commit examiné           | `858b17b` « Fix central boiler active-device synchronization », comparé à son premier parent `0860c36`                                                                  |
-| Branche                  | `fix/2290-central-boiler-active-device-counter`                                                                                                                         |
-| Évaluation pré-dev       | [issue-2290-review.md](./issue-2290-review.md) (non modifiée)                                                                                                           |
-| Spécification, conception| [spécification](../specs/issue-2290-central-boiler-active-device-count.md), [conception](./issue-2290-design.md) (§3 et §12)                                           |
-| Décision                 | **Approuvé.** Aucun constat bloquant ni élevé ; réserves mineures non bloquantes (§5)                                                                                   |
+| Élément                   | Valeur                                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Issue                     | [#2290](https://github.com/jmcollin78/versatile_thermostat/issues/2290)                                                                                |
+| Commit examiné            | `858b17b` « Fix central boiler active-device synchronization », comparé à son premier parent `0860c36`                                                 |
+| Branche                   | `fix/2290-central-boiler-active-device-counter`                                                                                                        |
+| Évaluation pré-dev        | [issue-2290-review.md](./issue-2290-review.md) (non modifiée)                                                                                          |
+| Spécification, conception | [exigences OpenSpec sur la chaudière centrale](../../openspec/specs/central-mode-and-boiler/spec.md), [conception](./issue-2290-design.md) (§3 et §12) |
+| Décision                  | **Approuvé.** Aucun constat bloquant ni élevé ; réserves mineures non bloquantes (§5)                                                                  |
 
 ## 1. Périmètre et référence
 
@@ -29,16 +29,16 @@ AC-001 à AC-015 de la spécification (bilingue). Pas d'exigence déduite en deh
 
 ## 4. Validations exécutées (par le relecteur)
 
-| Commande / vérification | Résultat |
-| --- | --- |
-| `pytest` sur `test_central_boiler.py`, `test_central_boiler_startup.py`, `test_check_initial_state.py` avec `--timeout=9 -p no:respx` (réglages CI) | **117 passed**, 5 avertissements de dépendances, 13,83 s |
-| Mutation A : production du parent (`0860c36`) + tests du commit, copie hors dépôt, `test_central_boiler_startup.py` | 13 failed, 29 passed : **13 des 19 cas ajoutés sont rouges** sur le code d'origine (les 4 cas du scénario principal, AC-003 ×2, AC-005 ×3, AC-007 ×2, AC-012, AC-013) |
-| Mutation B seule (parent + `base_thermostat.py` du commit) | 2 failed (AC-012, AC-013), 40 passed : le scénario principal passe avec B, même écoute annulée |
-| Mutation C seule (parent + `sensor.py` du commit) | 5 failed, 37 passed : échecs = les 2 cas « écoute annulée » du scénario principal et les 3 cas d'API/gestionnaire/capteur manquants |
-| Sonde jetable hors dépôt, `over_switch` et `over_valve` : état tardif du sous-jacent, comparé parent / commit | compteur = 1 sur le parent **et** sur le commit dans l'ordonnancement sondé (voir O-2) |
-| `git diff --check 858b17b^ 858b17b` | code 0 |
-| `python3 .agents/scripts/check_memory.py` | 0 erreur, 0 avertissement |
-| Diagnostics éditeur | aucun dans `tests/test_central_boiler_startup.py` ; 6 diagnostics préexistants dans `base_thermostat.py` / `sensor.py`, sur des lignes non modifiées (`logging` inutilisé, concaténations implicites ×2, argument inutilisé, `cancel_candidates`, `pass`) |
+| Commande / vérification                                                                                                                             | Résultat                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pytest` sur `test_central_boiler.py`, `test_central_boiler_startup.py`, `test_check_initial_state.py` avec `--timeout=9 -p no:respx` (réglages CI) | **117 passed**, 5 avertissements de dépendances, 13,83 s                                                                                                                                                                                                  |
+| Mutation A : production du parent (`0860c36`) + tests du commit, copie hors dépôt, `test_central_boiler_startup.py`                                 | 13 failed, 29 passed : **13 des 19 cas ajoutés sont rouges** sur le code d'origine (les 4 cas du scénario principal, AC-003 ×2, AC-005 ×3, AC-007 ×2, AC-012, AC-013)                                                                                     |
+| Mutation B seule (parent + `base_thermostat.py` du commit)                                                                                          | 2 failed (AC-012, AC-013), 40 passed : le scénario principal passe avec B, même écoute annulée                                                                                                                                                            |
+| Mutation C seule (parent + `sensor.py` du commit)                                                                                                   | 5 failed, 37 passed : échecs = les 2 cas « écoute annulée » du scénario principal et les 3 cas d'API/gestionnaire/capteur manquants                                                                                                                       |
+| Sonde jetable hors dépôt, `over_switch` et `over_valve` : état tardif du sous-jacent, comparé parent / commit                                       | compteur = 1 sur le parent **et** sur le commit dans l'ordonnancement sondé (voir O-2)                                                                                                                                                                    |
+| `git diff --check 858b17b^ 858b17b`                                                                                                                 | code 0                                                                                                                                                                                                                                                    |
+| `python3 .agents/scripts/check_memory.py`                                                                                                           | 0 erreur, 0 avertissement                                                                                                                                                                                                                                 |
+| Diagnostics éditeur                                                                                                                                 | aucun dans `tests/test_central_boiler_startup.py` ; 6 diagnostics préexistants dans `base_thermostat.py` / `sensor.py`, sur des lignes non modifiées (`logging` inutilisé, concaténations implicites ×2, argument inutilisé, `cancel_candidates`, `pass`) |
 
 Rapportés par l'implémenteur et l'orchestrateur, non rejoués : 265 tests de familles voisines, soit 382 au total. Non exécutés : suite complète, instance Home Assistant réelle.
 
@@ -95,16 +95,16 @@ Aucun défaut factuel de comportement n'a été établi. Aucun constat bloquant,
 
 ## 7. Couverture et limites
 
-| Exigence | Preuve | Discrimine le défaut (parent rouge) |
-| --- | --- | --- |
-| AC-001, AC-002, AC-009 | scénario principal (4 combinaisons) | oui |
-| AC-003 | `test_delayed_activation_after_underlying_initialisation` | oui |
-| AC-005 | `test_initial_counter_refresh_with_missing_component` (méthode privée) | oui |
-| AC-007 | `test_counter_excludes_only_offline_devices` | oui |
-| AC-012, AC-013 | cas d'écoute et de réarmement | oui |
-| AC-004, AC-006, AC-008, AC-011, AC-014 | cas dédiés | non (invariants) |
-| AC-010 | 117 tests rejoués ; 265 non rejoués | — |
-| AC-015 | bornes dans deux tests | partiel |
+| Exigence                               | Preuve                                                                 | Discrimine le défaut (parent rouge) |
+| -------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------- |
+| AC-001, AC-002, AC-009                 | scénario principal (4 combinaisons)                                    | oui                                 |
+| AC-003                                 | `test_delayed_activation_after_underlying_initialisation`              | oui                                 |
+| AC-005                                 | `test_initial_counter_refresh_with_missing_component` (méthode privée) | oui                                 |
+| AC-007                                 | `test_counter_excludes_only_offline_devices`                           | oui                                 |
+| AC-012, AC-013                         | cas d'écoute et de réarmement                                          | oui                                 |
+| AC-004, AC-006, AC-008, AC-011, AC-014 | cas dédiés                                                             | non (invariants)                    |
+| AC-010                                 | 117 tests rejoués ; 265 non rejoués                                    | —                                   |
+| AC-015                                 | bornes dans deux tests                                                 | partiel                             |
 
 Limites : pas de suite complète, pas d'instance Home Assistant réelle, aucune mesure de charge, familles `over_switch`/`over_valve` non couvertes par un test d'état tardif, généralité du défaut à ces familles non observée.
 

@@ -53,6 +53,11 @@ The integration SHALL expose `set_inhibition`, `unset_inhibition`, and `is_inhib
 - **WHEN** a plugin calls `set_inhibition` with `stop_underlyings: true`
 - **THEN** the effective HVAC mode becomes `off` (`hvac_off_inhibition`), active cycles cancel and underlyings stop inside the entry transaction, and subsequent normal underlying commands are blocked
 
+#### Scenario: Inhibition leaves underlyings untouched when stop is disabled
+- **GIVEN** a started, ready thermostat with an active underlying
+- **WHEN** a plugin calls `set_inhibition` with `stop_underlyings: false`
+- **THEN** the effective HVAC mode becomes `off` (`hvac_off_inhibition`), no underlying stop command is sent on entry, and subsequent normal underlying commands are blocked
+
 #### Scenario: Inhibition exit reconciles state and rolls back on failure
 - **GIVEN** an inhibited thermostat where an underlying fails during exit reconciliation
 - **WHEN** a plugin calls `unset_inhibition`

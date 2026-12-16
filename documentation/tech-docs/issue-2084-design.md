@@ -4,7 +4,7 @@
 - **Version :** 1.1
 - **Date :** 2026-10-10
 - **Propriétaire :** Projet Versatile Thermostat
-- **Sources normatives :** [rapport approuvé](issue-2084-review.md), [spécification fonctionnelle française](../specs/issue-2084_fr.md) et [functional specification](../specs/issue-2084_en.md)
+- **Sources normatives :** [rapport approuvé](issue-2084-review.md), [exigences OpenSpec sur les presets](../../openspec/specs/state-and-presets/spec.md)
 - **Code et tests inspectés :** [base_thermostat.py](../../custom_components/versatile_thermostat/base_thermostat.py), [state_manager.py](../../custom_components/versatile_thermostat/state_manager.py), [vtherm_preset.py](../../custom_components/versatile_thermostat/vtherm_preset.py), [vtherm_central_api.py](../../custom_components/versatile_thermostat/vtherm_central_api.py), [number.py](../../custom_components/versatile_thermostat/number.py), [feature_safety_manager.py](../../custom_components/versatile_thermostat/feature_safety_manager.py), [vtherm_state.py](../../custom_components/versatile_thermostat/vtherm_state.py), [test_state_manager.py](../../tests/test_state_manager.py), [test_safety.py](../../tests/test_safety.py), [test_last_seen.py](../../tests/test_last_seen.py) et [test_temp_number.py](../../tests/test_temp_number.py)
 
 ## 1. Objectif, périmètre et exigences couvertes

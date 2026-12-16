@@ -28,6 +28,11 @@ When central boiler control is enabled in central configuration, the integration
 - **WHEN** boiler demand sensors recalculate
 - **THEN** the sleeping thermostat contributes `0` active devices and `0` active power to central boiler demand
 
+#### Scenario: Startup recount includes already-active underlyings
+- **GIVEN** a participating thermostat whose underlying became active before its state change could be counted by the central boiler sensor
+- **WHEN** all of the thermostat's underlyings finish initialization
+- **THEN** the central boiler sensor recalculates from current participant states and includes the thermostat's active underlying count
+
 ### Requirement: Central boiler activation thresholds and startup guard
 The central boiler manager SHALL activate the boiler when either `boiler_activation_threshold` (if `> 0`) is met by active device count (`>=`) or `boiler_power_activation_threshold` (if `> 0`) is met by total active power (`>=`), and deactivate it when no enabled threshold is met, suppressing all boiler decisions during startup or global reload until all participating thermostats finish initializing and both demand sensors report known values.
 

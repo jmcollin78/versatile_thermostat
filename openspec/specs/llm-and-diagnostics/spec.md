@@ -32,6 +32,26 @@ The integration SHALL provide read-only LLM tools to list thermostats (`list_vth
 - **WHEN** `diagnose` or `get_status` builds the central configuration snapshot
 - **THEN** only inherited configuration groups are included and sensitive fields such as lock codes or boiler templates are never exported
 
+#### Scenario: Log query reports bounded results and truncation
+- **GIVEN** an exposed thermostat with more than 5000 collector entries matching the requested time range and `min_level: WARNING`
+- **WHEN** `get_logs` is called with valid offset-bearing timestamps and `min_level: WARNING`
+- **THEN** it returns the last 5000 matching entries in collector insertion order and reports the selected, returned, and omitted counts with truncation indicated
+
+#### Scenario: Log query defaults to the last hour and DEBUG
+- **GIVEN** an exposed thermostat with collector entries from the last hour
+- **WHEN** `get_logs` is called without `start_time`, `end_time`, or `min_level`
+- **THEN** the query uses the current UTC time as its end, one hour earlier as its start, and `DEBUG` as the minimum level
+
+#### Scenario: Log query rejects invalid time bounds
+- **GIVEN** an exposed thermostat with an available log collector
+- **WHEN** `get_logs` is called with a timestamp that has no timezone offset or with a start later than its end
+- **THEN** it returns a structured parameter or period error without reading the collector
+
+#### Scenario: Plugin query identifies incomplete discovery
+- **GIVEN** a configured plugin link whose diagnostics source is unavailable or cannot be fully inspected
+- **WHEN** `get_plugins` reads the thermostat's plugin information
+- **THEN** the result marks discovery or diagnostics as partial and reports the relevant error instead of presenting the available information as complete
+
 ### Requirement: Control and TPI optimization LLM tools
 The integration SHALL provide control LLM tools (`set_temperature`, `set_preset`, `set_hvac_mode`) and a 3-stage TPI optimization workflow (`check_tpi_optimization`, `analyze_tpi_coefficients`, `set_tpi_coefficients`), enforcing authenticated control permissions, parameter bounds, two-step token confirmation (600-second TTL) for large TPI coefficient changes (`|Δcoef_int| >= 0.15`, `|Δcoef_ext| >= 0.01`, or `>= 50%` relative change), and readback verification up to 5 seconds.
 

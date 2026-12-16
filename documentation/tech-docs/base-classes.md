@@ -928,7 +928,7 @@ requested state, and closes a single command gate at the underlying boundary: on
 the optional entry stop and the exit reconciliation pass. Its state is published and
 restored under `specific_states.inhibition` once used. Until that restore has run
 at startup (`is_inhibition_started`, also exposed by the facade), both calls
-raise `InhibitionNotStartedError` (exported by `vtherm_api`). Without any call, nothing changes. See the [specification](../specs/issue-2087-inhibition-spec.md), the
+raise `InhibitionNotStartedError` (exported by `vtherm_api`). Without any call, nothing changes. See the [specification](../../openspec/specs/plugin-runtime-contracts/spec.md), the
 [design](issue-2087-inhibition-design.md) and, for how the manager works,
 [inhibition_manager.md](inhibition_manager.md).
 

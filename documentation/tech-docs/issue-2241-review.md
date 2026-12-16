@@ -68,8 +68,8 @@ a delayed callback restarts grace at the actual send. Fan spacing/reprogramming 
 
 ## Tests, risks and next gate
 
-The [bilingual specification](../specs/issue-2241-repair-delay.md) retains FR-001..005,
-BR-001..005 and AC-001..010: same functional scope and acceptance coverage.
+The current [safety-and-protections capability](../../openspec/specs/safety-and-protections/spec.md)
+defines the repair grace and retry behavior; the issue criteria remain historical.
 Adapt existing tests only after renewed user validation authorizing development:
 - Manager boundaries `< 10`, `== 10`, `> 10 s`, four types, public-property mocks,
   mixed objects/dates and independent pair/climate clocks; assert skipped checks not called.

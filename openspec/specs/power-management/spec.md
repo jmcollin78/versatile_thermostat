@@ -38,6 +38,11 @@ Before turning on an underlying switch or setting an underlying climate to `heat
 - **WHEN** the cycle scheduler attempts to turn on an underlying switch
 - **THEN** the turn-on is refused, overpowering state becomes `on`, active underlyings are turned off, the effective preset switches to `power`, and `versatile_thermostat_power_event` (`type: start`) is fired
 
+#### Scenario: Startup reservation counts only marginal relay power
+- **GIVEN** a power-managed over-switch thermostat with three underlying switches and `device_power` of `750 W`, where two switches are known to be active
+- **WHEN** startup power is checked for each identified underlying
+- **THEN** each known-active switch contributes `0 W` of marginal startup power and a switch not known to be active contributes `250 W`
+
 #### Scenario: Turning thermostat off clears overpowering state
 - **GIVEN** a thermostat currently in overpowering state
 - **WHEN** the thermostat's effective HVAC mode becomes `off` or `sleep`

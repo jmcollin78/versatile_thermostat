@@ -4,7 +4,7 @@
 - **Version :** 2.1
 - **Date :** 2026-10-10
 - **Propriétaire :** Projet Versatile Thermostat
-- **Sources :** [spécification française](../specs/issue-2091_fr.md), [spécification anglaise](../specs/issue-2091_en.md), [rapport](issue-2091-review.md), [référence](../../custom_components/versatile_thermostat/strings.json), [traductions](../../custom_components/versatile_thermostat/translations/), [flux](../../custom_components/versatile_thermostat/config_flow.py) et [CI](../../.github/workflows/pull.yml)
+- **Sources :** [rapport](issue-2091-review.md), [référence](../../custom_components/versatile_thermostat/strings.json), [traductions](../../custom_components/versatile_thermostat/translations/), [flux](../../custom_components/versatile_thermostat/config_flow.py) et [CI](../../.github/workflows/pull.yml)
 
 > L’annexe 1.0 est archivée et non normative. La présente section 2.1 est la seule conception applicable à l’extension `auto_tpi_cooling_rate`.
 
@@ -125,7 +125,7 @@ Risques : état `cs`/`fr` différent de l’audit annoncé (ré-auditer avant é
 - **Date :** 2026-10-10
 - **Propriétaire :** Projet Versatile Thermostat
 - **Issue :** [#2091 — Translation error](https://github.com/jmcollin78/versatile_thermostat/issues/2091)
-- **Sources normatives :** [revue de l’issue #2091](issue-2091-review.md), [spécification française #2091](../specs/issue-2091_fr.md), [spécification anglaise #2091](../specs/issue-2091_en.md)
+- **Sources normatives :** [revue de l’issue #2091](issue-2091-review.md)
 - **Éléments techniques vérifiés :** [référence de traduction](../../custom_components/versatile_thermostat/strings.json), [traduction polonaise](../../custom_components/versatile_thermostat/translations/pl.json), [flux d’options](../../custom_components/versatile_thermostat/config_flow.py), [CI de pull request](../../.github/workflows/pull.yml)
 - **Périmètre de modification fonctionnelle :** exclusivement deux valeurs de [pl.json](../../custom_components/versatile_thermostat/translations/pl.json). Ce document est la seule autre modification prévue dans cette phase de conception.
 

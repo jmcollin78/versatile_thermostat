@@ -5,7 +5,7 @@
 - **Date :** 2026-10-13
 - **Proprietaire / Owner :** Projet Versatile Thermostat / Versatile Thermostat project
 - **Perimetre / Scope :** Issue #2109, point 1.1 uniquement / item 1.1 only
-- **Sources normatives / Normative sources :** [rapport valide](issue-2109-review.md), [specification fonctionnelle francaise](../specs/issue-2109-energy-multi-relay_fr.md), [functional specification](../specs/issue-2109-energy-multi-relay_en.md)
+- **Sources normatives / Normative sources :** [rapport valide](issue-2109-review.md), [exigences OpenSpec de gestion de puissance](../../openspec/specs/power-management/spec.md)
 - **Code et tests inspectes / Inspected code and tests :** [thermostat_switch.py](../../custom_components/versatile_thermostat/thermostat_switch.py), [cycle_scheduler.py](../../custom_components/versatile_thermostat/cycle_scheduler.py), [feature_power_manager.py](../../custom_components/versatile_thermostat/feature_power_manager.py), [test_power.py](../../tests/test_power.py), [test_cycle_scheduler.py](../../tests/test_cycle_scheduler.py) et [test_sensors.py](../../tests/test_sensors.py)
 
 ---

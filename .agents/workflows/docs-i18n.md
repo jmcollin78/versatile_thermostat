@@ -6,7 +6,6 @@
 - Source language: no single declared source (unverified). English is the most complete folder and the reference for parity checks. The project authors in French or English and the translation agent profile in `.github/agents/` translates French to English. Write or update English and French together, then propagate to `de`, `cs`, `pl`.
 - `README.md`, `CONTRIBUTING.md` (English) and `README-<lang>.md`, `CONTRIBUTING-<lang>.md` for `fr`, `de`, `cs`, `pl`. Each README carries a language switch line near the top listing all five READMEs; keep it identical in every language.
 - `documentation/tech-docs/`: per-topic technical notes (architecture, design, specification and review records, some with `-fr`/`_fr` twins). Historical design records, often in French or both languages; not user docs, not translated systematically. Read one only when the task is about its topic.
-- `documentation/specs/`: per-topic historical specification files (`_en`/`_fr` pairs for most). Same status as tech-docs; use `openspec/specs/` for current behavioural requirements.
 - Release notes: the single English `CHANGELOG.md` at the repository root, newest release first, `## [X.Y.Z] - YYYY-MM-DD` headings. It is not translated; the READMEs keep only the latest release chapter and link to it.
 
 ## Rules for documentation

@@ -3,7 +3,7 @@
 | Élément                       | Valeur                                                                                                     |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Issue                         | [#2292](https://github.com/jmcollin78/versatile_thermostat/issues/2292)                                    |
-| Spécification de référence    | [`issue-2292-min-duration-equality.md`](../specs/issue-2292-min-duration-equality.md)                      |
+| Spécification de référence    | [Exigences OpenSpec sur le contrôle des cycles](../../openspec/specs/switch-and-cycle-control/spec.md)     |
 | Rapport de revue de référence | [`issue-2292-review.md`](./issue-2292-review.md)                                                           |
 | Statut                        | Conception validée à la précision de la seconde ; implémentation autorisée et réalisée                     |
 | Version                       | 1.0                                                                                                        |
