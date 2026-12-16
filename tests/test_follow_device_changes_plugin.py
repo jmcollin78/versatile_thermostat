@@ -16,7 +16,11 @@ from custom_components.versatile_thermostat.const import CONF_UNDERLYING_LIST
 # An empty plugin directory is a valid namespace package, so the package alone
 # does not tell whether the plugin is installed: the module used below does.
 # A plugin which is installed but broken raises its own import error.
-if importlib.util.find_spec("custom_components.vtherm_follow_device_changes.manager") is None:
+try:
+    _plugin_spec = importlib.util.find_spec("custom_components.vtherm_follow_device_changes.manager")
+except ModuleNotFoundError:
+    _plugin_spec = None
+if _plugin_spec is None:
     pytest.skip(
         "the optional vtherm_follow_device_changes plugin is not installed",
         allow_module_level=True,
