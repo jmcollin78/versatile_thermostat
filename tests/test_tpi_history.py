@@ -206,6 +206,157 @@ def test_source_resolution_multiple_switches_and_unsupported_virtual():
             TPIHistory.resolve_sources(None, thermostat)
 
 
+@pytest.mark.parametrize(
+    ("overrides", "entry_overrides", "diagnostic_keys", "expected_error"),
+    [
+        (
+            {"is_over_switch": True, "is_over_valve": True},
+            {},
+            ["safety_state"],
+            "ambiguous_thermostat_type",
+        ),
+        (
+            {"is_over_switch": False, "is_over_climate": True, "have_valve_regulation": False},
+            {},
+            ["safety_state"],
+            "unsupported_thermostat_type",
+        ),
+        (
+            {"is_initialized": False},
+            {},
+            ["safety_state"],
+            "vtherm_not_initialized",
+        ),
+        (
+            {"native_temperature_unit": "°F"},
+            {},
+            ["safety_state"],
+            "unsupported_temperature_unit",
+        ),
+        (
+            {},
+            {"temperature_sensor_entity_id": None},
+            ["safety_state"],
+            "missing_internal_temperature",
+        ),
+        (
+            {"ext_temp_sensor_entity_id": None},
+            {},
+            ["safety_state"],
+            "missing_external_temperature",
+        ),
+        (
+            {},
+            {"underlying_entity_ids": []},
+            ["safety_state"],
+            "missing_heating_history",
+        ),
+        (
+            {},
+            {"underlying_entity_ids": ["switch.first", "switch.first"]},
+            ["safety_state"],
+            "ambiguous_heating_history",
+        ),
+        (
+            {},
+            {"underlying_entity_ids": ["select.heater"]},
+            ["safety_state"],
+            "ambiguous_heating_history",
+        ),
+        (
+            {},
+            {"vswitch_off_command": ["turn_off"]},
+            ["safety_state"],
+            "ambiguous_heating_history",
+        ),
+        (
+            {},
+            {},
+            [],
+            "missing_exclusion_history",
+        ),
+        (
+            {},
+            {"use_power_feature": True},
+            ["safety_state"],
+            "missing_exclusion_history",
+        ),
+        (
+            {},
+            {"use_window_feature": True},
+            ["safety_state"],
+            "missing_exclusion_history",
+        ),
+        (
+            {"cycle_min": 0},
+            {},
+            ["safety_state"],
+            "unsupported_cycle_length",
+        ),
+        (
+            {"cycle_min": 2.5},
+            {},
+            ["safety_state"],
+            "unsupported_cycle_length",
+        ),
+        (
+            {"cycle_min": float("nan")},
+            {},
+            ["safety_state"],
+            "unsupported_cycle_length",
+        ),
+    ],
+)
+def test_resolve_sources_refusals(
+    overrides, entry_overrides, diagnostic_keys, expected_error
+):
+    """Refuse missing temperature/heater/exclusion history, wrong units, and invalid cycle lengths."""
+    from unittest.mock import Mock
+
+    entry_infos = {
+        "temperature_sensor_entity_id": "sensor.inside",
+        "underlying_entity_ids": ["switch.heater"],
+        **entry_overrides,
+    }
+    thermostat = SimpleNamespace(
+        **{
+            "entity_id": "climate.test",
+            "proportional_function": "tpi",
+            "auto_tpi_manager": None,
+            "is_over_switch": True,
+            "is_over_valve": False,
+            "is_over_climate": False,
+            "have_valve_regulation": False,
+            "is_initialized": True,
+            "native_temperature_unit": "°C",
+            "cycle_min": 5,
+            "ext_temp_sensor_entity_id": "sensor.outside",
+            "entry_infos": entry_infos,
+            **overrides,
+        }
+    )
+    native_runtime(thermostat)
+    entries = [
+        SimpleNamespace(
+            domain="binary_sensor",
+            platform="versatile_thermostat",
+            translation_key=key,
+            entity_id=f"binary_sensor.{key}",
+        )
+        for key in diagnostic_keys
+    ]
+    registry = Mock()
+    with patch(
+        "custom_components.versatile_thermostat.tpi_history.er.async_get",
+        return_value=registry,
+    ), patch(
+        "custom_components.versatile_thermostat.tpi_history.er.async_entries_for_config_entry",
+        return_value=entries,
+    ):
+        with pytest.raises(IdentificationError, match=expected_error):
+            TPIHistory.resolve_sources(None, thermostat)
+
+
 @pytest.fixture
 def mock_recorder_before_hass(recorder_db_url):
     """Prepare the database before the project's autouse HA fixture starts."""

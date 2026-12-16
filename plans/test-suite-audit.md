@@ -77,32 +77,32 @@ corresponding requirement is absent from every test or that all branch
 combinations are reachable. Confirm each scenario against the current contract
 and assert its externally visible result.
 
-- [ ] Cover the real configuration validation paths in
+- [x] Cover the real configuration validation paths in
   [`validate_input`](../custom_components/versatile_thermostat/config_flow.py#L195):
   unknown entity, conflicting window-detection methods, invalid virtual-switch
   command and invalid lock code. Verify the form-level error, not only the
   helper's return value.
-- [ ] Cover valid and invalid virtual-switch command formats and command-list
+- [x] Cover valid and invalid virtual-switch command formats and command-list
   counts in
   [`check_vswitch_configuration`](../custom_components/versatile_thermostat/config_flow.py#L381),
   including a non-switch underlying that requires explicit on/off commands.
-- [ ] Verify cleanup of disabled window, motion, power, presence and boiler
+- [x] Verify cleanup of disabled window, motion, power, presence and boiler
   fields in
   [`async_step_finalize`](../custom_components/versatile_thermostat/config_flow.py#L1158),
   while retaining configured values for enabled features.
-- [ ] Exercise the TPI parameter service's locked, missing-algorithm,
+- [x] Exercise the TPI parameter service's locked, missing-algorithm,
   missing-entry and central-configuration refusal paths in
   [`service_set_tpi_parameters`](../custom_components/versatile_thermostat/prop_handler_tpi.py#L395),
   checking both the error or no-op and the absence of configuration writes.
-- [ ] Exercise source-resolution refusals in
+- [x] Exercise source-resolution refusals in
   [`resolve_sources`](../custom_components/versatile_thermostat/tpi_history.py#L70):
   missing temperature/heater history, missing required exclusion history,
   unsupported temperature unit and invalid cycle duration. Preserve explicit
   refusal rather than accepting fabricated zero history.
-- [ ] Cover sleeping, off, first increment and subsequent increment in
+- [x] Cover sleeping, off, first increment and subsequent increment in
   [`incremente_energy`](../custom_components/versatile_thermostat/thermostat_valve.py#L451),
   using a valve thermostat and asserting the energy value and state publication.
-- [ ] Exercise the actual LLM tool handlers for setting
+- [x] Exercise the actual LLM tool handlers for setting
   [`temperature`](../custom_components/versatile_thermostat/llm/__init__.py#L734),
   [`preset`](../custom_components/versatile_thermostat/llm/__init__.py#L845)
   and [`HVAC mode`](../custom_components/versatile_thermostat/llm/__init__.py#L950).

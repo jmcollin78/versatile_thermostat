@@ -604,3 +604,131 @@ async def test_tpi_services_not_allowed_on_over_climate(hass: HomeAssistant, ski
 
     entity.remove_thermostat()
     await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_service_set_tpi_parameters_refusal_paths(
+    hass: HomeAssistant, skip_hass_states_is_state, skip_turn_on_off_heater, fake_underlying_switch: MockSwitch, init_central_config
+):
+    """service_set_tpi_parameters refuses locked, central-config, missing-algorithm and missing-entry calls without writing config."""
+    # 1. Locked thermostat: silent no-op without modifying parameters or config entry
+    locked_entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="TpiLocked",
+        unique_id="tpiLocked",
+        data={
+            CONF_NAME: "TpiLocked",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH,
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_USE_WINDOW_FEATURE: False,
+            CONF_USE_MOTION_FEATURE: False,
+            CONF_USE_POWER_FEATURE: False,
+            CONF_USE_PRESENCE_FEATURE: False,
+            CONF_UNDERLYING_LIST: ["switch.mock_switch"],
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_TPI_COEF_INT: 0.3,
+            CONF_TPI_COEF_EXT: 0.01,
+            CONF_MINIMAL_ACTIVATION_DELAY: 30,
+            CONF_MINIMAL_DEACTIVATION_DELAY: 0,
+            CONF_LOCK_USERS: True,
+            CONF_LOCK_AUTOMATIONS: True,
+        },
+    )
+    locked_entity: BaseThermostat = await create_thermostat(hass, locked_entry, "climate.tpilocked")
+    await locked_entity.service_lock()
+    assert locked_entity.lock_manager.is_locked is True
+
+    with patch(
+        "custom_components.versatile_thermostat.prop_handler_tpi.async_update_entry_without_reload"
+    ) as mock_update:
+        result = await locked_entity.service_set_tpi_parameters(tpi_coef_int=0.9, tpi_coef_ext=0.05)
+
+    assert result is None
+    assert locked_entity.proportional_algorithm.tpi_coef_int == 0.3
+    assert locked_entity.proportional_algorithm.tpi_coef_ext == 0.01
+    assert locked_entry.data[CONF_TPI_COEF_INT] == 0.3
+    mock_update.assert_not_called()
+    locked_entity.remove_thermostat()
+
+    # 2. Central TPI configuration: raises ServiceValidationError without writing config
+    central_tpi_entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="TpiCentral",
+        unique_id="tpiCentral",
+        data={
+            CONF_NAME: "TpiCentral",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH,
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_USE_WINDOW_FEATURE: False,
+            CONF_USE_MOTION_FEATURE: False,
+            CONF_USE_POWER_FEATURE: False,
+            CONF_USE_PRESENCE_FEATURE: False,
+            CONF_UNDERLYING_LIST: ["switch.mock_switch"],
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_USE_TPI_CENTRAL_CONFIG: True,
+        },
+    )
+    central_entity: BaseThermostat = await create_thermostat(hass, central_tpi_entry, "climate.tpicentral")
+    initial_int = central_entity.proportional_algorithm.tpi_coef_int
+    with patch(
+        "custom_components.versatile_thermostat.prop_handler_tpi.async_update_entry_without_reload"
+    ) as mock_update, pytest.raises(ServiceValidationError, match="central TPI configuration"):
+        await central_entity.service_set_tpi_parameters(tpi_coef_int=0.8)
+
+    assert central_entity.proportional_algorithm.tpi_coef_int == initial_int
+    assert CONF_TPI_COEF_INT not in central_tpi_entry.data
+    mock_update.assert_not_called()
+    central_entity.remove_thermostat()
+
+    # 3. Missing algorithm and missing config entry: both raise ServiceValidationError without writing config
+    local_entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="TpiLocal",
+        unique_id="tpiLocal",
+        data={
+            CONF_NAME: "TpiLocal",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH,
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_USE_WINDOW_FEATURE: False,
+            CONF_USE_MOTION_FEATURE: False,
+            CONF_USE_POWER_FEATURE: False,
+            CONF_USE_PRESENCE_FEATURE: False,
+            CONF_UNDERLYING_LIST: ["switch.mock_switch"],
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_TPI_COEF_INT: 0.3,
+            CONF_TPI_COEF_EXT: 0.01,
+        },
+    )
+    local_entity: BaseThermostat = await create_thermostat(hass, local_entry, "climate.tpilocal")
+    saved_algo = local_entity.prop_algorithm
+    local_entity.prop_algorithm = None
+    with patch(
+        "custom_components.versatile_thermostat.prop_handler_tpi.async_update_entry_without_reload"
+    ) as mock_update, pytest.raises(ServiceValidationError, match="No TPI algorithm"):
+        await local_entity.service_set_tpi_parameters(tpi_coef_int=0.8)
+    assert local_entry.data[CONF_TPI_COEF_INT] == 0.3
+    mock_update.assert_not_called()
+
+    local_entity.prop_algorithm = saved_algo
+    await hass.config_entries.async_remove(local_entry.entry_id)
+    with patch(
+        "custom_components.versatile_thermostat.prop_handler_tpi.async_update_entry_without_reload"
+    ) as mock_update, pytest.raises(ServiceValidationError, match="No config entry"):
+        await local_entity.service_set_tpi_parameters(tpi_coef_int=0.8)
+    assert local_entity.proportional_algorithm.tpi_coef_int == 0.3
+    mock_update.assert_not_called()
+
+    await hass.async_block_till_done()

@@ -1554,3 +1554,572 @@ async def test_config_flow_central_boiler_template_validation(hass: HomeAssistan
             "central_boiler",
         )
     assert str(err.value) == CONF_CENTRAL_BOILER_ACTIVATION_SRV
+
+
+async def test_config_flow_validate_input_unknown_entity_form_error(hass: HomeAssistant, init_vtherm_api):
+    """Unknown entity ids produce a form-level unknown_entity error on the offending field."""
+    hass.states.async_set("sensor.mock_temp_sensor", "20.0")
+
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={"next_step_id": "main"},
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "main"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_NAME: "UnknownEntityTest",
+            CONF_TEMP_SENSOR: "sensor.missing_temp_sensor",
+            CONF_CYCLE_MIN: 5.0,
+            CONF_DEVICE_POWER: 1.0,
+            CONF_USE_MAIN_CENTRAL_CONFIG: False,
+        },
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "main"
+    assert result["errors"] == {CONF_TEMP_SENSOR: "unknown_entity"}
+
+    # Supplying an existing temperature sensor advances to the specific main step
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_NAME: "UnknownEntityTest",
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_CYCLE_MIN: 5.0,
+            CONF_DEVICE_POWER: 1.0,
+            CONF_USE_MAIN_CENTRAL_CONFIG: False,
+        },
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "main"
+
+    hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+async def test_config_flow_validate_input_vswitch_and_lock_form_errors(
+    hass: HomeAssistant, skip_hass_states_get, init_central_config
+):
+    """Invalid virtual switch commands and lock codes produce form-level errors."""
+    result = await _start_over_switch_flow(hass)
+    assert result["type"] == FlowResultType.MENU
+
+    # Re-open the type step with an invalid virtual-switch command
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "type"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_UNDERLYING_LIST: ["switch.mock_switch"],
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_VSWITCH_ON_CMD_LIST: ["invalid command"],
+        },
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "type"
+    assert result["errors"] == {"base": "vswitch_configuration_incorrect"}
+
+    # Fixing the command allows returning to the menu
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_UNDERLYING_LIST: ["switch.mock_switch"],
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_VSWITCH_ON_CMD_LIST: ["switch.turn_on"],
+        },
+    )
+    assert result["type"] == FlowResultType.MENU
+
+    # Open the lock step and select local lock settings
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "lock"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={CONF_USE_LOCK_CENTRAL_CONFIG: False}
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "lock"
+
+    # Non-4-digit lock code produces lock_code_incorrect on the form
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_LOCK_CODE: "12a",
+            CONF_LOCK_USERS: True,
+            CONF_LOCK_AUTOMATIONS: True,
+            CONF_AUTO_RELOCK_SEC: 30,
+        },
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "lock"
+    assert result["errors"] == {"base": "lock_code_incorrect"}
+
+    hass.config_entries.flow.async_abort(result["flow_id"])
+
+    # A valid 4-digit lock code in a clean flow is accepted and returns to the menu
+    result = await _start_over_switch_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "lock"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={CONF_USE_LOCK_CENTRAL_CONFIG: False}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_LOCK_CODE: "1234",
+            CONF_LOCK_USERS: True,
+            CONF_LOCK_AUTOMATIONS: True,
+            CONF_AUTO_RELOCK_SEC: 30,
+        },
+    )
+    assert result["type"] == FlowResultType.MENU
+
+    hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+async def test_config_flow_validate_input_conflicting_window_detection_form_error(
+    hass: HomeAssistant, skip_hass_states_get, init_vtherm_api
+):
+    """Conflicting window sensor and auto-window thresholds yield a form-level error."""
+    from custom_components.versatile_thermostat.config_flow import VersatileThermostatConfigFlow
+    from custom_components.versatile_thermostat.config_schema import STEP_CENTRAL_WINDOW_DATA_SCHEMA
+
+    flow = VersatileThermostatConfigFlow()
+    flow.hass = hass
+    flow._infos[CONF_WINDOW_SENSOR] = "binary_sensor.window_sensor"
+
+    result = await flow.generic_step(
+        "window",
+        STEP_CENTRAL_WINDOW_DATA_SCHEMA,
+        {
+            CONF_WINDOW_DELAY: 30,
+            CONF_WINDOW_OFF_DELAY: 30,
+            CONF_WINDOW_AUTO_OPEN_THRESHOLD: 3.0,
+            CONF_WINDOW_AUTO_CLOSE_THRESHOLD: 0.0,
+            CONF_WINDOW_AUTO_MAX_DURATION: 30,
+            CONF_WINDOW_ACTION: CONF_WINDOW_TURN_OFF,
+        },
+        flow.async_step_menu,
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "window"
+    assert result["errors"] == {CONF_WINDOW_AUTO_OPEN_THRESHOLD: "window_open_detection_method"}
+
+
+@pytest.mark.parametrize(
+    ("underlyings", "on_cmds", "off_cmds", "expected"),
+    [
+        # Valid switch / input_boolean configurations without or with commands
+        (["switch.a"], [], [], True),
+        (["input_boolean.a"], [], [], True),
+        (["switch.a", "switch.b"], ["turn_on", "turn_on"], [], True),
+        (
+            ["switch.a"],
+            ["climate.set_hvac_mode/hvac_mode:heat"],
+            ["climate.set_hvac_mode/hvac_mode:off"],
+            True,
+        ),
+        # Invalid command format
+        (["switch.a"], ["turn on"], ["turn_off"], False),
+        (["switch.a"], ["/arg:val"], ["turn_off"], False),
+        (["switch.a"], ["turn_on"], ["cmd/"], False),
+        (["switch.a"], ["turn_on"], ["cmd/arg:"], False),
+        # Command-list count mismatches
+        (["switch.a", "switch.b"], ["turn_on"], [], False),
+        (["switch.a", "switch.b"], ["turn_on", "turn_on", "turn_on"], [], False),
+        (["switch.a", "switch.b"], [], ["turn_off"], False),
+        # Non-switch underlying requires explicit matching on and off commands
+        (["select.heater"], [], [], False),
+        (["select.heater"], ["select.select_option/option:comfort"], [], False),
+        (["select.heater"], [], ["select.select_option/option:eco"], False),
+        (
+            ["select.heater"],
+            ["select.select_option/option:comfort"],
+            ["select.select_option/option:eco"],
+            True,
+        ),
+        (
+            ["switch.a", "climate.b"],
+            ["turn_on", "set_hvac_mode/hvac_mode:heat"],
+            ["turn_off", "set_hvac_mode/hvac_mode:off"],
+            True,
+        ),
+    ],
+)
+def test_check_vswitch_configuration(underlyings, on_cmds, off_cmds, expected):
+    """Validate virtual switch command formats, counts, and non-switch requirements."""
+    from custom_components.versatile_thermostat.config_flow import VersatileThermostatConfigFlow
+
+    flow = VersatileThermostatConfigFlow()
+    assert (
+        flow.check_vswitch_configuration(
+            {
+                CONF_UNDERLYING_LIST: underlyings,
+                CONF_VSWITCH_ON_CMD_LIST: on_cmds,
+                CONF_VSWITCH_OFF_CMD_LIST: off_cmds,
+            }
+        )
+        is expected
+    )
+
+
+async def test_config_flow_non_switch_underlying_form_validation(
+    hass: HomeAssistant, skip_hass_states_get, init_central_config
+):
+    """A non-switch underlying on the type step fails without explicit on/off commands and passes once provided."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "main"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_NAME: "NonSwitchUnderlying",
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_CYCLE_MIN: 5.0,
+            CONF_DEVICE_POWER: 1.0,
+            CONF_USE_MAIN_CENTRAL_CONFIG: True,
+        },
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "type"}
+    )
+
+    # Missing explicit commands for a select underlying is rejected at the form level
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_UNDERLYING_LIST: ["select.heater"],
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+        },
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "type"
+    assert result["errors"] == {"base": "vswitch_configuration_incorrect"}
+
+    # Providing matching on and off commands advances back to the menu
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_UNDERLYING_LIST: ["select.heater"],
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_VSWITCH_ON_CMD_LIST: ["select_option/option:comfort"],
+            CONF_VSWITCH_OFF_CMD_LIST: ["select_option/option:eco"],
+        },
+    )
+    assert result["type"] == FlowResultType.MENU
+
+    hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+async def test_config_flow_finalize_cleans_disabled_features_and_keeps_enabled(
+    hass: HomeAssistant, skip_hass_states_get, init_central_config
+):
+    """Finalize removes fields of disabled features while retaining enabled feature fields."""
+    result = await _start_over_switch_flow(hass)
+
+    # Enable all four optional features and populate their configuration fields
+    for step, user_input in (
+        (
+            "features",
+            {
+                CONF_USE_WINDOW_FEATURE: True,
+                CONF_USE_MOTION_FEATURE: True,
+                CONF_USE_POWER_FEATURE: True,
+                CONF_USE_PRESENCE_FEATURE: True,
+            },
+        ),
+        ("window", {CONF_USE_WINDOW_CENTRAL_CONFIG: False}),
+        (
+            "window",
+            {
+                CONF_WINDOW_DELAY: 30,
+                CONF_WINDOW_OFF_DELAY: 30,
+                CONF_WINDOW_AUTO_OPEN_THRESHOLD: 3.0,
+                CONF_WINDOW_AUTO_CLOSE_THRESHOLD: 0.5,
+                CONF_WINDOW_AUTO_MAX_DURATION: 20,
+                CONF_WINDOW_ACTION: CONF_WINDOW_TURN_OFF,
+            },
+        ),
+        # Note: spec_window transitions directly to the motion form
+        (
+            "motion",
+            {
+                CONF_MOTION_SENSOR: "binary_sensor.motion_sensor",
+                CONF_USE_MOTION_CENTRAL_CONFIG: True,
+            },
+        ),
+        (
+            "power",
+            {
+                CONF_USE_POWER_CENTRAL_CONFIG: True,
+            },
+        ),
+        (
+            "presence",
+            {
+                CONF_USE_PRESENCE_CENTRAL_CONFIG: False,
+            },
+        ),
+        (
+            "presence",
+            {
+                CONF_PRESENCE_SENSOR: "person.presence_sensor",
+            },
+        ),
+        # Now disable window, power, and presence while keeping motion enabled
+        (
+            "features",
+            {
+                CONF_USE_WINDOW_FEATURE: False,
+                CONF_USE_MOTION_FEATURE: True,
+                CONF_USE_POWER_FEATURE: False,
+                CONF_USE_PRESENCE_FEATURE: False,
+            },
+        ),
+    ):
+        if result["type"] == FlowResultType.MENU:
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], user_input={"next_step_id": step}
+            )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input=user_input
+        )
+
+    assert result["type"] == FlowResultType.MENU
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "finalize"}
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    data = result["data"]
+
+    # Motion stayed enabled: sensor and central flag are retained
+    assert data[CONF_USE_MOTION_FEATURE] is True
+    assert data[CONF_USE_MOTION_CENTRAL_CONFIG] is True
+    assert data[CONF_MOTION_SENSOR] == "binary_sensor.motion_sensor"
+
+    # Disabled features have their central flags reset and fields removed
+    assert data[CONF_USE_WINDOW_FEATURE] is False
+    assert data[CONF_USE_WINDOW_CENTRAL_CONFIG] is False
+    for key in (
+        CONF_WINDOW_SENSOR,
+        CONF_WINDOW_AUTO_OPEN_THRESHOLD,
+        CONF_WINDOW_AUTO_CLOSE_THRESHOLD,
+        CONF_WINDOW_AUTO_MAX_DURATION,
+    ):
+        assert key not in data
+
+    assert data[CONF_USE_POWER_FEATURE] is False
+    assert data[CONF_USE_POWER_CENTRAL_CONFIG] is False
+    assert CONF_POWER_SENSOR not in data
+    assert CONF_MAX_POWER_SENSOR not in data
+
+    assert data[CONF_USE_PRESENCE_FEATURE] is False
+    assert data[CONF_USE_PRESENCE_CENTRAL_CONFIG] is False
+    assert CONF_PRESENCE_SENSOR not in data
+
+    await hass.config_entries.async_remove(result["result"].entry_id)
+
+    # Second flow: populate motion_sensor and window_sensor, then disable motion
+    # while keeping window and presence enabled.
+    result = await _start_over_switch_flow(hass)
+    for step, user_input in (
+        (
+            "features",
+            {
+                CONF_USE_WINDOW_FEATURE: True,
+                CONF_USE_MOTION_FEATURE: True,
+                CONF_USE_POWER_FEATURE: False,
+                CONF_USE_PRESENCE_FEATURE: True,
+            },
+        ),
+        (
+            "window",
+            {
+                CONF_WINDOW_SENSOR: "binary_sensor.window_sensor",
+                CONF_USE_WINDOW_CENTRAL_CONFIG: True,
+            },
+        ),
+        (
+            "motion",
+            {
+                CONF_MOTION_SENSOR: "binary_sensor.motion_sensor",
+                CONF_USE_MOTION_CENTRAL_CONFIG: True,
+            },
+        ),
+        ("presence", {CONF_USE_PRESENCE_CENTRAL_CONFIG: False}),
+        ("presence", {CONF_PRESENCE_SENSOR: "person.presence_sensor"}),
+        (
+            "features",
+            {
+                CONF_USE_WINDOW_FEATURE: True,
+                CONF_USE_MOTION_FEATURE: False,
+                CONF_USE_POWER_FEATURE: False,
+                CONF_USE_PRESENCE_FEATURE: True,
+            },
+        ),
+    ):
+        if result["type"] == FlowResultType.MENU:
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], user_input={"next_step_id": step}
+            )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input=user_input
+        )
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "finalize"}
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    data2 = result["data"]
+    assert data2[CONF_USE_MOTION_FEATURE] is False
+    assert data2[CONF_USE_MOTION_CENTRAL_CONFIG] is False
+    assert CONF_MOTION_SENSOR not in data2
+    assert data2[CONF_USE_WINDOW_FEATURE] is True
+    assert data2[CONF_WINDOW_SENSOR] == "binary_sensor.window_sensor"
+    assert data2[CONF_USE_PRESENCE_FEATURE] is True
+    assert data2[CONF_PRESENCE_SENSOR] == "person.presence_sensor"
+
+
+async def test_config_flow_finalize_cleans_disabled_motion_and_central_boiler(
+    hass: HomeAssistant, skip_hass_states_get, init_vtherm_api
+):
+    """Finalize removes motion sensor and boiler services when their features are disabled, and retains them when enabled."""
+    from custom_components.versatile_thermostat.config_flow import COMES_FROM
+
+    # 1. Central config with boiler configured, then disabled before finalize
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CENTRAL_CONFIG},
+    )
+    for step, user_input in (
+        (
+            "main",
+            {
+                CONF_EXTERNAL_TEMP_SENSOR: "sensor.ext_temp",
+                CONF_TEMP_MIN: 7,
+                CONF_TEMP_MAX: 35,
+                CONF_STEP_TEMPERATURE: 0.1,
+            },
+        ),
+        (
+            "features",
+            {
+                CONF_USE_WINDOW_FEATURE: True,
+                CONF_USE_MOTION_FEATURE: True,
+                CONF_USE_POWER_FEATURE: True,
+                CONF_USE_PRESENCE_FEATURE: False,
+                CONF_USE_CENTRAL_BOILER_FEATURE: True,
+            },
+        ),
+        (
+            "power",
+            {
+                CONF_POWER_SENSOR: "sensor.power",
+                CONF_MAX_POWER_SENSOR: "sensor.max_power",
+                CONF_POWER_UNIT: POWER_UNIT_WATT,
+                CONF_PRESET_POWER: 13,
+            },
+        ),
+        (
+            "central_boiler",
+            {
+                CONF_CENTRAL_BOILER_ACTIVATION_SRV: "switch.boiler/switch.turn_on",
+                CONF_CENTRAL_BOILER_DEACTIVATION_SRV: "switch.boiler/switch.turn_off",
+            },
+        ),
+        # Disable power and central boiler before finalizing
+        (
+            "features",
+            {
+                CONF_USE_WINDOW_FEATURE: False,
+                CONF_USE_MOTION_FEATURE: False,
+                CONF_USE_POWER_FEATURE: False,
+                CONF_USE_PRESENCE_FEATURE: False,
+                CONF_USE_CENTRAL_BOILER_FEATURE: False,
+            },
+        ),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input={"next_step_id": step}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input=user_input
+        )
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "finalize"}
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    data = result["data"]
+    assert data[CONF_USE_POWER_FEATURE] is False
+    assert CONF_POWER_SENSOR not in data
+    assert CONF_MAX_POWER_SENSOR not in data
+    assert data[CONF_USE_CENTRAL_BOILER_FEATURE] is False
+    assert CONF_CENTRAL_BOILER_ACTIVATION_SRV not in data
+    assert CONF_CENTRAL_BOILER_DEACTIVATION_SRV not in data
+    assert COMES_FROM not in data
+
+    await hass.config_entries.async_remove(result["result"].entry_id)
+
+    # 2. Central config with boiler kept enabled retains the configured boiler services
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CENTRAL_CONFIG},
+    )
+    for step, user_input in (
+        (
+            "main",
+            {
+                CONF_EXTERNAL_TEMP_SENSOR: "sensor.ext_temp",
+                CONF_TEMP_MIN: 7,
+                CONF_TEMP_MAX: 35,
+                CONF_STEP_TEMPERATURE: 0.1,
+            },
+        ),
+        (
+            "features",
+            {
+                CONF_USE_WINDOW_FEATURE: False,
+                CONF_USE_MOTION_FEATURE: False,
+                CONF_USE_POWER_FEATURE: False,
+                CONF_USE_PRESENCE_FEATURE: False,
+                CONF_USE_CENTRAL_BOILER_FEATURE: True,
+            },
+        ),
+        (
+            "central_boiler",
+            {
+                CONF_CENTRAL_BOILER_ACTIVATION_SRV: "switch.boiler/switch.turn_on",
+                CONF_CENTRAL_BOILER_DEACTIVATION_SRV: "switch.boiler/switch.turn_off",
+            },
+        ),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input={"next_step_id": step}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input=user_input
+        )
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "finalize"}
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_USE_CENTRAL_BOILER_FEATURE] is True
+    assert result["data"][CONF_CENTRAL_BOILER_ACTIVATION_SRV] == "switch.boiler/switch.turn_on"
+    assert result["data"][CONF_CENTRAL_BOILER_DEACTIVATION_SRV] == "switch.boiler/switch.turn_off"
