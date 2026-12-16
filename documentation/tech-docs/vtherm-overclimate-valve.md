@@ -48,13 +48,12 @@ classDiagram
         -str _auto_regulation_mode
         -AutoRegulationAlgorithm _regulation_algo
         -float _regulated_target_temp
-        -bool _auto_fan_mode
-        -bool _follow_underlying_temp_change
+        -float _auto_regulation_dtemp
+        -int _auto_regulation_period_min
         +post_init()
         +async_startup()
         +async_control_heating()
-        +send_regulated_temperature()
-        +listen_underlyings()
+        +_send_regulated_temperature()
     }
 
     class ThermostatOverClimateValve {
@@ -72,7 +71,7 @@ classDiagram
         +async_startup()
         +recalculate(force)
         +update_custom_attributes()
-        +send_regulated_temperature()
+        +_send_regulated_temperature()
         +valve_open_percent int
         +device_actives list
         +activable_underlying_entities list
@@ -85,17 +84,14 @@ classDiagram
         -float _tpi_coef_ext
         -float _calculated_on_percent
         -float _on_percent
-        -int _on_time_sec
-        -int _off_time_sec
         -float _tpi_threshold_low
         -float _tpi_threshold_high
+        -float _max_on_percent
         +calculate()
         +update_parameters()
-        +set_safety()
+        +update_realized_power()
         +on_percent float
         +calculated_on_percent float
-        +on_time_sec int
-        +off_time_sec int
     }
 
     class UnderlyingEntity {
@@ -117,7 +113,7 @@ classDiagram
 
     class UnderlyingClimate {
         <<concrete>>
-        -str _climate_entity_id
+        -str _entity_id
         -float _last_sent_temperature
         +set_temperature()
         +set_hvac_mode()
@@ -129,7 +125,7 @@ classDiagram
 
     class UnderlyingValve {
         <<abstract>>
-        -str _valve_entity_id
+        -str _entity_id
         -int _percent_open
         -float _min_open
         -float _max_open
@@ -178,7 +174,8 @@ classDiagram
 
     UnderlyingValveRegulation "1" *-- "1" UnderlyingClimate : references
 
-    ThermostatProp "1" *-- "1" TpiAlgorithm : uses
+    ThermostatProp "1" *-- "1" TPIHandler : uses
+    TPIHandler "1" *-- "1" TpiAlgorithm : calculates with
 ```
 
 ## Core Components
@@ -242,28 +239,30 @@ Base class for climate-based thermostats.
 - `_auto_regulation_mode`: Temperature regulation mode
 - `_regulation_algo`: Regulation algorithm for auto-mode
 - `_regulated_target_temp`: Calculated target temperature for auto-mode
-- `_auto_fan_mode`: Automatic fan mode configuration
-- `_follow_underlying_temp_change`: Whether to follow temperature changes from underlying
+- `_auto_regulation_dtemp` / `_auto_regulation_period_min`: Deadband and period of the regulation filters
+- `_last_regulation_change`: Time of the last regulation, used to enforce the period
+- `_regulated_while_stopped`: True after a regulation computed but not sent while the thermostat is stopped
+- `_sync_entity_list` / `_sync_with_calibration`: Entities whose calibration offset is synchronised with the room temperature
 
 **Key Methods:**
 - `post_init()`: Initialize thermostat configuration
 - `async_startup()`: Start listening to underlying entities
 - `async_control_heating()`: Main control loop
-- `send_regulated_temperature()`: Send temperature commands to underlying climate
-- `listen_underlyings()`: Set up state change listeners
+- `_send_regulated_temperature()`: Send the regulated temperature to the underlying climates
 - `underlying_changed()`: Handle underlying climate state changes
 
-### TpiAlgorithm
+### TpiAlgorithm and TPIHandler
 
-Proportional algorithm using Time Proportional Integral (TPI) method.
+The TPI algorithm lives in `prop_algo_tpi.py::TpiAlgorithm`; the thermostat reaches it through
+`prop_handler_tpi.py::TPIHandler`, held in `ThermostatProp._algo_handler`. The handler owns the coefficients, the
+thresholds and the Auto TPI manager, and delegates each calculation to the algorithm.
 
-**Key Attributes:**
+**Key Attributes (`TpiAlgorithm`):**
+
 - `_tpi_coef_int`: Coefficient for internal temperature delta
 - `_tpi_coef_ext`: Coefficient for external temperature delta
 - `_calculated_on_percent`: Raw calculation result (0.0-1.0)
-- `_on_percent`: Final on-percentage accounting for safety and limits
-- `_on_time_sec`: Calculated ON duration in seconds
-- `_off_time_sec`: Calculated OFF duration in seconds
+- `_on_percent`: Final on-percentage accounting for the thresholds
 - `_tpi_threshold_low`: Low threshold for TPI application
 - `_tpi_threshold_high`: High threshold for TPI application
 
@@ -272,10 +271,11 @@ Proportional algorithm using Time Proportional Integral (TPI) method.
 $$\text{on\_percent} = \text{coef\_int} \times (\text{target\_temp} - \text{current\_temp}) + \text{coef\_ext} \times (\text{target\_temp} - \text{ext\_temp})$$
 
 **Key Methods:**
-- `calculate()`: Perform TPI calculation
-- `update_parameters()`: Update algorithm coefficients at runtime
-- `set_safety()`: Enable safety mode with default on-percentage
-- `unset_safety()`: Disable safety mode
+- `TpiAlgorithm.calculate()`: Perform the TPI calculation and apply the thresholds
+- `TpiAlgorithm.update_parameters()`: Update the coefficients, the thresholds and the maximum on-percentage
+- `TpiAlgorithm.update_realized_power()`: Feed the realized power back into the calculation
+- `TPIHandler.control_heating()`: Entry point of the thermostat control loop for this algorithm
+- `TPIHandler.service_set_tpi_parameters()` / `service_set_auto_tpi_mode()`: Services editing the coefficients and the Auto TPI mode
 
 ### UnderlyingEntity
 
@@ -295,7 +295,7 @@ Abstract base for all underlying device types.
 
 **Lifecycle Methods:**
 - `startup()`: Initialize and register for state changes
-- `entity_state_changed()`: Handle state change events
+- `_underlying_changed()`: Handle state change events
 - `check_initial_state()`: Validate initial state upon startup
 
 ### UnderlyingClimate
@@ -303,7 +303,7 @@ Abstract base for all underlying device types.
 Controls an underlying climate (thermostat) entity.
 
 **Key Attributes:**
-- `_climate_entity_id`: ID of the climate entity
+- `_entity_id`: ID of the climate entity
 - `_last_sent_temperature`: Last temperature sent to avoid redundant commands
 - Synchronization parameters for multi-sensor setups
 
@@ -324,7 +324,7 @@ Controls an underlying climate (thermostat) entity.
 Base class for valve control.
 
 **Key Attributes:**
-- `_valve_entity_id`: ID of the valve number entity
+- `_entity_id`: ID of the valve number entity
 - `_percent_open`: Current opening percentage
 - `_min_open`: Minimum opening value from entity
 - `_max_open`: Maximum opening value from entity
@@ -410,7 +410,7 @@ async_control_heating():
 2. Send temperature to UnderlyingClimate
     ↓
 3. ThermostatProp.recalculate()
-    - Call TpiAlgorithm.calculate()
+    - Call TPIHandler, which delegates to TpiAlgorithm.calculate()
     - Get on_percent based on temperature deltas
     - Calculate _valve_open_percent
     ↓
@@ -418,7 +418,7 @@ async_control_heating():
     - Has period_min elapsed?
     - Is change > auto_regulation_dpercent?
     ↓
-5. send_regulated_temperature()
+5. _send_regulated_temperature()
     - Send valve opening % to UnderlyingValveRegulation
     - UnderlyingValveRegulation.set_valve_open_percent()
       - Maps percentage to opening degree value
@@ -438,7 +438,7 @@ recalculate(force=False):
     - If OFF: valve_open_percent = 0
 
     Otherwise:
-    1. Get on_percent from TpiAlgorithm
+    1. Get on_percent from the TPI algorithm handler
        on_percent = safe_on_percent (0.0 to 1.0)
 
     2. Convert to percentage
@@ -462,7 +462,7 @@ recalculate(force=False):
 ### TPI Algorithm Flow
 
 ```
-TpiAlgorithm.calculate(target_temp, current_temp, ext_temp, slope, hvac_mode):
+TpiAlgorithm.calculate(target_temp, current_temp, ext_current_temp, slope, hvac_mode, **kwargs):
 
 1. Validate inputs
     If target_temp or current_temp is None:
@@ -575,14 +575,14 @@ data:
 
 | Parameter                    | Type      | Description                                                   |
 | ---------------------------- | --------- | ------------------------------------------------------------- |
-| `opening_degree_list`        | List[str] | Entity IDs of opening degree number entities                  |
-| `closing_degree_list`        | List[str] | Entity IDs of closing degree number entities (optional)       |
+| `opening_degree_entity_ids`  | List[str] | Entity IDs of opening degree number entities                  |
+| `closing_degree_entity_ids`  | List[str] | Entity IDs of closing degree number entities (optional)       |
 | `min_opening_degrees`        | List[int] | Minimum opening degree per valve (default: 0)                 |
 | `max_opening_degrees`        | List[int] | Maximum opening degree per valve (default: 100)               |
 | `max_closing_degree`         | int       | Degree threshold for active heating detection (default: 100)  |
 | `opening_threshold_degree`   | int       | Threshold below which valve is closed (default: 0)            |
-| `auto_regulation_dpercent`   | float     | Minimum percentage change to send command (default: 1%)       |
-| `auto_regulation_period_min` | int       | Minimum period between recalculations in minutes (default: 5) |
+| `auto_regulation_dtemp`      | float     | Regulation threshold, in % for a valve (default: 0)           |
+| `auto_regulation_periode_min`| int       | Minimum period between recalculations in minutes (default: 0) |
 | `tpi_coef_int`               | float     | TPI coefficient for internal temperature (default: 0.6)       |
 | `tpi_coef_ext`               | float     | TPI coefficient for external temperature (default: 0.01)      |
 

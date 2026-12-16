@@ -10,18 +10,19 @@ Versatile Thermostat (VT) is a Home Assistant custom integration (`custom_compon
 
 Always read `.agents/README.md` (index) and `.agents/context/principles.md` (binding rules). Then, by task:
 
-| Task | Read |
-| --- | --- |
-| Any code change | `workflows/task-lifecycle.md`, `workflows/develop.md`, `context/architecture.md`, `context/pitfalls.md` |
-| Behaviour of a thermostat at runtime | `context/runtime-flow.md` |
-| New feature, or a feature that could leave the core | `context/plugin-api.md`, `workflows/plugin-extraction.md`, `context/status.md` |
-| Configuration options, config flow, migrations | `context/config-flow.md` |
-| User problem / bug analysis | `workflows/debugging-user-reports.md`, `context/diagnostics.md` |
-| Tests | `workflows/testing.md` |
-| Docs, translations, release | `workflows/docs-i18n.md`, `workflows/release.md` |
-| Past choices (do not re-propose rejected ideas) | `context/decisions.md` |
-| Which sub-agent to use | `workflows/delegation.md` (`vt-*` profiles in `.claude/agents/`, `.codex/agents/`, `.github/agents/`) |
-| Finishing any task | `workflows/memory-maintenance.md` |
+| Task                                                    | Read                                                                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Any code change                                         | `workflows/task-lifecycle.md`, `workflows/develop.md`, `context/architecture.md`, `context/pitfalls.md` |
+| Behavioural specifications or planned behaviour changes | `openspec/specs/` for current requirements; `openspec/changes/` for proposed changes                    |
+| Behaviour of a thermostat at runtime                    | `context/runtime-flow.md`                                                                               |
+| New feature, or a feature that could leave the core     | `context/plugin-api.md`, `workflows/plugin-extraction.md`, `context/status.md`                          |
+| Configuration options, config flow, migrations          | `context/config-flow.md`                                                                                |
+| User problem / bug analysis                             | `workflows/debugging-user-reports.md`, `context/diagnostics.md`                                         |
+| Tests                                                   | `workflows/testing.md`                                                                                  |
+| Docs, translations, release                             | `workflows/docs-i18n.md`, `workflows/release.md`                                                        |
+| Past choices (do not re-propose rejected ideas)         | `context/decisions.md`                                                                                  |
+| Which sub-agent to use                                  | `workflows/delegation.md` (`vt-*` profiles in `.claude/agents/`, `.codex/agents/`, `.github/agents/`)   |
+| Finishing any task                                      | `workflows/memory-maintenance.md`                                                                       |
 
 Load only what the task needs. The code base is large: use grep and partial reads; never read the large files listed in `context/architecture.md` whole.
 
@@ -53,7 +54,7 @@ Python version: the one required by the Home Assistant release pinned in `requir
 ## Repository map (short)
 
 - `custom_components/versatile_thermostat/` - the integration: thermostat classes (`base_thermostat.py`, `thermostat_*.py`), feature managers (`feature_*_manager.py`), underlyings (`underlyings.py`), cycle scheduler and proportional algorithms, config flow, platforms, `llm/`, `translations/`.
-- `tests/` - pytest suite. `documentation/<lang>/` user docs, `documentation/tech-docs/` and `documentation/specs/` per-topic technical notes (historical design records, not agent memory; read one only when the task is about that topic). `CHANGELOG.md` (single English changelog), `README*.md`, `CONTRIBUTING*.md`.
+- `tests/` - pytest suite. `openspec/specs/` holds current behavioural requirements and `openspec/changes/` holds proposed changes. `documentation/<lang>/` contains user docs; `documentation/tech-docs/` contains internal technical notes on how a mechanism is built, not behavioural requirements. `CHANGELOG.md` (single English changelog), `README*.md`, `CONTRIBUTING*.md`.
 - Full map: `.agents/context/architecture.md`.
 
 ## Two memory tiers

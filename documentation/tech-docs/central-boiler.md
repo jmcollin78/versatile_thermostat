@@ -55,6 +55,11 @@ classDiagram
         -NbActiveDeviceForBoilerSensor _nb_active_device_number_entity
         -TotalPowerActiveDeviceForBoilerSensor _total_power_active_entity
         -int _activation_delay_sec
+        -bool _activation_delay_elapsed
+        -str _waiting_boiler_command_entity_id
+        -Dict~str, Any~ _last_activated_service
+        -List~tuple~ _on_periods
+        -bool _vtherms_starting
         +post_init(entry_infos)
         +start_listening(force)
         +calculate_central_boiler_state(event)
@@ -63,6 +68,7 @@ classDiagram
         +register_nb_device_active_boiler(entity)
         +register_total_power_active_boiler(entity)
         +refresh_central_boiler_custom_attributes()
+        +was_on_between(start, end) bool
         +nb_active_device_for_boiler int
         +total_power_active_for_boiler float
         +is_nb_active_active_for_boiler_exceeded bool
@@ -70,6 +76,7 @@ classDiagram
         +is_configured bool
         +is_ready bool
         +is_on bool
+        +is_detected bool
     }
 
     class NbActiveDeviceForBoilerSensor {
@@ -139,15 +146,26 @@ The core manager for central boiler functionality, responsible for determining w
 - `_service_activate`: Service configuration for boiler activation
 - `_service_deactivate`: Service configuration for boiler deactivation
 - `_activation_delay_sec`: Optional delay before activating the boiler
+- `_activation_delay_elapsed`: True once the delay elapsed, so a deferred command is sent at the next opportunity
+- `_central_boiler_entity`: The boiler entity the events and custom attributes are attached to
 - `_nb_active_device_number_entity`: Reference to sensor tracking active device count
 - `_total_power_active_entity`: Reference to sensor tracking total active power
+- `_waiting_boiler_command_entity_id`: Target entity whose unreachable state defers the service call
+- `_last_activated_service`: Service kept by the keep-alive feature, re-sent periodically
+- `_on_periods`: On periods of the last 24 hours, each one stored as `(start, end)` with an open end while the boiler is on
+- `_vtherms_starting`: True during Home Assistant startup and global reload, while the demand cannot be trusted
 
 **Key Responsibilities:**
 1. **Configuration Management**: Loads and validates service configurations during initialization
 2. **Entity Registration**: Registers sensor and number entities as they become available
 3. **State Calculation**: Monitors thresholds and calculates boiler activation state
-4. **Service Invocation**: Calls Home Assistant services to activate/deactivate the boiler
+4. **Service Invocation**: Calls Home Assistant services to activate/deactivate the boiler, defers a call while its target entity is unavailable and retries it when the entity recovers
 5. **State Monitoring**: Listens to changes in device count and power consumption
+6. **History**: Records the boiler on periods so the last 24 hours can be queried with `was_on_between()`
+
+**Properties:**
+- `is_configured`, `is_ready`, `is_on`: raw manager states, `is_on` staying `None` until the first decision
+- `is_detected`: `is_on` coerced to a boolean, for consumers that cannot handle an unknown state
 
 **Decision Logic:**
 The boiler is activated if either condition is met:
@@ -155,11 +173,12 @@ The boiler is activated if either condition is met:
 - Total active power consumption exceeds the threshold
 
 **Key Methods:**
-- `post_init(entry_infos)`: Initializes the manager with configuration data
-- `start_listening(force)`: Starts monitoring entity state changes
+- `post_init(entry_infos)`: Initializes the manager with configuration data, keeping `_is_on` across a reload
+- `start_listening(force)`: Starts monitoring entity state changes and arms the keep-alive timer
 - `calculate_central_boiler_state(event)`: Core logic determining boiler on/off state
 - `register_*()`: Registers dependent entities
 - `refresh_central_boiler_custom_attributes()`: Updates boiler entity attributes
+- `was_on_between(start, end)`: True when the boiler was on at some point in the interval, over the retained periods
 
 ### BaseThermostat
 
@@ -317,8 +336,10 @@ calculate_central_boiler_state(event):
 The central boiler feature requires:
 
 1. **Service Configuration**:
-   - `CONF_CENTRAL_BOILER_ACTIVATION_SRV`: Service to call for boiler activation
-   - `CONF_CENTRAL_BOILER_DEACTIVATION_SRV`: Service to call for boiler deactivation
+   - `CONF_CENTRAL_BOILER_ACTIVATION_SRV` (`central_boiler_activation_service`): Service to call for boiler activation
+   - `CONF_CENTRAL_BOILER_DEACTIVATION_SRV` (`central_boiler_deactivation_service`): Service to call for boiler deactivation
+   - `CONF_CENTRAL_BOILER_ACTIVATION_DELAY_SEC` (`central_boiler_activation_delay_sec`): Optional activation delay
+   - `CONF_KEEP_ALIVE_BOILER_DELAY_SEC` (`keep_alive_boiler_delay_sec`, default `0` = disabled): Periodic re-send interval of the last boiler command
 
 2. **Threshold Entities**:
    - Number entity for active device count threshold
@@ -369,6 +390,18 @@ An optional activation delay can be configured to prevent boiler cycling. The de
 - Can be cancelled if another deactivation condition occurs
 - Is used to smooth out rapid on/off transitions
 
+### Startup Guard
+
+No boiler decision is taken while the demand cannot be trusted: `_vtherms_starting` is set during Home Assistant startup and global reload, and both demand sensors must report a known value. A thermostat that reports its count late is therefore counted, and a premature boiler activation is avoided.
+
+### Deferred Command on Unavailable Target
+
+When the boiler command entity is `unavailable`, the manager remembers it in `_waiting_boiler_command_entity_id`, subscribes to it and sends the pending command as soon as it reports a usable state, because the demand may not change in the meantime. An `unknown` entity is considered loaded and receives the command. When the activation delay expires while the entity is still unavailable, `_activation_delay_elapsed` is set so the command is sent at the next evaluation instead of restarting the delay.
+
+### Keep-Alive
+
+When `keep_alive_boiler_delay_sec` is positive, the manager re-sends `_last_activated_service` on every interval so a boiler that lost its command recovers by itself. The keep-alive is skipped while an activation delay is pending, because the boiler state is not settled yet.
+
 ### Real-Time Monitoring
 
 Both sensor entities provide:
@@ -379,8 +412,12 @@ Both sensor entities provide:
 ### Event Logging
 
 The feature sends VTherm-specific events on boiler state changes:
-- `vtherm_central_boiler_event` events with activation/deactivation details
+- a `versatile_thermostat_central_boiler_event` event (`EventType.CENTRAL_BOILER_EVENT`) with activation/deactivation details
 - Includes threshold values for diagnostics
+
+### On-Period History
+
+`_set_is_on()` records each boiler on period in `_on_periods` and drops the periods older than 24 hours. Periods are stored as `(start, end)`, the end staying `None` while the boiler is on, so `was_on_between(start, end)` can answer whether the boiler was on during any interval of the retained window.
 
 ## Testing Considerations
 
@@ -404,7 +441,7 @@ The feature handles several error scenarios:
 The feature uses event-driven state monitoring:
 - Listening is managed via `async_track_state_change_event`
 - Only relevant entity state changes trigger calculations
-- No polling or periodic recalculation
+- No polling or periodic recalculation; the keep-alive is the only periodic call, and only when it is configured
 - Listeners are properly cleaned up on removal
 
 ---

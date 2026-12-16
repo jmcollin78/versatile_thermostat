@@ -31,6 +31,7 @@ Details in `architecture.md` and `config-flow.md`.
 
 ## Other repository folders
 
-- `documentation/tech-docs/`, `documentation/specs/`: historical technical design records written per topic. Not maintained as current truth; verify against the code before relying on one.
+- `openspec/specs/`: current behavioural requirements managed by OpenSpec. `openspec/changes/`: proposals and deltas for planned requirement changes.
+- `documentation/tech-docs/`: technical notes on the mechanisms the code does not make obvious (underlyings, cycle scheduling, valve regulation, central boiler, inhibitions, power units, Auto TPI, external demand runtime). They describe the current code; a behaviour that can be stated as a requirement belongs in `openspec/specs/` instead.
 - `plans/`: maintainers' working plans. Not agent memory; never cite them in code, docs or `.agents/`.
 - `.github/agents/`: Copilot agent profiles; `.github/copilot-instructions.md` points to `AGENTS.md`.
