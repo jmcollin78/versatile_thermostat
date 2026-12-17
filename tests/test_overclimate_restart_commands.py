@@ -22,7 +22,9 @@ from pytest_homeassistant.common import async_fire_time_changed
 from .commons import *
 from .const import *
 from custom_components.versatile_thermostat.underlyings import MAX_MODE_REPAIR_ATTEMPTS, UnderlyingClimate, resend_delay_sec
+from custom_components.versatile_thermostat.operation_context import OperationContext, restore_operation_context
 from custom_components.versatile_thermostat.vtherm_hvac_mode import to_legacy_ha_hvac_mode
+from vtherm_api import UnderlyingCommandKind, UnderlyingCommandOutcome
 from .test_inhibition import CLIMATE, PRESETS, advance, climate_entry, climate_valve_entry
 
 MODES = [VThermHvacMode_HEAT, VThermHvacMode_COOL]
@@ -226,7 +228,7 @@ async def test_valve_regulation_restart_with_unchanged_target_sends_the_mode_wit
     because the device may have lost its setpoint while it was off"""
     await create_and_register_mock_number(hass, "mock_opening_degree", "MockOpeningDegree", value=0, min=0, max=100)
     await create_and_register_mock_number(hass, "mock_closing_degree", "MockClosingDegree", value=100, min=0, max=100)
-    vtherm, _ = await started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode, entry_factory=climate_valve_entry)
+    vtherm, fake_climate = await started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode, entry_factory=climate_valve_entry)
     await vtherm.async_set_hvac_mode(mode)
     await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
     await hass.async_block_till_done()
@@ -247,10 +249,12 @@ async def test_valve_regulation_restart_with_unchanged_target_sends_the_mode_wit
     assert data["temperature"] == vtherm.target_temperature
     assert vtherm.underlying_entity(0).is_mode_pending is False
 
-    # the mode is sent: a forced cycle does not send the same setpoint again
+    # the device applies the command: neither a forced cycle nor the 2 s check sends the same setpoint again
+    fake_climate.set_temperature(hvac_mode=to_legacy_ha_hvac_mode(mode), temperature=data["temperature"])
+    await hass.async_block_till_done()
     climate_calls.clear()
     await vtherm._send_regulated_temperature(force=True)
-    await hass.async_block_till_done()
+    await fire_delay(hass, vtherm, resend_delay_sec + 1)
     assert climate_calls.summary == []
     vtherm.remove_thermostat()
 
@@ -629,3 +633,174 @@ async def test_mode_commands_never_overlap_temperature_commands(hass: HomeAssist
             previous = calls[index - 1] if index else None
             assert previous is None or not (previous[0] == "set_hvac_mode" and previous[1]["hvac_mode"] in heat_cool), f"concurrent commands in {calls}"
     vtherm.remove_thermostat()
+
+
+##
+## The 2 s check sends only what the device is missing
+##
+def device_holds_setpoint(fake_climate, under, mode, temperature=None) -> float:
+    """The device is in `mode` and reports the setpoint the check would send"""
+    sent = under.clamp_sent_value(under.last_sent_temperature if temperature is None else temperature)
+    fake_climate.set_temperature(hvac_mode=to_legacy_ha_hvac_mode(mode), temperature=sent)
+    return sent
+
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_check_sends_nothing_when_the_device_holds_the_mode_and_the_setpoint(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
+    """The device is in the expected mode and reports the setpoint: the 2 s check sends no command"""
+    vtherm, under, fake_climate = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    device_holds_setpoint(fake_climate, under, mode)
+    await hass.async_block_till_done()
+    climate_calls.clear()
+
+    await fire_delay(hass, vtherm, 2.5)
+
+    assert climate_calls.summary == []
+    assert under._mode_repair_attempts == 0
+    assert not under._mode_not_sent
+    vtherm.remove_thermostat()
+
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_check_reports_the_skipped_setpoint_as_already_in_place(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
+    """The skipped send is reported to the plugins under the deferred operation, with no service call"""
+    vtherm, under, fake_climate = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    sent = device_holds_setpoint(fake_climate, under, mode)
+    await hass.async_block_till_done()
+    climate_calls.clear()
+
+    with patch.object(vtherm.external_manager, "async_on_underlying_command_sent", AsyncMock()) as hook, restore_operation_context(vtherm, OperationContext("test", None)):
+        await under._repair("test")
+
+    assert climate_calls.summary == []
+    (report,) = [call.args[0] for call in hook.await_args_list]
+    assert (report.kind, report.outcome, report.target_temperature, report.is_deferred) == (UnderlyingCommandKind.TARGET_TEMPERATURE, UnderlyingCommandOutcome.ALREADY_IN_PLACE, sent, True)
+    vtherm.remove_thermostat()
+
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_check_sends_the_setpoint_when_the_device_reports_another_one(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
+    """A lazy device that kept its previous setpoint receives a plain set_temperature"""
+    vtherm, under, fake_climate = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    sent = under.last_sent_temperature
+    device_holds_setpoint(fake_climate, under, mode, temperature=sent + 3)
+    await hass.async_block_till_done()
+    climate_calls.clear()
+
+    await fire_delay(hass, vtherm, 2.5)
+
+    assert [(service, data.get("temperature"), blocking) for service, data, blocking in climate_calls.summary] == [("set_temperature", sent, False)]
+    vtherm.remove_thermostat()
+
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_check_sends_the_setpoint_when_the_device_reports_none(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
+    """A missing reported setpoint counts as different"""
+    vtherm, under, fake_climate = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    device_holds_setpoint(fake_climate, under, mode)
+    await hass.async_block_till_done()
+    climate_calls.clear()
+
+    with patch.object(UnderlyingClimate, "underlying_target_temperature", new_callable=PropertyMock, return_value=None):
+        await fire_delay(hass, vtherm, 2.5)
+
+    assert [service for service, _, _ in climate_calls.summary] == ["set_temperature"]
+    vtherm.remove_thermostat()
+
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_check_sends_the_mode_then_the_setpoint_even_when_the_setpoint_is_reported(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
+    """A device in the wrong mode keeps the sequence mode then setpoint, both awaited, whatever it reports"""
+    vtherm, under, fake_climate = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    sent = under.clamp_sent_value(under.last_sent_temperature)
+    fake_climate.set_temperature(hvac_mode="off", temperature=sent)
+    await hass.async_block_till_done()
+    climate_calls.clear()
+
+    await fire_delay(hass, vtherm, 2.5)
+
+    assert blocking_flags(climate_calls) == [("set_hvac_mode", True), ("set_temperature", True)]
+    vtherm.remove_thermostat()
+
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_check_sends_the_setpoint_with_a_mode_still_pending(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
+    """A mode still pending when the check runs leaves with the setpoint, even if the device reports that setpoint"""
+    vtherm, under, fake_climate = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    device_holds_setpoint(fake_climate, under, mode)
+    await hass.async_block_till_done()
+    under._mode_not_sent = True
+    climate_calls.clear()
+
+    await fire_delay(hass, vtherm, 2.5)
+
+    assert [service for service, _, _ in climate_calls.summary] == ["set_temperature"]
+    assert not under._mode_not_sent
+    vtherm.remove_thermostat()
+
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_check_compares_the_setpoint_after_the_device_step(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
+    """A device with a 0.5 step that reports the rounded setpoint is not commanded again"""
+    vtherm, under, fake_climate = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    fake_climate._attr_target_temperature_step = 0.5
+    fake_climate.set_temperature(hvac_mode=to_legacy_ha_hvac_mode(mode), temperature=23.5)
+    await hass.async_block_till_done()
+    device_holds_setpoint(fake_climate, under, mode, temperature=23.3)
+    under._last_sent_temperature = 23.3
+    await hass.async_block_till_done()
+    assert under.clamp_sent_value(23.3) == 23.5
+    climate_calls.clear()
+
+    await fire_delay(hass, vtherm, 2.5)
+
+    assert climate_calls.summary == []
+    vtherm.remove_thermostat()
+
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_check_resends_once_for_a_device_that_rounds_off_its_declared_step(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
+    """A device that reports another value than the one adapted to its declared step gets one command, never a loop"""
+    vtherm, under, fake_climate = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    fake_climate._attr_target_temperature_step = 0.5
+    fake_climate.set_temperature(hvac_mode=to_legacy_ha_hvac_mode(mode), temperature=23.0)
+    await hass.async_block_till_done()
+    under._last_sent_temperature = 23.3
+    climate_calls.clear()
+
+    await fire_delay(hass, vtherm, 2.5)
+    await fire_delay(hass, vtherm, 10)
+
+    assert [service for service, _, _ in climate_calls.summary] == ["set_temperature"]
+    vtherm.remove_thermostat()
+
+
+@pytest.mark.parametrize(
+    "features, attributes, expected",
+    [
+        (ClimateEntityFeature.TARGET_TEMPERATURE, {"temperature": 21.0}, True),
+        (ClimateEntityFeature.TARGET_TEMPERATURE, {"temperature": 21.0000001}, True),
+        (ClimateEntityFeature.TARGET_TEMPERATURE, {"temperature": 21.5}, False),
+        (ClimateEntityFeature.TARGET_TEMPERATURE, {}, False),
+        (ClimateEntityFeature.TARGET_TEMPERATURE_RANGE, {"target_temp_low": 21.0, "target_temp_high": 21.0}, True),
+        (ClimateEntityFeature.TARGET_TEMPERATURE_RANGE, {"target_temp_low": 21.0, "target_temp_high": 23.0}, False),
+        (ClimateEntityFeature.TARGET_TEMPERATURE_RANGE, {"target_temp_low": 21.0}, False),
+        (ClimateEntityFeature.TARGET_TEMPERATURE | ClimateEntityFeature.TARGET_TEMPERATURE_RANGE, {"target_temp_low": 21.0, "target_temp_high": 21.0}, False),
+        (ClimateEntityFeature.TARGET_TEMPERATURE | ClimateEntityFeature.TARGET_TEMPERATURE_RANGE, {"target_temp_low": 21.0, "target_temp_high": 21.0, "temperature": 21.0}, True),
+    ],
+)
+def test_is_setpoint_reported(features, attributes, expected):
+    """Every value set_temperature sends must be reported: both bounds of a range device, the target for the others"""
+    under = object.__new__(UnderlyingClimate)
+    with patch.object(UnderlyingClimate, "supported_features", new_callable=PropertyMock, return_value=features), patch.object(
+        UnderlyingClimate, "get_underlying_attribute", lambda _self, name: attributes.get(name)
+    ):
+        assert under.is_setpoint_reported(21.0) is expected

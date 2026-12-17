@@ -811,10 +811,19 @@ class UnderlyingClimate(UnderlyingEntity):
         if temperature is None:
             return
 
+        # A mode still pending can only leave with a set_temperature: read it before it is cleared
+        mode_was_pending = self._mode_not_sent
         # The mode is delivered by this repair, so the temperature call must stay plain
         self._mode_not_sent = False
         self._mode_operation = None
         mode_sent = state.state != to_ha_hvac_mode(expected_mode)
+        target_temp = self.clamp_sent_value(temperature)
+        if not mode_sent and not mode_was_pending and self.is_setpoint_reported(target_temp):
+            _LOGGER.debug("%s - the underlying is in %s and already reports the setpoint %s. Nothing to repair", self, expected_mode, target_temp)
+            self._mode_repair_attempts = 0
+            self._mode_repair_warned = False
+            await async_report_climate_command(self, UnderlyingCommandKind.TARGET_TEMPERATURE, target_temp, UnderlyingCommandOutcome.ALREADY_IN_PLACE, command_context(self, command_cause))
+            return
         if mode_sent:
             self._mode_repair_attempts += 1
             _LOGGER.warning("%s - the underlying is %s instead of %s. Repair attempt %d", self, state.state, expected_mode, self._mode_repair_attempts)
@@ -1349,6 +1358,17 @@ class UnderlyingClimate(UnderlyingEntity):
         if value is not None:
             return value
         return self.get_underlying_attribute(ATTR_TEMPERATURE)
+
+    def is_setpoint_reported(self, value: float) -> bool:
+        """True when the underlying reports `value` as its setpoint, on every value `set_temperature` sends:
+        both bounds for a range device, the target temperature for the others. A missing value counts as different."""
+        features = self.supported_features
+        reported = []
+        if features & ClimateEntityFeature.TARGET_TEMPERATURE_RANGE:
+            reported += [self.get_underlying_attribute(ATTR_TARGET_TEMP_LOW), self.get_underlying_attribute(ATTR_TARGET_TEMP_HIGH)]
+        if features & ClimateEntityFeature.TARGET_TEMPERATURE or not features & ClimateEntityFeature.TARGET_TEMPERATURE_RANGE:
+            reported.append(self.underlying_target_temperature)
+        return all(isinstance(item, (int, float)) and round(item, 6) == round(value, 6) for item in reported)
 
     @property
     def underlying_current_temperature(self) -> float | None:
