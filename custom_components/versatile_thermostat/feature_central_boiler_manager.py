@@ -528,7 +528,8 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
         influence on boiler"""
         if self._total_power_active_threshold_number_entity is None:
             return None
-        return int(self._total_power_active_threshold_number_entity.native_value)
+        # The number entity accepts decimals (kW), so keep the fractional part
+        return float(self._total_power_active_threshold_number_entity.native_value)
 
     @property
     def is_nb_active_active_for_boiler_exceeded(self) -> bool:
