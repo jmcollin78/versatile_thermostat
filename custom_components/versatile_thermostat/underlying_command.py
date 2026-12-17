@@ -54,7 +54,10 @@ async def async_report_climate_command(under: Any, kind: UnderlyingCommandKind, 
 async def async_send_climate_command(under: Any, service: str, data: dict, operation: OperationContext | None, blocking: bool = False) -> None:
     """Send and report one mode or temperature command after the normal inhibition gate."""
     with operation_scope(under._thermostat, operation) if operation is not None else nullcontext():
-        await under.hass_services_async_call("climate", service, data, blocking=blocking)
+        if blocking:
+            await under.hass_services_async_call("climate", service, data, blocking=True)
+        else:
+            await under.hass_services_async_call("climate", service, data)
 
 
 async def async_report_service_outcome(under: Any, domain: str, service: str, data: dict | None, outcome: UnderlyingCommandOutcome) -> None:
