@@ -5,6 +5,7 @@
     - [Active power calculation](#active-power-calculation)
   - [Configuration](#configuration)
     - [How to Find the Right Action?](#how-to-find-the-right-action)
+  - [Decision by a plugin](#decision-by-a-plugin)
   - [Events](#events)
   - [Warning](#warning)
 
@@ -99,6 +100,18 @@ In YAML mode:
 The service to configure will then be: `climate.sonoff/climate.set_hvac_mode/hvac_mode:heat` (note the removal of spaces in `hvac_mode:heat`).
 
 Do the same for the off service, and you’re ready to go.
+
+## Decision by a plugin
+
+A plugin built on the [`vtherm_api`](https://github.com/jmcollin78/vtherm_api) package can take the boiler decision in place of the two thresholds. Apart from the central boiler configured as above, with its activation or deactivation action, nothing is configured in _VTherm_ for this: the plugin registers itself, and only one plugin can do so. While it is registered:
+
+1. at each decision, _VTherm_ asks the plugin whether the boiler must heat. The plugin answers on or off, or leaves the decision to the thresholds,
+2. _VTherm_ still calls the activation and deactivation actions, applies the activation delay and the keep-alive, updates `binary_sensor.central_configuration_central_boiler` and sends the [events](#events) below: only who decides changes,
+3. the thresholds decide again as soon as the plugin leaves the decision to them, fails, or is removed. Turning off has no delay, so reloading the plugin can turn the boiler off and on again,
+4. while the central configuration is unloaded (during its reload, for example), the plugin is not asked,
+5. in the logs, the `NEW EVENT` line that announces an activation or a deactivation contains `decided by` followed by the module and class name of the plugin's decider, when the plugin's answer was applied.
+
+_VTherm_ adds no rule of its own to the decision of the plugin; for example, it does not check that a radiator requests heating. Keep the thresholds at values that are safe on their own: they take over whenever the plugin does not decide. Plugins are listed in the [plugins catalog](https://www.versatile-thermostat.org/en/plugins/) of the website.
 
 ## Events
 
