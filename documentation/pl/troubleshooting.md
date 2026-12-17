@@ -119,6 +119,8 @@ Jeśli kocioł główny nie uruchamia się, mimo że _VTherm_ żąda ogrzewania,
 2. W konfiguracji głównej każdego _VTherm_, który ma sterować kotłem, zaznaczono opcję « Wyzwalacz głównego bojlera ».
 3. Na koniec sprawdź, czy wśród encji konfiguracji centralnej próg aktywacji na podstawie liczby urządzeń (`number.boiler_activation_threshold`) lub mocy (`number.boiler_power_activation_threshold`) ma odpowiednią wartość większą od zera. Liczone są tylko urządzenia należące do _VThermów_ oznaczonych jako wyzwalacze kotła głównego. Kocioł zostaje aktywowany, gdy tylko zostanie przekroczony jeden z progów o wartości większej od zera. Zobacz [sterowanie kotłem głównym](feature-central-boiler.md) i [atrybuty podstawowe](base-attributes.md).
 
+Jeśli o kotle głównym decyduje wtyczka (zob. [Decyzja wtyczki](feature-central-boiler.md#decyzja-wtyczki)), może ona odpowiadać „wyłącz”: wiersze `NEW EVENT` kotła zawierają wtedy `decided by`.
+
 ## Gdy grzeje tylko pierwszy grzejnik
 
 W ``termostacie na przełączniku``, jeśli wiele grzejników jest skonfigurowanych dla tego samego termostatu _VTherm_, ogrzewanie będzie uruchamiane sekwencyjnie, aby maksymalnie wygładzić szczyty zużycia mocy grzewczej.

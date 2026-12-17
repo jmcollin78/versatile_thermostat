@@ -91,6 +91,8 @@ If the central boiler does not start when a _VTherm_ requests heating, check the
 2. In the main configuration of each _VTherm_ that should control it, the « Central Boiler Trigger » option is enabled.
 3. Finally, in the centralized configuration entities, the activation threshold by number of devices (`number.boiler_activation_threshold`) or by power (`number.boiler_power_activation_threshold`) is set to an appropriate value greater than zero. Only devices belonging to _VTherm_ marked as central boiler triggers are counted, and the boiler is activated as soon as one of the non-zero thresholds is exceeded. See [central boiler control](feature-central-boiler.md) and [main attributes](base-attributes.md).
 
+If a plugin decides the central boiler (see [Decision by a plugin](feature-central-boiler.md#decision-by-a-plugin)), it may answer off: the `NEW EVENT` lines of the boiler then contain `decided by`.
+
 ## Only the first radiator heats
 
 In `over_switch` mode, if multiple radiators are configured for the same VTherm, the heating will be triggered sequentially to smooth out the consumption peaks as much as possible.

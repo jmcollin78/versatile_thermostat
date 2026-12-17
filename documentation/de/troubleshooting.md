@@ -91,6 +91,8 @@ Wenn der Heizkessel nicht startet, obwohl ein _VTherm_ Heizleistung anfordert, �
 2. In der Hauptkonfiguration jedes _VTherm_, das den Heizkessel steuern soll, ist die Option « Zentraler Heizkessel-Trigger » aktiviert.
 3. Prüfen Sie schließlich bei den Entitäten der zentralen Konfiguration, ob der Auslöseschwellwert nach Geräteanzahl (`number.boiler_activation_threshold`) oder Leistung (`number.boiler_power_activation_threshold`) auf einen passenden Wert größer als null eingestellt ist. Es werden nur Geräte von _VTherms_ gezählt, die als Auslöser für den Zentralheizkessel gekennzeichnet sind. Der Heizkessel wird aktiviert, sobald einer der von null verschiedenen Schwellwerte überschritten wird. Siehe [Steuerung der Zentralheizung](feature-central-boiler.md) und [Hauptattribute](base-attributes.md).
 
+Wenn ein Plugin über den Heizkessel entscheidet (siehe [Entscheidung durch ein Plugin](feature-central-boiler.md#entscheidung-durch-ein-plugin)), kann es Aus antworten: Die `NEW EVENT`-Zeilen des Kessels enthalten dann `decided by`.
+
 ## Nur der erste Heizkörper heizt
 
 Wenn im Modus `over_switch` mehrere Heizkörper für denselben VTherm konfiguriert sind, wird die Heizung nacheinander ausgelöst, um die Verbrauchsspitzen so gut wie möglich zu glätten.
