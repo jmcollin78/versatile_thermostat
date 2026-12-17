@@ -1,0 +1,101 @@
+## MODIFIED Requirements
+
+### Requirement: Central boiler activation thresholds and startup guard
+Without a registered decider, the central boiler manager SHALL activate the boiler when `boiler_activation_threshold` (if `> 0`) is met by active device count (`>=`) or `boiler_power_activation_threshold` (if `> 0`) by total active power (`>=`), and deactivate it when no enabled threshold is met. All boiler decisions, by thresholds or decider, SHALL be suppressed during startup or global reload until all participating thermostats finish initializing and both demand sensors report known values.
+
+#### Scenario: Either device count or power threshold activates boiler
+- **GIVEN** `boiler_activation_threshold` set to `2` and `boiler_power_activation_threshold` set to `500` W
+- **WHEN** a single participating thermostat becomes active with `600` W mean cycle power
+- **THEN** the central boiler demand is satisfied and the boiler activation sequence triggers
+
+#### Scenario: Startup guard suppresses premature boiler switch
+- **GIVEN** Home Assistant is starting up or `versatile_thermostat.reload` is in progress
+- **WHEN** a participating thermostat initializes before reload completes
+- **THEN** the central boiler manager defers evaluation until startup/reload finishes and demand values are known
+
+### Requirement: Boiler activation delay and service execution
+When activating the central boiler, the manager SHALL wait `central_boiler_activation_delay_sec` (cancelling immediately if the decision turns off and re-checking at expiry), dynamically render Jinja templates in `entity_id/domain.service[/attr:value]` service calls, defer calls while target entities are unavailable, emit `versatile_thermostat_central_boiler_event`, and retain 24-hour on-period history.
+
+#### Scenario: Demand drops during activation delay cancels activation
+- **GIVEN** no registered decider, `central_boiler_activation_delay_sec` set to 60 seconds and boiler demand rises above threshold
+- **WHEN** demand falls back below threshold after 20 seconds
+- **THEN** the delayed activation timer is cancelled and the boiler activation service is not called
+
+#### Scenario: Unavailable boiler entity retried upon recovery
+- **GIVEN** the central boiler target switch entity is currently `unavailable`
+- **WHEN** central boiler thresholds require activation
+- **THEN** the manager defers the service call and executes it automatically once the target entity becomes available
+
+## ADDED Requirements
+
+### Requirement: Central boiler decision by a registered decider
+When a plugin has registered a central boiler decider through `vtherm_api`, each central boiler decision, including the re-check at the end of an activation delay, SHALL ask it and apply an on or off answer in place of the thresholds; a `None` answer SHALL leave the decision to the thresholds. Commands, activation delay, deferred commands, keep-alive, event and on-period history SHALL work as for a threshold decision.
+
+#### Scenario: Decider heats although the thresholds would not
+- **GIVEN** a registered decider answering on, thresholds not met and a 30 second activation delay
+- **WHEN** the central boiler decision runs
+- **THEN** the activation delay starts and the boiler is activated when it ends, and the on period is recorded
+
+#### Scenario: Decider stops the boiler although the thresholds would heat
+- **GIVEN** a registered decider answering off while a threshold is met
+- **WHEN** the central boiler decision runs
+- **THEN** the boiler deactivation service is called
+
+#### Scenario: No opinion leaves the decision to the thresholds
+- **GIVEN** a registered decider answering `None`
+- **WHEN** the central boiler decision runs
+- **THEN** the boiler follows the thresholds and the event log line does not name the decider
+
+#### Scenario: Change of mind during the activation delay
+- **GIVEN** an activation delay started on the decider's on answer
+- **WHEN** the decider answers off at the end of the delay, even though a threshold is met
+- **THEN** the activation is cancelled
+
+#### Scenario: Event log line names the decider
+- **GIVEN** a registered decider whose answer switches the boiler
+- **WHEN** the activation or deactivation is logged
+- **THEN** the `NEW EVENT` line contains `decided by` followed by the module and class name of the decider
+
+### Requirement: Failing or removed decider leaves the decision to the thresholds
+A decider answer SHALL NOT be applied when the decider raises an exception, returns a value that is neither a boolean nor `None`, or is no longer registered when its answer returns; the thresholds SHALL decide and the failure SHALL be logged. Removing the decider SHALL hand the decision to the thresholds at once.
+
+#### Scenario: Faulty decider never switches the boiler
+- **GIVEN** a registered decider that raises an exception, with no threshold met
+- **WHEN** the central boiler decision runs
+- **THEN** the boiler is not activated and the error is logged
+
+#### Scenario: Removal hands the boiler to the thresholds
+- **GIVEN** a registered decider holding the boiler off while a threshold is met, with no activation delay
+- **WHEN** the decider's registration is removed
+- **THEN** a decision runs at once and activates the boiler from the thresholds
+
+#### Scenario: Decider removing itself while answering is not obeyed
+- **GIVEN** a decider that removes its own registration while answering and still answers off, while a threshold is met
+- **WHEN** the central boiler decision runs
+- **THEN** its answer is ignored and the thresholds activate the boiler
+
+### Requirement: Requested central boiler decisions run after the caller
+A decision requested by the decider, by its registration or by its removal SHALL run after the requesting code returns to the event loop, never nested inside another decision. A request made from inside the decider's own answer SHALL be refused, and that decision SHALL fall back to the thresholds.
+
+#### Scenario: Decider following the boiler relay
+- **GIVEN** a decider that answers off and requests a decision when the boiler relay turns on
+- **WHEN** the activation turns the relay on, after the delay or at once
+- **THEN** its request is decided after the activation and the boiler is turned off
+
+#### Scenario: Request from inside the answer refused
+- **GIVEN** a decider that requests a decision while answering off, with a threshold met
+- **WHEN** the central boiler decision runs
+- **THEN** the request is refused, the thresholds activate the boiler and no further decision is queued
+
+### Requirement: Central boiler state held while the central configuration is unloaded
+While the central configuration is unloaded, during its reload or with its central boiler turned off, a registered decider SHALL NOT be asked and a decision SHALL NOT switch the boiler: it keeps the state last applied, and no command is sent while that state is unknown. Without a registered decider the thresholds SHALL keep deciding.
+
+#### Scenario: Central boiler turned off while the decider holds it on
+- **GIVEN** a registered decider holding the boiler on while no threshold is met
+- **WHEN** the central boiler is turned off in the central configuration
+- **THEN** no boiler command is sent and the boiler stays on
+
+#### Scenario: Thresholds decide during the unload without a decider
+- **GIVEN** no registered decider, the boiler on by demand
+- **WHEN** the demand drops while the central configuration is unloaded
+- **THEN** the boiler is deactivated
