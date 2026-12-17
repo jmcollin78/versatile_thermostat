@@ -14,6 +14,7 @@ from vtherm_api import (
     ExternalCommandInfo,
     UnderlyingCommandReport,
     UnderlyingPowerCommand,
+    UnderlyingTargetRequest,
     ValveCommand,
     ValveWriteDecision,
     ValveWriteRequest,
@@ -271,6 +272,40 @@ class ExternalManager:
         if offset != request.offset:
             offset = min(request.max_offset, max(request.min_offset, round_to_nearest(offset, request.step)))
         return offset
+
+    def adjust_underlying_target(self, under: "UnderlyingClimate", target: float, regulated_temperature: float, regulation_step: float, command_cause: str | None) -> float:
+        """Let the external feature managers adjust the target about to be sent to one underlying climate. Each one receives the value
+        left by the previous one. The result is not rounded nor clamped: the caller does it. A manager which fails or returns an invalid
+        value is logged and ignored."""
+        if not self._managers:
+            return target
+
+        request = UnderlyingTargetRequest(
+            climate_entity_id=under.entity_id,
+            target=target,
+            requested_target=target,
+            regulated_temperature=regulated_temperature,
+            local_temperature=under.underlying_current_temperature,
+            room_temperature=self._vtherm.current_temperature,
+            regulation_step=regulation_step,
+            command_cause=command_cause,
+        )
+        for manager in self._configured_managers("adjust_underlying_target"):
+            try:
+                adjusted = manager.adjust_underlying_target(dataclasses.replace(request, target=target))
+            except Exception as exc:  # pylint: disable=broad-except
+                _LOGGER.error("%s - Error while adjusting the target of %s with external feature manager '%s': %s", self._vtherm, under.entity_id, manager.name, exc)
+                continue
+            if adjusted is None:
+                continue
+            if inspect.iscoroutine(adjusted):
+                # The method must not be a coroutine: close it to avoid a "never awaited" warning
+                adjusted.close()
+            if not is_finite_number(adjusted):
+                _LOGGER.warning("%s - External feature manager '%s' returned an invalid target for %s (%s). It is ignored", self._vtherm, manager.name, under.entity_id, adjusted)
+                continue
+            target = adjusted
+        return target
 
     async def async_after_valve_command(self, command: ValveCommand) -> None:
         """Notify external managers that a valve command was sent to a valve-regulation underlying."""
