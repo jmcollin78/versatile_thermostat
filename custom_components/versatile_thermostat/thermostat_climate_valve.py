@@ -312,7 +312,9 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
                 # Compare with the value the device really receives (adapted to its step and bounds),
                 # otherwise a target that is not a multiple of the device step is sent again on each cycle
                 target_temp = under.clamp_sent_value(self.target_temperature)
-                if target_temp != under.last_sent_temperature:
+                # A pending heat/cool travels with the setpoint, so it is sent even when the setpoint is unchanged:
+                # the device may have lost its setpoint while it was off
+                if target_temp != under.last_sent_temperature or under.is_mode_pending:
                     await under.set_temperature(
                         self.target_temperature,
                         self._attr_max_temp,

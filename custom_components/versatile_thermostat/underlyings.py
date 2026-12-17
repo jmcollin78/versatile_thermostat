@@ -1186,6 +1186,11 @@ class UnderlyingClimate(UnderlyingEntity):
         """Get the last send temperature. None if no temperature have been sent yet"""
         return self._last_sent_temperature
 
+    @property
+    def is_mode_pending(self) -> bool:
+        """True when a heat/cool decided by VTherm is not sent yet and waits for the next set_temperature"""
+        return self._mode_not_sent
+
     def mark_temperature_as_sent(self, temperature: float):
         self._last_sent_temperature = temperature
 

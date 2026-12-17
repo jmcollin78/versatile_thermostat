@@ -21,7 +21,7 @@ from pytest_homeassistant.common import async_fire_time_changed
 
 from .commons import *
 from .const import *
-from custom_components.versatile_thermostat.underlyings import MAX_MODE_REPAIR_ATTEMPTS, UnderlyingClimate
+from custom_components.versatile_thermostat.underlyings import MAX_MODE_REPAIR_ATTEMPTS, UnderlyingClimate, resend_delay_sec
 from custom_components.versatile_thermostat.vtherm_hvac_mode import to_legacy_ha_hvac_mode
 from .test_inhibition import CLIMATE, PRESETS, advance, climate_entry, climate_valve_entry
 
@@ -215,6 +215,43 @@ async def test_valve_regulation_transition_sends_a_single_combined_command(hass:
     service, data, _ = calls[0]
     assert service == "set_temperature"
     assert data["hvac_mode"] == str(mode)
+    vtherm.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+@pytest.mark.parametrize("mode", MODES)
+async def test_valve_regulation_restart_with_unchanged_target_sends_the_mode_with_the_setpoint(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
+    """Valve regulation: back to heat/cool with the setpoint already sent, the pending mode still leaves at once with that setpoint,
+    because the device may have lost its setpoint while it was off"""
+    await create_and_register_mock_number(hass, "mock_opening_degree", "MockOpeningDegree", value=0, min=0, max=100)
+    await create_and_register_mock_number(hass, "mock_closing_degree", "MockClosingDegree", value=100, min=0, max=100)
+    vtherm, _ = await started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode, entry_factory=climate_valve_entry)
+    await vtherm.async_set_hvac_mode(mode)
+    await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
+    await hass.async_block_till_done()
+    await fire_delay(hass, vtherm, resend_delay_sec + 1)
+
+    await vtherm.async_set_hvac_mode(VThermHvacMode_OFF)
+    await hass.async_block_till_done()
+    climate_calls.clear()
+
+    await vtherm.async_set_hvac_mode(mode)
+    await hass.async_block_till_done()
+
+    calls = climate_calls.summary
+    assert len(calls) == 1, f"commands at the restart: {[(service, data) for service, data, _ in calls]}"
+    service, data, _ = calls[0]
+    assert service == "set_temperature"
+    assert data["hvac_mode"] == str(mode)
+    assert data["temperature"] == vtherm.target_temperature
+    assert vtherm.underlying_entity(0).is_mode_pending is False
+
+    # the mode is sent: a forced cycle does not send the same setpoint again
+    climate_calls.clear()
+    await vtherm._send_regulated_temperature(force=True)
+    await hass.async_block_till_done()
+    assert climate_calls.summary == []
     vtherm.remove_thermostat()
 
 
