@@ -23,7 +23,7 @@ from .commons import *
 from .const import *
 from custom_components.versatile_thermostat.base_manager import BaseFeatureManager
 from custom_components.versatile_thermostat.vtherm_central_api import VersatileThermostatAPI
-from custom_components.versatile_thermostat.underlyings import MAX_MODE_REPAIR_ATTEMPTS, UnderlyingClimate, resend_delay_sec
+from custom_components.versatile_thermostat.underlyings import MAX_MODE_REPAIR_ATTEMPTS, MODE_REPAIR_STABLE_SEC, UnderlyingClimate, resend_delay_sec
 from custom_components.versatile_thermostat.operation_context import OperationContext, restore_operation_context
 from custom_components.versatile_thermostat.vtherm_hvac_mode import to_legacy_ha_hvac_mode
 from vtherm_api import UnderlyingCommandKind, UnderlyingCommandOutcome
@@ -348,6 +348,11 @@ async def report_off(under, mode) -> None:
     await under._underlying_changed(CLIMATE, State(CLIMATE, "off"), State(CLIMATE, str(mode)))
 
 
+async def report_mode(under, mode) -> None:
+    """The device reports the expected `mode` after having been off"""
+    await under._underlying_changed(CLIMATE, State(CLIMATE, str(mode), {ATTR_HVAC_ACTION: HVACAction.HEATING}), State(CLIMATE, "off"))
+
+
 def giving_up_warnings(caplog) -> int:
     """Number of times the repair gave up"""
     return sum("keeps reporting off" in record.getMessage() for record in caplog.records)
@@ -504,7 +509,7 @@ async def test_a_reported_off_schedules_the_repair_only_once(hass: HomeAssistant
 @lingering
 @pytest.mark.parametrize("mode", MODES)
 async def test_repair_is_capped_with_a_single_warning_and_the_counter_resets(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, caplog, mode):
-    """A device that keeps refusing: three repairs, one warning, nothing more. A device seen in the expected mode or a new VTherm mode command rearms the counter"""
+    """A device that keeps refusing: three repairs, one warning, nothing more. Seeing the device in the expected mode does not rearm the counter, a stable period does"""
     caplog.set_level(logging.WARNING, logger=MODE_FEATURE_LOGGER)
     vtherm, under, _ = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
     climate_calls.clear()
@@ -526,19 +531,85 @@ async def test_repair_is_capped_with_a_single_warning_and_the_counter_resets(has
     assert under._cancel_set_temperature_later is None
     assert giving_up_warnings(caplog) == 1
 
-    # the device is seen in the expected mode: the counter and the warning are rearmed
-    await under._underlying_changed(CLIMATE, State(CLIMATE, str(mode), {ATTR_HVAC_ACTION: HVACAction.HEATING}), State(CLIMATE, "off"))
-    assert under._mode_repair_attempts == 0
+    # the device is seen in the expected mode: the counter and the warning are kept
+    await report_mode(under, mode)
+    assert under._mode_repair_attempts == MAX_MODE_REPAIR_ATTEMPTS
+    assert under._mode_repair_warned
+    await report_off(under, mode)
+    await fire_delay(hass, vtherm, 2.5)
+    assert climate_calls.summary == []
+
+    # more than the stability window after the last repair, the counter and the warning are rearmed
+    await fire_delay(hass, vtherm, MODE_REPAIR_STABLE_SEC + 1)
+    climate_calls.clear()
     await report_off(under, mode)
     await fire_delay(hass, vtherm, 2.5)
     assert [service for service, _, _ in climate_calls.summary] == ["set_hvac_mode", "set_temperature"]
+    assert under._mode_repair_attempts == 1
+    assert not under._mode_repair_warned
+    vtherm.remove_thermostat()
 
-    # a new VTherm mode command rearms the counter too
-    under._mode_repair_attempts = MAX_MODE_REPAIR_ATTEMPTS
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_a_device_falling_back_to_off_after_each_repair_is_repaired_at_most_the_cap(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, caplog, mode):
+    """The device accepts the mode then reports off one second later, again and again: seeing it in the expected mode
+    between two repairs must not rearm the counter. Three repairs, one warning, no more command"""
+    caplog.set_level(logging.WARNING, logger=MODE_FEATURE_LOGGER)
+    vtherm, under, _ = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    climate_calls.clear()
+
+    await fire_delay(hass, vtherm, 2.5)
+    for _ in range(MAX_MODE_REPAIR_ATTEMPTS + 3):
+        await report_mode(under, mode)
+        await fire_delay(hass, vtherm, 1)
+        await report_off(under, mode)
+        await fire_delay(hass, vtherm, 2.5)
+
+    assert [service for service, _, _ in climate_calls.summary].count("set_hvac_mode") == MAX_MODE_REPAIR_ATTEMPTS
+    assert giving_up_warnings(caplog) == 1
+    vtherm.remove_thermostat()
+
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_an_isolated_off_long_after_the_last_repair_is_repaired(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
+    """The counter is rearmed by time: an off reported more than the stability window after a repair is repaired,
+    and it counts as the first repair of a new series"""
+    vtherm, under, _ = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    await fire_delay(hass, vtherm, 2.5)
+    assert under._mode_repair_attempts == 1
+    await report_mode(under, mode)
+    climate_calls.clear()
+
+    await fire_delay(hass, vtherm, MODE_REPAIR_STABLE_SEC + 1)
+    climate_calls.clear()
+    await report_off(under, mode)
+    await fire_delay(hass, vtherm, 2.5)
+
+    assert [service for service, _, _ in climate_calls.summary] == ["set_hvac_mode", "set_temperature"]
+    assert under._mode_repair_attempts == 1
+    vtherm.remove_thermostat()
+
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_a_new_mode_command_of_the_vtherm_rearms_the_repair(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, caplog, mode):
+    """Once the cap is reached, a new heat or cool command of the VTherm resets the counter and the warning"""
+    caplog.set_level(logging.WARNING, logger=MODE_FEATURE_LOGGER)
+    vtherm, under, _ = await restarted_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    await fire_delay(hass, vtherm, 2.5)
+    for _ in range(MAX_MODE_REPAIR_ATTEMPTS + 1):
+        await report_off(under, mode)
+        await fire_delay(hass, vtherm, 2.5)
+    assert under._mode_repair_attempts == MAX_MODE_REPAIR_ATTEMPTS
+    assert giving_up_warnings(caplog) == 1
+
     await vtherm.async_set_hvac_mode(VThermHvacMode_OFF)
     await vtherm.async_set_hvac_mode(mode)
     await hass.async_block_till_done()
     assert under._mode_repair_attempts == 0
+    assert not under._mode_repair_warned
     vtherm.remove_thermostat()
 
 

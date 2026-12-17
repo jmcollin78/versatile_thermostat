@@ -69,6 +69,9 @@ resend_delay_sec = 2
 # Maximum number of mode repairs between two hvac_mode commands sent by VTherm, so a device that
 # keeps refusing the mode is not hammered forever.
 MAX_MODE_REPAIR_ATTEMPTS = 3
+# The repair counter restarts when the last mode repair is older than this. A device that falls back to off
+# within seconds of each repair stays under the cap, a device that is off once in a while is repaired again.
+MODE_REPAIR_STABLE_SEC = 300
 
 _LOGGER = get_vtherm_logger(__name__)
 
@@ -714,6 +717,7 @@ class UnderlyingClimate(UnderlyingEntity):
         self._mode_operation = None
         self._mode_repair_attempts: int = 0
         self._mode_repair_warned: bool = False
+        self._last_mode_repair_at: datetime | None = None
         self._min_sync_entity: float = None
         self._max_sync_entity: float = None
         self._step_sync_entity: float = None
@@ -820,12 +824,11 @@ class UnderlyingClimate(UnderlyingEntity):
         target_temp = self.clamp_sent_value(temperature)
         if not mode_sent and not mode_was_pending and self.is_setpoint_reported(target_temp):
             _LOGGER.debug("%s - the underlying is in %s and already reports the setpoint %s. Nothing to repair", self, expected_mode, target_temp)
-            self._mode_repair_attempts = 0
-            self._mode_repair_warned = False
             await async_report_climate_command(self, UnderlyingCommandKind.TARGET_TEMPERATURE, target_temp, UnderlyingCommandOutcome.ALREADY_IN_PLACE, command_context(self, command_cause))
             return
         if mode_sent:
             self._mode_repair_attempts += 1
+            self._last_mode_repair_at = self._thermostat.now
             _LOGGER.warning("%s - the underlying is %s instead of %s. Repair attempt %d", self, state.state, expected_mode, self._mode_repair_attempts)
             await self.hass_services_async_call(
                 CLIMATE_DOMAIN,
@@ -833,9 +836,6 @@ class UnderlyingClimate(UnderlyingEntity):
                 {ATTR_ENTITY_ID: self._entity_id, "hvac_mode": to_legacy_ha_hvac_mode(expected_mode)},
                 blocking=True,
             )
-        else:
-            self._mode_repair_attempts = 0
-            self._mode_repair_warned = False
         # Blocking after a mode command so that the device cannot rebuild the setpoint from a stale state
         await self.set_temperature(temperature, None, None, command_cause=command_cause, blocking=mode_sent)
 
@@ -1005,23 +1005,26 @@ class UnderlyingClimate(UnderlyingEntity):
 
         # Schedule a mode repair when the underlying reports off while heat or cool is expected.
         # This repairs a state the device chose, so it follows the repair_incorrect_state option.
-        # The number of repairs is bounded between two hvac_mode commands sent by VTherm.
+        # The number of repairs is bounded between two hvac_mode commands sent by VTherm, unless the
+        # last repair is older than MODE_REPAIR_STABLE_SEC.
         # Done after the thermostat: when it adopts the reported mode, the expected mode becomes off and no repair is scheduled
         expected_mode = self._thermostat.get_underlying_hvac_mode(self._thermostat.vtherm_hvac_mode)
         if expected_mode not in (VThermHvacMode_HEAT, VThermHvacMode_COOL):
             return
 
-        if new_state.state == to_ha_hvac_mode(expected_mode):
-            self._mode_repair_attempts = 0
-            self._mode_repair_warned = False
-            return
-
+        # Seeing the expected mode does not rearm the cap: a device that accepts the mode and falls back to off
+        # a moment later would be repaired forever
         if new_state.state != STATE_OFF or self._cancel_set_temperature_later or not self._thermostat.repair_incorrect_state_manager.is_configured:
             return
 
         # The thermostat adopted the reported off: the current state follows once update_states has run
         if self._thermostat.requested_hvac_mode == VThermHvacMode_OFF:
             return
+
+        # A device that stayed in order since the last repair gets a fresh series
+        if self._last_mode_repair_at is not None and self._thermostat.now - self._last_mode_repair_at > timedelta(seconds=MODE_REPAIR_STABLE_SEC):
+            self._mode_repair_attempts = 0
+            self._mode_repair_warned = False
 
         if self._mode_repair_attempts >= MAX_MODE_REPAIR_ATTEMPTS:
             if not self._mode_repair_warned:
