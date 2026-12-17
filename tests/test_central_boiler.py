@@ -1645,7 +1645,7 @@ async def test_central_boiler_cancel_delayed_activation(hass: HomeAssistant):
     """
     from custom_components.versatile_thermostat.feature_central_boiler_manager import FeatureCentralBoilerManager
 
-    api_mock = MagicMock()
+    api_mock = MagicMock(**{"get_central_boiler_decider.return_value": None})
     manager = FeatureCentralBoilerManager(hass, api_mock)
     manager._name = "TestCentralBoilerManager"
 
@@ -1813,7 +1813,7 @@ async def test_central_boiler_keep_alive_disabled(hass: HomeAssistant):
     """Test that keep-alive is not activated when delay is 0"""
     from custom_components.versatile_thermostat.feature_central_boiler_manager import FeatureCentralBoilerManager
 
-    api_mock = MagicMock()
+    api_mock = MagicMock(**{"get_central_boiler_decider.return_value": None})
     manager = FeatureCentralBoilerManager(hass, api_mock)
     manager._name = "TestCentralBoilerManager"
 
@@ -1838,7 +1838,7 @@ async def test_central_boiler_keep_alive_enabled(hass: HomeAssistant):
     """Test that keep-alive works with configured delay"""
     from custom_components.versatile_thermostat.feature_central_boiler_manager import FeatureCentralBoilerManager
 
-    api_mock = MagicMock()
+    api_mock = MagicMock(**{"get_central_boiler_decider.return_value": None})
     manager = FeatureCentralBoilerManager(hass, api_mock)
     manager._name = "TestCentralBoilerManager"
 
@@ -1883,7 +1883,7 @@ async def test_central_boiler_keep_alive_resends_command(hass: HomeAssistant):
     from custom_components.versatile_thermostat.feature_central_boiler_manager import FeatureCentralBoilerManager
     from unittest.mock import AsyncMock
 
-    api_mock = MagicMock()
+    api_mock = MagicMock(**{"get_central_boiler_decider.return_value": None})
     manager = FeatureCentralBoilerManager(hass, api_mock)
     manager._name = "TestCentralBoilerManager"
 
@@ -1927,7 +1927,7 @@ async def test_central_boiler_keep_alive_respects_delayed_activation(hass: HomeA
     """Test that keep-alive does not trigger during delayed activation"""
     from custom_components.versatile_thermostat.feature_central_boiler_manager import FeatureCentralBoilerManager
 
-    api_mock = MagicMock()
+    api_mock = MagicMock(**{"get_central_boiler_decider.return_value": None})
     manager = FeatureCentralBoilerManager(hass, api_mock)
     manager._name = "TestCentralBoilerManager"
 
