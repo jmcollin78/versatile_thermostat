@@ -48,4 +48,4 @@ Whenever an underlying climate's HVAC mode is switched to `heat` or `cool`, the 
 #### Scenario: Mode still pending leaves with the setpoint
 - **GIVEN** an `over_climate` thermostat whose heat or cool decision has not been sent yet when the check runs, and whose underlying reports the setpoint to send
 - **WHEN** the check runs
-- **THEN** the thermostat sends a `set_temperature` command that carries the mode
+- **THEN** the thermostat sends a `set_temperature` command

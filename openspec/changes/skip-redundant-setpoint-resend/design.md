@@ -31,7 +31,7 @@ See proposal.md for motivation. Current behavior on this branch:
 Alternative rejected: relax the guard in `set_temperature` to accept deferred operations. That guard also serves other deferred senders (regulation retry, recalibration) whose setpoint must be sent whatever the device reports; the change would reach them without being asked for.
 
 **2. The skip only applies when nothing else is due.**
-The comparison happens only when the device is available, in the expected mode, and the mode was not pending when the check started. A pending mode is read before `_repair` clears it, and it forces the send, because the mode can only leave with a `set_temperature`. A device in the wrong mode keeps the sequence mode then setpoint, even if the reported setpoint is right, because a device that went back to `off` may have dropped it.
+The comparison happens only when the device is available, in the expected mode, and the mode was not pending when the check started. A pending mode is read before `_repair` clears it, and it forces the send, so that a mode the thermostat still owes the device is never left on a skipped check. A device in the wrong mode keeps the sequence mode then setpoint, even if the reported setpoint is right, because a device that went back to `off` may have dropped it.
 This keeps the `is_mode_pending` send of the valve regulation intact: it still sends at the restart, and the check that follows finds the mode delivered and the setpoint reported.
 
 **3. Compare both bounds for range devices.**
