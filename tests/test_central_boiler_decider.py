@@ -829,10 +829,9 @@ async def test_while_unloaded_with_an_unknown_boiler_state_nothing_is_sent(hass:
 @pytest.mark.parametrize("version", ["without a decider", "decider ON"])
 async def test_both_versions_a_pending_activation_when_the_central_configuration_is_unloaded(hass: HomeAssistant, version):
     """Without a decider, a pending activation still fires after the unload (the manager's own behaviour). With a decider,
-    the re-check at the end of the delay does not ask it: the boiler state is still unknown, so the thresholds (OFF here)
-    cancel the activation."""
-    power = 2000.0 if version == "without a decider" else 0.0
-    api, manager, decider = await _boiler_in_version(hass, version, power=power, delay=30)
+    the re-check at the end of the delay does not ask it and returns the boiler state, still unknown (None), which cancels
+    the activation although the thresholds would heat."""
+    api, manager, decider = await _boiler_in_version(hass, version, power=2000.0, delay=30)
     await manager.calculate_central_boiler_state(None)
     assert manager._call_later_handle is not None
     state_before = (manager.is_configured, manager.is_ready, manager.is_on)

@@ -98,7 +98,7 @@ Wtyczka zbudowana na pakiecie [`vtherm_api`](https://github.com/jmcollin78/vther
 1. przy każdej decyzji _VTherm_ pyta wtyczkę, czy kocioł ma grzać. Wtyczka odpowiada: włącz albo wyłącz, albo zostawia decyzję progom,
 2. _VTherm_ nadal wywołuje akcje włączenia i wyłączenia, stosuje opóźnienie włączenia i keep-alive, aktualizuje `binary_sensor.central_configuration_central_boiler` i wysyła opisane niżej [zdarzenia](#zdarzenia): zmienia się tylko to, kto decyduje,
 3. progi znów decydują, gdy tylko wtyczka zostawi im decyzję, zakończy się błędem albo zostanie usunięta. Wyłączenie nie ma opóźnienia, więc przeładowanie wtyczki może wyłączyć i ponownie włączyć kocioł,
-4. dopóki konfiguracja centralna nie jest załadowana (na przykład podczas jej przeładowania), wtyczka nie jest pytana, a kocioł zachowuje swój stan,
+4. dopóki konfiguracja centralna nie jest załadowana (na przykład podczas jej przeładowania), wtyczka nie jest pytana, a kocioł zachowuje swój stan. Jeśli kocioł główny zostanie wyłączony w konfiguracji centralnej, kocioł pozostaje w tym stanie, a skonfigurowany keep-alive dalej ponawia jego ostatnie polecenie, dopóki kocioł główny nie zostanie ponownie włączony albo Home Assistant nie uruchomi się ponownie,
 5. w logach wiersz `NEW EVENT` zapowiadający włączenie lub wyłączenie zawiera tekst `decided by`, a po nim nazwę modułu i klasy decydenta wtyczki, gdy zastosowano odpowiedź wtyczki.
 
 _VTherm_ nie dodaje do decyzji wtyczki żadnej własnej reguły; na przykład nie sprawdza, czy jakiś grzejnik żąda ciepła. Ustaw progi na wartościach bezpiecznych same w sobie: przejmują sterowanie, gdy tylko wtyczka nie decyduje. Wtyczki są wymienione w [katalogu wtyczek](https://www.versatile-thermostat.org/en/plugins/) na stronie.
