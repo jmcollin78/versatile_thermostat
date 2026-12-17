@@ -21,6 +21,8 @@ from pytest_homeassistant.common import async_fire_time_changed
 
 from .commons import *
 from .const import *
+from custom_components.versatile_thermostat.base_manager import BaseFeatureManager
+from custom_components.versatile_thermostat.vtherm_central_api import VersatileThermostatAPI
 from custom_components.versatile_thermostat.underlyings import MAX_MODE_REPAIR_ATTEMPTS, UnderlyingClimate, resend_delay_sec
 from custom_components.versatile_thermostat.operation_context import OperationContext, restore_operation_context
 from custom_components.versatile_thermostat.vtherm_hvac_mode import to_legacy_ha_hvac_mode
@@ -66,8 +68,68 @@ async def fire_delay(hass: HomeAssistant, vtherm, seconds: float) -> None:
     await hass.async_block_till_done()
 
 
-async def started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode, entry_factory=climate_entry, **extra):
-    """An over_climate VTherm in `mode` on a mocked device that is off"""
+class FakeAutoStartStopManager(BaseFeatureManager):
+    """Minimal plugin manager owning the auto_start_stop slot: the test sets `want_stop`,
+    the next refresh_state applies it, as a plugin deciding on its own would"""
+
+    def __init__(self, thermostat) -> None:
+        super().__init__(thermostat, thermostat.hass, "fake_auto_start_stop")
+        self.want_stop = False
+        self._stopped = False
+
+    def post_init(self, entry_infos) -> None:
+        """Nothing to initialize"""
+
+    async def start_listening(self, force: bool = False) -> None:
+        """Nothing to listen"""
+
+    async def refresh_state(self) -> bool:
+        self._stopped = self.want_stop
+        return self._stopped
+
+    async def refresh_and_update_if_changed(self) -> bool:
+        return False
+
+    def reset_switch_delay(self) -> None:
+        """Nothing to reset"""
+
+    @property
+    def is_auto_stop_detected(self) -> bool:
+        return self._stopped
+
+    @property
+    def stop_mode(self) -> VThermHvacMode:
+        return VThermHvacMode_OFF
+
+    @property
+    def keep_regulating_when_stopped(self) -> bool:
+        return False
+
+    @property
+    def is_configured(self) -> bool:
+        return True
+
+    @property
+    def is_detected(self) -> bool:
+        return self._stopped
+
+
+class FakeAutoStartStopFactory:
+    """Registers the fake manager under the stable name of the auto-start/stop slot"""
+
+    name = CONF_AUTO_START_STOP_STABLE_NAME
+
+    def supports(self, thermostat) -> bool:
+        return getattr(thermostat, "is_over_climate", False)
+
+    def create(self, thermostat) -> FakeAutoStartStopManager:
+        return FakeAutoStartStopManager(thermostat)
+
+
+async def started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode, entry_factory=climate_entry, auto_start_stop=False, **extra):
+    """An over_climate VTherm in `mode` on a mocked device that is off. `auto_start_stop` registers the fake plugin before the creation"""
+    if auto_start_stop:
+        VersatileThermostatAPI.get_vtherm_api(hass).register_feature_manager(FakeAutoStartStopFactory())
     fake_climate = await create_and_register_mock_climate(hass, "mock_climate", "MockClimateName", {}, hvac_mode=VThermHvacMode_OFF)
     vtherm = await create_thermostat(hass, entry_factory(**{CONF_AC_MODE: mode == VThermHvacMode_COOL}, **extra), "climate.theoverclimatemockname", temps=PRESETS)
     vtherm._set_now(datetime.now(tz=get_tz(hass)))
@@ -82,24 +144,18 @@ async def auto_stop_then_auto_start(hass, vtherm, mode, calls: ClimateCalls) -> 
     await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
     await hass.async_block_till_done()
     manager = vtherm.auto_start_stop_manager
+    assert isinstance(manager, FakeAutoStartStopManager)
 
-    async def keep_detection() -> bool:
-        # the feature is not configured: the detection is driven by the test, not by the algorithm
-        return manager._is_auto_stop_detected
-
-    with patch.object(manager, "refresh_state", side_effect=keep_detection):
-        manager._is_auto_stop_detected = True
-        vtherm.requested_state.force_changed()
-        await vtherm.update_states(force=True)
-        await hass.async_block_till_done()
-        assert vtherm.vtherm_hvac_mode == VThermHvacMode_OFF
-        await fire_delay(hass, vtherm, 10)
-        calls.clear()
-        manager._is_auto_stop_detected = False
-        vtherm.requested_state.force_changed()
-        await vtherm.update_states(force=True)
-        await hass.async_block_till_done()
-        assert vtherm.vtherm_hvac_mode == mode
+    manager.want_stop = True
+    await vtherm.async_control_heating(force=True)
+    await hass.async_block_till_done()
+    assert vtherm.vtherm_hvac_mode == VThermHvacMode_OFF
+    await fire_delay(hass, vtherm, 10)
+    calls.clear()
+    manager.want_stop = False
+    await vtherm.async_control_heating(force=True)
+    await hass.async_block_till_done()
+    assert vtherm.vtherm_hvac_mode == mode
 
 
 @pytest.mark.parametrize("expected_lingering_tasks", [True])
@@ -107,7 +163,7 @@ async def auto_stop_then_auto_start(hass, vtherm, mode, calls: ClimateCalls) -> 
 @pytest.mark.parametrize("mode", MODES)
 async def test_auto_start_sends_a_single_combined_command(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
     """Auto-start: exactly one climate call for the cycle, set_temperature carrying hvac_mode"""
-    vtherm, _ = await started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    vtherm, _ = await started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode, auto_start_stop=True)
     await auto_stop_then_auto_start(hass, vtherm, mode, climate_calls)
 
     calls = climate_calls.summary
@@ -124,7 +180,7 @@ async def test_auto_start_sends_a_single_combined_command(hass: HomeAssistant, f
 @pytest.mark.parametrize("mode", MODES)
 async def test_device_left_off_after_restart_is_repaired(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
     """The device stays off after the restart: 2 s later set_hvac_mode is sent, then set_temperature, both blocking"""
-    vtherm, _ = await started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    vtherm, _ = await started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode, auto_start_stop=True)
     await auto_stop_then_auto_start(hass, vtherm, mode, climate_calls)
     assert hass.states.get(CLIMATE).state == str(VThermHvacMode_OFF)
     climate_calls.clear()
