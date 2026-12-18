@@ -3,12 +3,44 @@
     "climate": {
       "versatile_thermostat": {
         "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "auto": "mdi:fan-auto",
+              "one": "mdi:numeric-1",
+              "two": "mdi:numeric-2",
+              "three": "mdi:numeric-3",
+              "four": "mdi:numeric-4",
+              "five": "mdi:numeric-5"
+            }
+          },
           "preset_mode": {
             "state": {
               "shedding": "mdi:power-plug-off",
               "safety": "mdi:shield-alert",
               "none": "mdi:knob",
               "frost": "mdi:snowflake"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "auto": "mdi:refresh-auto",
+              "swing": "mdi:swap-vertical",
+              "one": "mdi:numeric-1",
+              "two": "mdi:numeric-2",
+              "three": "mdi:numeric-3",
+              "four": "mdi:numeric-4",
+              "five": "mdi:numeric-5"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "auto": "mdi:refresh-auto",
+              "swing": "mdi:swap-horizontal",
+              "left": "mdi:arrow-left-bold",
+              "leftcentre": "mdi:arrow-left",
+              "centre": "mdi:minus",
+              "rightcentre": "mdi:arrow-right",
+              "right": "mdi:arrow-right-bold"
             }
           }
         }
