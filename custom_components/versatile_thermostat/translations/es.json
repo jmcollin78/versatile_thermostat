@@ -767,6 +767,16 @@
               "frost": "Antihielo"
             }
           },
+          "fan_mode": {
+            "state": {
+              "auto": "Auto",
+              "one": "Velocidad 1",
+              "two": "Velocidad 2",
+              "three": "Velocidad 3",
+              "four": "Velocidad 4",
+              "five": "Velocidad 5"
+            }
+          },
           "swing_mode": {
             "state": {
               "auto": "Auto",

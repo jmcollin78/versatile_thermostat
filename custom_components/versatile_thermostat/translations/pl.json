@@ -754,6 +754,16 @@
               "frost": "Ochrona przed mrozem"
             }
           },
+          "fan_mode": {
+            "state": {
+              "auto": "Auto",
+              "one": "Wentylator 1",
+              "two": "Wentylator 2",
+              "three": "Wentylator 3",
+              "four": "Wentylator 4",
+              "five": "Wentylator 5"
+            }
+          },
           "swing_mode": {
             "state": {
               "auto": "Automatyczny",

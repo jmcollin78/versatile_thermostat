@@ -767,6 +767,16 @@
                             "frost": "凍結防止"
                         }
                     },
+                    "fan_mode": {
+                        "state": {
+                            "auto": "自動",
+                            "one": "ファン 1",
+                            "two": "ファン 2",
+                            "three": "ファン 3",
+                            "four": "ファン 4",
+                            "five": "ファン 5"
+                        }
+                    },
                     "swing_mode": {
                         "state": {
                             "auto": "自動",

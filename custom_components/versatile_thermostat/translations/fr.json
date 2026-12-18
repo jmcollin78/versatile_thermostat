@@ -769,6 +769,16 @@
               "frost": "Hors Gel"
             }
           },
+          "fan_mode": {
+            "state": {
+              "auto": "Automatique",
+              "one": "Ventilation 1",
+              "two": "Ventilation 2",
+              "three": "Ventilation 3",
+              "four": "Ventilation 4",
+              "five": "Ventilation 5"
+            }
+          },
           "swing_mode": {
             "state": {
               "auto": "Automatique",

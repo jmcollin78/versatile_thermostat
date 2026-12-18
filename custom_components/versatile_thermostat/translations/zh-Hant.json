@@ -767,6 +767,16 @@
                             "frost": "防凍"
                         }
                     },
+                    "fan_mode": {
+                        "state": {
+                            "auto": "自動",
+                            "one": "風扇 1",
+                            "two": "風扇 2",
+                            "three": "風扇 3",
+                            "four": "風扇 4",
+                            "five": "風扇 5"
+                        }
+                    },
                     "swing_mode": {
                         "state": {
                             "auto": "自動",

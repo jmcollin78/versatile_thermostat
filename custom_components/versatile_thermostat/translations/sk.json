@@ -717,6 +717,16 @@
               "none": "Manuálne"
             }
           },
+          "fan_mode": {
+            "state": {
+              "auto": "Automaticky",
+              "one": "Ventilátor 1",
+              "two": "Ventilátor 2",
+              "three": "Ventilátor 3",
+              "four": "Ventilátor 4",
+              "five": "Ventilátor 5"
+            }
+          },
           "swing_mode": {
             "state": {
               "auto": "Automaticky",
