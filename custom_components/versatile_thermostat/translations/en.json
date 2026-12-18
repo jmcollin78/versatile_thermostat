@@ -767,6 +767,16 @@
                             "frost": "Frost"
                         }
                     },
+                    "fan_mode": {
+                        "state": {
+                            "auto": "Auto",
+                            "one": "Fan 1",
+                            "two": "Fan 2",
+                            "three": "Fan 3",
+                            "four": "Fan 4",
+                            "five": "Fan 5"
+                        }
+                    },
                     "swing_mode": {
                         "state": {
                             "auto": "Auto",

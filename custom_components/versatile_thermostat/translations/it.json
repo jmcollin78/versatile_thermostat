@@ -743,6 +743,16 @@
                             "frost": "Antigelo"
                         }
                     },
+                    "fan_mode": {
+                        "state": {
+                            "auto": "Auto",
+                            "one": "Ventola 1",
+                            "two": "Ventola 2",
+                            "three": "Ventola 3",
+                            "four": "Ventola 4",
+                            "five": "Ventola 5"
+                        }
+                    },
                     "swing_mode": {
                         "state": {
                             "auto": "Auto",
