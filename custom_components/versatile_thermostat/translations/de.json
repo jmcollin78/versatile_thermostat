@@ -766,6 +766,28 @@
               "none": "Händisch",
               "frost": "Frostschutz"
             }
+          },
+          "swing_mode": {
+            "state": {
+              "auto": "Automatisch",
+              "swing": "Schwenken",
+              "one": "Schwenk 1",
+              "two": "Schwenk 2",
+              "three": "Schwenk 3",
+              "four": "Schwenk 4",
+              "five": "Schwenk 5"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "auto": "Automatisch",
+              "swing": "Schwenken",
+              "left": "Links",
+              "leftcentre": "Links-Mitte",
+              "centre": "Mitte",
+              "rightcentre": "Rechts-Mitte",
+              "right": "Rechts"
+            }
           }
         }
       }

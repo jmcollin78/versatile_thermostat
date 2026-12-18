@@ -766,6 +766,28 @@
               "none": "Manual",
               "frost": "Antihielo"
             }
+          },
+          "swing_mode": {
+            "state": {
+              "auto": "Auto",
+              "swing": "Oscilación",
+              "one": "Oscilación 1",
+              "two": "Oscilación 2",
+              "three": "Oscilación 3",
+              "four": "Oscilación 4",
+              "five": "Oscilación 5"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "auto": "Auto",
+              "swing": "Oscilación",
+              "left": "Izquierda",
+              "leftcentre": "Centro izquierda",
+              "centre": "Centro",
+              "rightcentre": "Centro derecha",
+              "right": "Derecha"
+            }
           }
         }
       }

@@ -768,6 +768,28 @@
                             "none": "手动",
                             "frost": "防冻"
                         }
+                    },
+                    "swing_mode": {
+                        "state": {
+                            "auto": "自动",
+                            "swing": "摆动",
+                            "one": "摆动 1",
+                            "two": "摆动 2",
+                            "three": "摆动 3",
+                            "four": "摆动 4",
+                            "five": "摆动 5"
+                        }
+                    },
+                    "swing_horizontal_mode": {
+                        "state": {
+                            "auto": "自动",
+                            "swing": "摆动",
+                            "left": "左",
+                            "leftcentre": "左中",
+                            "centre": "中",
+                            "rightcentre": "右中",
+                            "right": "右"
+                        }
                     }
                 }
             }

@@ -716,6 +716,28 @@
               "security": "Zabezpečenie",
               "none": "Manuálne"
             }
+          },
+          "swing_mode": {
+            "state": {
+              "auto": "Automaticky",
+              "swing": "Oscilácia",
+              "one": "Oscilácia 1",
+              "two": "Oscilácia 2",
+              "three": "Oscilácia 3",
+              "four": "Oscilácia 4",
+              "five": "Oscilácia 5"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "auto": "Automaticky",
+              "swing": "Oscilácia",
+              "left": "Vľavo",
+              "leftcentre": "Vľavo v strede",
+              "centre": "V strede",
+              "rightcentre": "Vpravo v strede",
+              "right": "Vpravo"
+            }
           }
         }
       }

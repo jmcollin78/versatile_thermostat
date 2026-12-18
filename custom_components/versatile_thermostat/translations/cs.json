@@ -766,6 +766,28 @@
                             "none": "Manuální",
                             "frost": "Mráz"
                         }
+                    },
+                    "swing_mode": {
+                        "state": {
+                            "auto": "Automaticky",
+                            "swing": "Oscilace",
+                            "one": "Oscilace 1",
+                            "two": "Oscilace 2",
+                            "three": "Oscilace 3",
+                            "four": "Oscilace 4",
+                            "five": "Oscilace 5"
+                        }
+                    },
+                    "swing_horizontal_mode": {
+                        "state": {
+                            "auto": "Automaticky",
+                            "swing": "Oscilace",
+                            "left": "Vlevo",
+                            "leftcentre": "Vlevo uprostřed",
+                            "centre": "Uprostřed",
+                            "rightcentre": "Vpravo uprostřed",
+                            "right": "Vpravo"
+                        }
                     }
                 }
             }
