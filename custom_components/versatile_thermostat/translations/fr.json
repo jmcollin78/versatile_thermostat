@@ -768,6 +768,38 @@
               "none": "Manuel",
               "frost": "Hors Gel"
             }
+          },
+          "fan_mode": {
+            "state": {
+              "auto": "Automatique",
+              "one": "Ventilation 1",
+              "two": "Ventilation 2",
+              "three": "Ventilation 3",
+              "four": "Ventilation 4",
+              "five": "Ventilation 5"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "auto": "Automatique",
+              "swing": "Oscillation",
+              "one": "Oscillation 1",
+              "two": "Oscillation 2",
+              "three": "Oscillation 3",
+              "four": "Oscillation 4",
+              "five": "Oscillation 5"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "auto": "Automatique",
+              "swing": "Oscillation",
+              "left": "Gauche",
+              "leftcentre": "Centre gauche",
+              "centre": "Centre",
+              "rightcentre": "Centre droit",
+              "right": "Droite"
+            }
           }
         }
       }

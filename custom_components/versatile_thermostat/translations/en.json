@@ -766,6 +766,38 @@
                             "none": "Manual",
                             "frost": "Frost"
                         }
+                    },
+                    "fan_mode": {
+                        "state": {
+                            "auto": "Auto",
+                            "one": "Fan 1",
+                            "two": "Fan 2",
+                            "three": "Fan 3",
+                            "four": "Fan 4",
+                            "five": "Fan 5"
+                        }
+                    },
+                    "swing_mode": {
+                        "state": {
+                            "auto": "Auto",
+                            "swing": "Swing",
+                            "one": "Swing 1",
+                            "two": "Swing 2",
+                            "three": "Swing 3",
+                            "four": "Swing 4",
+                            "five": "Swing 5"
+                        }
+                    },
+                    "swing_horizontal_mode": {
+                        "state": {
+                            "auto": "Auto",
+                            "swing": "Swing",
+                            "left": "Left",
+                            "leftcentre": "Left Center",
+                            "centre": "Center",
+                            "rightcentre": "Right Center",
+                            "right": "Right"
+                        }
                     }
                 }
             }

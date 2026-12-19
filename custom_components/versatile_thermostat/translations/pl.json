@@ -753,6 +753,38 @@
               "none": "Ręczny",
               "frost": "Ochrona przed mrozem"
             }
+          },
+          "fan_mode": {
+            "state": {
+              "auto": "Auto",
+              "one": "Wentylator 1",
+              "two": "Wentylator 2",
+              "three": "Wentylator 3",
+              "four": "Wentylator 4",
+              "five": "Wentylator 5"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "auto": "Automatyczny",
+              "swing": "Oscylacja",
+              "one": "Oscylacja 1",
+              "two": "Oscylacja 2",
+              "three": "Oscylacja 3",
+              "four": "Oscylacja 4",
+              "five": "Oscylacja 5"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "auto": "Automatyczny",
+              "swing": "Oscylacja",
+              "left": "Lewo",
+              "leftcentre": "Lewy środek",
+              "centre": "Środek",
+              "rightcentre": "Prawy środek",
+              "right": "Prawo"
+            }
           }
         }
       }
