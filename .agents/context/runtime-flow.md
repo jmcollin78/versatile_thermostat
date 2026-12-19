@@ -90,7 +90,7 @@ Entry points: sensor events, `update_states` (any state change), the periodic ti
 
 - Requests change only `requested_state`: `async_set_hvac_mode` (`requested_state.set_hvac_mode`, `update_states(force=False)`), `async_set_preset_mode` (accepted unless central mode forbids; cancels a manual override; `update_states(True)`), `async_set_temperature` (sets target, preset NONE or starts a manual override via `FeatureTimedPresetManager`, `update_states(True)`). All three are wrapped by `check_lock`.
 - `StateManager.calculate_current_hvac_mode`, first match wins: inhibition (OFF), central mode Stopped (OFF), safety (OFF; for proportional thermostats only when the default on percent is 0), window (OFF / fan only; eco and frost actions only change the target), auto stop (stop mode), central Cool only / Heat only, central Frost protection, else the requested mode. The off/mode reasons (`HVAC_OFF_REASON_*`) are set here.
-- `calculate_current_preset`: overpowering -> `power` preset, safety -> `safety`, central frost, active timed preset, else requested preset.
+- `calculate_current_preset`: overpowering -> `power` preset, safety -> `safety`, central frost, active timed preset in every effective HVAC mode, else requested preset.
 - `calculate_current_target_temperature`: window eco/frost temperature, motion (activity preset), absence (away temperatures), else the current preset temperature (`find_preset_temp`), else the requested target.
 - Hidden presets (`HIDDEN_PRESETS`) never become the requested preset.
 - Consumers: `BaseThermostat.target_temperature`, `preset_mode`, `vtherm_hvac_mode` read `current_state`; `requested_state` keeps the user's intent so the VTherm returns to it when an override ends.

@@ -15,7 +15,7 @@
 
 ## Zweck
 
-Die Funktion der zeitgesteuerten Voreinstellung ermöglicht es, eine Vorgabe für einen _VTherm_ für eine bestimmte Dauer zu erzwingen. Nach Ablauf dieser Dauer wird die ursprüngliche Vorgabe (das in `requested_state` definierte) automatisch wiederhergestellt.
+Die zeitgesteuerte Voreinstellung erzwingt für eine festgelegte Dauer ein effektives Preset auf einem _VTherm_. Das gewünschte Preset in `requested_state` bleibt unverändert und wird am Ende des Timers angewandt, sofern währenddessen kein anderes Preset ausgewählt wird.
 
 Diese Funktion ist in mehreren Szenarien nützlich:
 - **Heiz-Boost**: Temperatur vorübergehend erhöhen (z.B. Komfort-Vorgabe) für 30 Minuten, wenn Sie nach Hause kommen
@@ -28,12 +28,12 @@ Diese Funktion ist in mehreren Szenarien nützlich:
 1. Sie rufen den Dienst `versatile_thermostat.set_timed_preset` mit einem Vorgabewert und einer Dauer auf
 2. Der _VTherm_ wechselt sofort zum angegebenen Vorgabewert
 3. Ein Timer wird für die angegebene Dauer gestartet
-4. Nach Ablauf des Timers stellt der _VTherm_ automatisch den ursprünglichen Vorgabewert wieder her
+4. Bei Ablauf oder Abbruch wendet der _VTherm_ das zu diesem Zeitpunkt gewünschte Preset an
 5. Bei jeder Änderung wird ein `versatile_thermostat_timed_preset_event`-Ereignis ausgelöst
 
 > ![Tip](images/tips.png) _*Hinweise*_
 > - Die zeitgesteuerte Voreinstellung hat eine mittlere Priorität: Es wird nach Sicherheits- und Leistungsprüfungen (Lastabwurf) angewandt, aber noch vor anderen Funktionen (Anwesenheit, Bewegung usw.)
-> - Wenn Sie während einer aktiven zeitgesteuerten Voreinstellung manuell einen Vorgabewert auswählen, läuft der Timer weiter und der ausgewählte Vorgabewert wird nach Ablauf des Timers angewandt
+> - Ein während des Timers ausgewähltes Preset wird zum gewünschten Preset; die zeitgesteuerte Voreinstellung bleibt bis zum Ablauf oder Abbruch effektiv, danach wird das ausgewählte Preset angewandt
 > - Die maximale Dauer beträgt 1440 Minuten (24 Stunden)
 
 ## Zeitgesteuerte Voreinstellung aktivieren
@@ -63,7 +63,7 @@ target:
   entity_id: climate.mein_thermostat
 ```
 
-Sobald eine zeitgesteuerte Vorgabe abgebrochen wird, wird die ursprüngliche Vorgabe sofort wiederhergestellt.
+Beim Abbrechen einer zeitgesteuerten Voreinstellung wird das zu diesem Zeitpunkt gewünschte Preset sofort angewandt. Ohne Auswahl während des Timers ist dies weiterhin das zuvor gewünschte Preset.
 
 ## Benutzerdefinierte Attribute
 
@@ -73,7 +73,7 @@ Wenn eine zeitgesteuerte Preset aktiv ist, sind die folgenden Attribute im Absch
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `is_active`          | `true` wenn ein zeitgesteuertes Preset aktiv ist, sonst `false`                                                                                   |
 | `preset`             | Der Name des aktiven zeitgesteuerten Presets (oder `null` wenn keines)                                                                            |
-| `original_preset`    | Das Preset, das am Ende des zeitgesteuerten Presets wiederhergestellt wird (oder `null` wenn keines)                                              |
+| `original_preset`    | Das gewünschte Preset, das am Ende angewandt wird; dieser aktuelle Wert ist keine Kopie von vor dem Timer (oder `null` wenn keines)                |
 | `end_time`           | Enddatum/-zeit des zeitgesteuerten Presets (ISO-Format, oder `null` wenn keines)                                                                  |
 | `remaining_time_min` | Verbleibende Zeit in Minuten bis zum Ende des zeitgesteuerten Presets (Ganzzahl)                                                                  |
 | `is_manual_override` | `true`, wenn das aktive zeitgesteuerte Preset eine manuelle Übersteuerung ist (siehe [unten](#manuelle-übersteuerung-mit-automatischer-rückkehr)) |
@@ -107,25 +107,25 @@ Ereignisdaten:
 Zusätzliche Daten eines `start`-Ereignisses:
 - `duration_minutes`: Die Dauer des zeitgesteuerten Presets in Minuten
 - `end_time`: Enddatum/-zeit des zeitgesteuerten Presets (ISO-Format)
-- `original_preset`: Das Preset, das am Ende wiederhergestellt wird
+- `original_preset`: Eine Vorhersage des am Ende angewandten Presets; sie kann sich ändern, wenn sich das gewünschte Preset während des Timers ändert
 - `manual_override`: `true`, wenn das Ereignis eine manuelle Übersteuerung betrifft
 
 Zusätzliche Daten eines `end`-Ereignisses:
 - `cause`: Grund für das Ende des zeitgesteuerten Presets: `expired` (die Dauer ist abgelaufen), `cancelled` (der Dienst `cancel_timed_preset` wurde aufgerufen) oder `preset_selected` (ein Preset wurde manuell ausgewählt)
-- `restored_preset`: Das nach dem Ende wiederhergestellte Preset (kann `null` sein, wenn ein Preset manuell ausgewählt wurde)
+- `restored_preset`: Das am Ende tatsächlich angewandte Preset oder das fortgesetzte zeitgesteuerte Preset, wenn ein unterbrochener Timer weiterläuft
 - `manual_override`: `true`, wenn das Ereignis eine manuelle Übersteuerung betrifft
 
 ## Manuelle Übersteuerung mit automatischer Rückkehr
 
-Wenn Sie die Zieltemperatur manuell ändern, wechselt _VTherm_ normalerweise zur Voreinstellung `none` und bleibt dort, bis Sie wieder eine Voreinstellung auswählen. Ist eine **Dauer der manuellen Übersteuerung** konfiguriert, kehrt _VTherm_ nach dieser Dauer automatisch zurück.
+Wenn Sie die Zieltemperatur manuell ändern, wechselt _VTherm_ normalerweise zur Voreinstellung `none` und bleibt dort, bis Sie wieder eine Voreinstellung auswählen. Ist eine **Dauer der manuellen Übersteuerung** konfiguriert, wird `none` vorübergehend effektiv, während das gewünschte Preset unverändert bleibt und am Ende der Übersteuerung wieder angewandt wird.
 
-Die Dauer wird in der erweiterten Konfiguration festgelegt (`manual_override_duration_min`, in Minuten). Sie kann in der zentralen Konfiguration definiert und pro _VTherm_ überschrieben werden. Siehe [erweiterte Konfiguration](feature-advanced.md#dauer-der-manuellen-übersteuerung). Der Standardwert `0` deaktiviert die Funktion, das Verhalten bleibt dann unverändert.
+Die Dauer wird in der erweiterten Konfiguration festgelegt (`manual_override_duration_min`, in Minuten). Sie kann in der zentralen Konfiguration definiert und pro _VTherm_ überschrieben werden. Siehe [erweiterte Konfiguration](feature-advanced.md#dauer-der-manuellen-übersteuerung). Der Standardwert `0` deaktiviert die vorübergehende Übersteuerung: Eine manuelle Temperaturänderung setzt das gewünschte Preset auf `none`, das nach Ende einer aktiven zeitgesteuerten Voreinstellung angewandt wird.
 
 Funktionsweise:
 1. Eine manuelle Änderung der Zieltemperatur (über die Oberfläche, über eine Automatisierung mit `climate.set_temperature` oder über das zugrunde liegende Gerät über das Plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_follow_device_changes)) startet eine manuelle Übersteuerung. Die manuelle Temperatur gilt sofort.
 2. Eine weitere manuelle Änderung während der Übersteuerung startet den Timer mit der vollen Dauer neu.
-3. Wenn der Timer abläuft, wird die Voreinstellung wiederhergestellt, die vor der manuellen Änderung aktiv war.
-4. War beim manuellen Ändern eine zeitgesteuerte Voreinstellung aktiv, wird sie am Ende der Übersteuerung bis zu ihrer eigenen Endzeit fortgesetzt. Ist diese Endzeit bereits verstrichen, wird die Voreinstellung wiederhergestellt, die vor der zeitgesteuerten Voreinstellung aktiv war.
+3. Wenn der Timer abläuft, wird das gewünschte Preset angewandt, das vor der manuellen Änderung galt.
+4. War beim manuellen Ändern eine zeitgesteuerte Voreinstellung aktiv, wird sie am Ende der Übersteuerung bis zu ihrer eigenen Endzeit fortgesetzt. Ist diese Endzeit bereits verstrichen, wird das zu diesem Zeitpunkt gewünschte Preset angewandt.
 5. War vor der manuellen Änderung keine Voreinstellung aktiv (`none`), wird keine Übersteuerung gestartet.
 
 Die manuelle Übersteuerung nutzt den Mechanismus der zeitgesteuerten Voreinstellungen: Sie erscheint als zeitgesteuerte Voreinstellung `none` und übersteht einen Neustart von Home Assistant.
@@ -133,7 +133,7 @@ Die manuelle Übersteuerung nutzt den Mechanismus der zeitgesteuerten Voreinstel
 > ![Tipp](images/tips.png) _*Hinweise*_
 > - Die Auswahl einer Voreinstellung während der manuellen Übersteuerung bricht sie ab: Die gewählte Voreinstellung gilt, und später wird nichts zurückgesetzt.
 > - Das Setzen einer zeitgesteuerten Voreinstellung während der manuellen Übersteuerung ersetzt diese.
-> - Das Abbrechen der zeitgesteuerten Voreinstellung während der manuellen Übersteuerung stellt die Voreinstellung wieder her, die vor der manuellen Änderung aktiv war.
+> - Das Abbrechen der zeitgesteuerten Voreinstellung während der manuellen Übersteuerung beendet diese und wendet ihr gewünschtes Preset an.
 > - Fenster, Sicherheit, Lastabwurf und zentraler Modus behalten während der manuellen Übersteuerung ihre Priorität.
 
 Die Attribute `is_manual_override`, `resume_preset` und `resume_end_time` von `timed_preset_manager` sind in der Tabelle unter [Benutzerdefinierte Attribute](#benutzerdefinierte-attribute) beschrieben. Das Feld `manual_override` des Ereignisses `versatile_thermostat_timed_preset_event` steht auf `true`, wenn das Ereignis eine manuelle Übersteuerung betrifft.
