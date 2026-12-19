@@ -50,11 +50,70 @@ When sending a regulated setpoint to each underlying climate, the thermostat SHA
 - **THEN** the send is skipped and retried automatically after 20 seconds
 
 ### Requirement: Delayed setpoint resend after underlying mode change
-Whenever an underlying climate's HVAC mode is switched to `heat` or `cool`, the thermostat SHALL cancel any prior resend timer and schedule a follow-up setpoint send 2 seconds later to ensure devices that reset their setpoint on mode transitions adopt the commanded temperature.
+Whenever an underlying climate's HVAC mode is switched to `heat` or `cool`, the thermostat SHALL cancel any prior check timer and schedule a check 2 seconds later. The check SHALL send the setpoint only when the device is not in the expected mode, reports no setpoint, or reports a different setpoint, and SHALL do nothing for an unavailable device.
 
 #### Scenario: Mode change to heat triggers follow-up setpoint send
-- **WHEN** an `over_climate` thermostat commands an underlying climate to switch to `heat`
-- **THEN** the thermostat schedules a follow-up `set_temperature` command 2 seconds later with the current regulated or target temperature
+- **GIVEN** an `over_climate` thermostat that commanded an underlying climate to switch to `heat` with a setpoint of 21 °C
+- **WHEN** the check runs 2 seconds later and the underlying reports a setpoint of 18 °C
+- **THEN** the thermostat sends a `set_temperature` command with the current regulated or target temperature
+
+#### Scenario: Setpoint already reported is not sent again
+- **GIVEN** an `over_climate` thermostat that commanded an underlying climate to switch to `heat` with a setpoint of 21 °C
+- **WHEN** the check runs 2 seconds later, the underlying is in `heat` and reports a setpoint of 21 °C
+- **THEN** no climate command is sent and the plugins are told the setpoint was already in place
+
+#### Scenario: Setpoint not reported is sent
+- **GIVEN** an `over_climate` thermostat whose underlying climate reports no target temperature
+- **WHEN** the check runs 2 seconds after a switch to `heat`
+- **THEN** the thermostat sends a `set_temperature` command
+
+#### Scenario: Both bounds of a range device are compared
+- **GIVEN** an underlying climate that supports a target temperature range and reports a low bound of 21 °C and a high bound of 23 °C
+- **WHEN** the check runs for a setpoint of 21 °C
+- **THEN** the thermostat sends a `set_temperature` command, because the high bound differs from the setpoint
+
+#### Scenario: Setpoint rounded by the device step is compared after rounding
+- **GIVEN** an underlying climate with a target temperature step of 0.5 that reports 23.5 °C after the thermostat commanded 23.3 °C
+- **WHEN** the check runs
+- **THEN** the setpoint to send is 23.5 °C, equal to the reported one, and no climate command is sent
+
+#### Scenario: Setpoint not adopted by a lazy device is sent
+- **GIVEN** an underlying climate that kept its previous setpoint after the thermostat commanded a new one
+- **WHEN** the check runs 2 seconds later
+- **THEN** the thermostat sends a `set_temperature` command
+
+#### Scenario: Device in the wrong mode receives the mode then the setpoint
+- **GIVEN** an `over_climate` thermostat expecting `heat` whose underlying reports `off` when the check runs, with a reported setpoint equal to the one to send
+- **WHEN** the check runs
+- **THEN** the thermostat sends `set_hvac_mode` then `set_temperature`, both awaited, in that order
+
+#### Scenario: Unavailable device is left alone
+- **GIVEN** an underlying climate that is unavailable or unknown when the check runs
+- **WHEN** the check runs
+- **THEN** no climate command is sent
+
+#### Scenario: Mode still pending leaves with the setpoint
+- **GIVEN** an `over_climate` thermostat whose heat or cool decision has not been sent yet when the check runs, and whose underlying reports the setpoint to send
+- **WHEN** the check runs
+- **THEN** the thermostat sends a `set_temperature` command
+
+### Requirement: Bounded mode repair of an underlying that falls back to off
+When `repair_incorrect_state` is enabled and an underlying climate reports `off` while `heat` or `cool` is expected, the thermostat SHALL repair the mode at most 3 times, then log a single warning and stop. The count restarts on a new `heat` or `cool` command from the thermostat, or when the last repair is more than 5 minutes old.
+
+#### Scenario: Device that falls back to off after each repair
+- **GIVEN** an `over_climate` thermostat expecting `heat` with `repair_incorrect_state` enabled, whose underlying returns to `heat` after each repair and reports `off` again one second later
+- **WHEN** the underlying has reported `off` after 3 repairs sent within 5 minutes of each other
+- **THEN** no further mode command is sent and a single warning is logged
+
+#### Scenario: Isolated off after a long stable period
+- **GIVEN** an `over_climate` thermostat expecting `heat` whose last mode repair was sent more than 5 minutes ago
+- **WHEN** the underlying reports `off`
+- **THEN** the thermostat repairs the mode, even if 3 repairs were already sent before that period
+
+#### Scenario: New command from the thermostat restarts the count
+- **GIVEN** an `over_climate` thermostat that stopped repairing after 3 repairs
+- **WHEN** the thermostat sends a new `heat` or `cool` command to the underlying
+- **THEN** a later `off` report is repaired again
 
 ### Requirement: Internal device temperature synchronization
 When internal device temperature synchronization is enabled, an `over_climate` thermostat SHALL update each mapped number entity on room temperature changes and at least every 30 minutes during control cycles, either as a computed calibration offset (when changed) or as the clamped room temperature directly (on every trigger).
