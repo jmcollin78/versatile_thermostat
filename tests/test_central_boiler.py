@@ -117,6 +117,23 @@ async def test_central_boiler_power_threshold_uses_the_sensor_unit(
     assert central_boiler_manager.is_total_power_active_for_boiler_exceeded is False
 
 
+async def test_central_boiler_power_threshold_keeps_decimal_values(
+    hass: HomeAssistant,
+) -> None:
+    """A decimal kW threshold set on the number entity must not be truncated."""
+    central_boiler_manager = FeatureCentralBoilerManager(hass, MagicMock())
+    central_boiler_manager._total_power_active_threshold_number_entity = MagicMock(
+        native_value=0.2,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+    )
+
+    assert central_boiler_manager.total_power_active_for_boiler_threshold == 0.2
+
+    central_boiler_manager._total_power_active_threshold_number_entity.native_value = 1.5
+
+    assert central_boiler_manager.total_power_active_for_boiler_threshold == 1.5
+
+
 async def test_boiler_power_threshold_restores_legacy_watts_in_kilowatts(
     hass: HomeAssistant,
 ) -> None:

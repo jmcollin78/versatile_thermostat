@@ -3,6 +3,8 @@
 from datetime import datetime, timedelta
 from typing import Any
 
+from homeassistant.components.number import NumberEntity
+from homeassistant.components.sensor import SensorEntity
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import (
     HomeAssistant,
@@ -47,10 +49,10 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
         self._service_deactivate: dict | None = None
 
         self._central_boiler_entity = None
-        self._nb_active_device_threshold_number_entity = None
-        self._total_power_active_threshold_number_entity = None
-        self._nb_active_device_number_entity = None
-        self._total_power_active_entity = None
+        self._nb_active_device_threshold_number_entity: NumberEntity | None = None
+        self._total_power_active_threshold_number_entity: NumberEntity | None = None
+        self._nb_active_device_number_entity: SensorEntity | None = None
+        self._total_power_active_entity: SensorEntity | None = None
         self._all_boiler_entities: list[Entity] = []
 
         self._activation_delay_sec: int = 0
@@ -497,7 +499,7 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
         return self._central_boiler_entity
 
     @property
-    def nb_active_device_for_boiler(self):
+    def nb_active_device_for_boiler(self) -> int | None:
         """Returns the number of active VTherm which have an
         influence on boiler"""
         if self._nb_active_device_number_entity is None:
@@ -506,7 +508,7 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
             return self._nb_active_device_number_entity.native_value
 
     @property
-    def nb_active_device_for_boiler_threshold(self):
+    def nb_active_device_for_boiler_threshold(self) -> int | None:
         """Returns the number of active VTherm entity which have an
         influence on boiler"""
         if self._nb_active_device_threshold_number_entity is None:
@@ -514,7 +516,7 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
         return int(self._nb_active_device_threshold_number_entity.native_value)
 
     @property
-    def total_power_active_for_boiler(self):
+    def total_power_active_for_boiler(self) -> float | None:
         """Returns the total power of active VTherm which have an
         influence on boiler"""
         if self._total_power_active_entity is None:
@@ -523,12 +525,13 @@ class FeatureCentralBoilerManager(BaseFeatureManager):
             return self._total_power_active_entity.native_value
 
     @property
-    def total_power_active_for_boiler_threshold(self):
+    def total_power_active_for_boiler_threshold(self) -> float | None:
         """Returns the number of active VTherm entity which have an
         influence on boiler"""
         if self._total_power_active_threshold_number_entity is None:
             return None
-        return int(self._total_power_active_threshold_number_entity.native_value)
+        # The number entity accepts decimals (kW), so keep the fractional part
+        return float(self._total_power_active_threshold_number_entity.native_value)
 
     @property
     def is_nb_active_active_for_boiler_exceeded(self) -> bool:
