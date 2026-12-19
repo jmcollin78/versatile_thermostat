@@ -124,6 +124,76 @@ The `set_timed_preset` service SHALL validate that `preset` is supported and `du
 - **WHEN** a 30-minute timed `comfort` preset is set during that period and the effective HVAC mode stops being `off` 10 minutes later
 - **THEN** the thermostat applies `comfort` for the remaining 20 minutes, then applies the desired preset `eco` at its end, without a new `set_timed_preset` call
 
+#### Scenario: No selection during the timer reapplies the unchanged desired preset
+- **GIVEN** a thermostat whose desired preset is `eco` and that runs a timed `comfort` preset
+- **WHEN** nothing changes the desired preset during the timer, and the timer expires
+- **THEN** `eco` is applied because it is still the desired preset, not because it was recorded before the timer
+
+#### Scenario: Expiry applies the desired preset in force at that moment
+- **GIVEN** a thermostat whose desired preset changed from `eco` to `comfort` after a timed `boost` started
+- **WHEN** the timed `boost` preset expires
+- **THEN** the thermostat applies `comfort` and reports `comfort` as the requested preset
+
+#### Scenario: Cancellation applies the desired preset in force at that moment
+- **GIVEN** a thermostat whose desired preset changed from `eco` to `comfort` after a timed `boost` started
+- **WHEN** `cancel_timed_preset` is called before expiry
+- **THEN** the thermostat applies `comfort` immediately and emits an `end` event with `cause: "cancelled"`
+
+#### Scenario: A preset held before the timed preset started is not reapplied
+- **GIVEN** a thermostat whose desired preset was `eco` when a timed `comfort` preset started and was then changed to `boost`
+- **WHEN** the timed `comfort` preset ends or is cancelled
+- **THEN** `eco` is never reapplied and the thermostat stays on `boost`
+
+#### Scenario: Event and attribute fields report the preset applied at the end
+- **GIVEN** a timed preset that ends after the desired preset was changed during the timer
+- **WHEN** the `end` event is emitted
+- **THEN** every event field or exposed attribute describing the preset applied at the end reports that desired preset and never a preset captured before the timed preset started
+
+#### Scenario: Manual temperature change sets the desired preset that applies at the end
+- **GIVEN** a thermostat whose desired preset is `eco`, `manual_override_duration_min` set to `0`, and a running timed `comfort` preset
+- **WHEN** the user changes the target temperature during the timer, then the timer expires
+- **THEN** the thermostat applies the preset requested by that manual change (`none`) and does not return to `eco`
+
+#### Scenario: Selection made during a timed preset is applied at expiry
+- **GIVEN** a thermostat whose desired preset is `eco` and that runs a 30-minute timed `comfort` preset
+- **WHEN** the user selects `boost` while the timer runs, then the timer expires
+- **THEN** the thermostat applies `boost`, reports `boost` as the requested preset, and the `end` event has `cause: "expired"`
+
+#### Scenario: Selection made during a timed preset is applied on cancellation
+- **GIVEN** a thermostat whose desired preset is `eco` and that runs a 30-minute timed `comfort` preset
+- **WHEN** the user selects `boost` while the timer runs, then `cancel_timed_preset` is called
+- **THEN** the thermostat applies `boost` and emits an `end` event with `cause: "cancelled"`
+
+#### Scenario: Selection equal to the timed preset is honoured
+- **GIVEN** a thermostat whose desired preset is `eco` and that runs a timed `comfort` preset
+- **WHEN** the user selects `comfort` while the timer runs, then the timer expires
+- **THEN** the thermostat stays on `comfort` and the desired preset is `comfort`, without reapplying `eco`
+
+#### Scenario: Repeated start does not resurrect the pre-timer preset
+- **GIVEN** a thermostat whose desired preset is `eco` and that runs a 60-minute timed `boost` preset
+- **WHEN** `set_timed_preset` is called with `preset: "comfort"` and `duration_minutes: 30`, then the timer expires
+- **THEN** the thermostat applies `eco`, not `boost`
+
+#### Scenario: Repeated start keeps a selection made during the timer
+- **GIVEN** a thermostat whose desired preset is `eco`, that runs a 60-minute timed `boost` preset, and whose desired preset became `comfort` during the timer
+- **WHEN** `set_timed_preset` is called again with `preset: "boost"`, then the timer expires
+- **THEN** the thermostat applies `comfort`, not `eco` or `boost`
+
+#### Scenario: HVAC mode changed during a timed preset is kept after expiry
+- **GIVEN** a thermostat requested to heat with desired preset `eco` and running a timed `comfort` preset
+- **WHEN** the user requests the `cool` mode during the timer, then the timer expires
+- **THEN** the thermostat remains requested to cool and applies the desired preset `eco`
+
+#### Scenario: HVAC mode and preset both changed during the timer are both kept
+- **GIVEN** a thermostat requested to heat with desired preset `eco` and running a timed `comfort` preset
+- **WHEN** the user requests the `cool` mode and selects `boost` during the timer, then the timer expires
+- **THEN** the thermostat remains requested to cool and applies `boost`
+
+#### Scenario: External demand ends the timer and the demand preset applies
+- **GIVEN** a thermostat whose desired preset is `eco` and that runs a timed `comfort` preset
+- **WHEN** an external demand reporting a manual target temperature gesture ends the timer
+- **THEN** the `end` event has `cause: "external_demand"` and the thermostat applies `none`, without reapplying `eco` afterwards
+
 ### Requirement: Manual override duration and resumption of interrupted timed presets
 When `manual_override_duration_min` is positive and a manual temperature change occurs while a non-`none` preset or timed preset is active, the thermostat SHALL start a manual override (`none` preset) for `manual_override_duration_min` minutes, extend the timer on subsequent manual changes, resume an interrupted regular timed preset if still unexpired upon expiry, cancel without reverting if the user selects a preset, and apply the desired preset when the override or the resumed timed preset ends.
 
@@ -131,6 +201,11 @@ When `manual_override_duration_min` is positive and a manual temperature change 
 - **GIVEN** a thermostat with `manual_override_duration_min=15` currently in a 60-minute timed `boost` preset (45 minutes remaining)
 - **WHEN** the user sets a manual target temperature and 15 minutes pass
 - **THEN** the thermostat applies the manual temperature for 15 minutes and then resumes the timed `boost` preset for its remaining 30 minutes
+
+#### Scenario: Manual override preserves the desired preset
+- **GIVEN** a thermostat whose desired preset is `comfort` and that runs a 60-minute timed `boost` preset with `manual_override_duration_min` set to 15
+- **WHEN** a manual target temperature change starts the manual override
+- **THEN** the effective preset becomes `none` while the requested preset remains `comfort`
 
 #### Scenario: Selecting a preset cancels manual override without reverting
 - **GIVEN** a thermostat in an active manual override originally from `comfort`
@@ -173,7 +248,7 @@ The thermostat SHALL allow external plugins to acquire independent opaque expira
 - **WHEN** the requested state changes preset, HVAC mode, or target temperature
 - **THEN** all generic expiration holds are released automatically
 
-#### Scenario: Selection made during a hold is applied after the release
+#### Scenario: Selection during a hold is applied after the release
 - **GIVEN** a timed `comfort` preset whose desired preset is `eco` and whose end time passed while an expiration hold is active
 - **WHEN** the user selects `boost`, which releases the generic holds
 - **THEN** the overdue timed preset ends and `boost` is applied
