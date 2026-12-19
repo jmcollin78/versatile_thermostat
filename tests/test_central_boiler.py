@@ -100,7 +100,7 @@ async def test_central_boiler_power_threshold_uses_the_sensor_unit(
     hass: HomeAssistant,
 ) -> None:
     """A central kW value must be compared to a kW boiler threshold."""
-    central_boiler_manager = FeatureCentralBoilerManager(hass, MagicMock())
+    central_boiler_manager = FeatureCentralBoilerManager(hass, MagicMock(**{"get_central_boiler_decider.return_value": None}))
     central_boiler_manager._total_power_active_entity = MagicMock(
         native_value=1.5,
         native_unit_of_measurement=UnitOfPower.KILO_WATT,
@@ -141,7 +141,7 @@ async def test_boiler_power_threshold_restores_legacy_watts_in_kilowatts(
 
 async def test_central_boiler_logs_missing_entities(hass: HomeAssistant, caplog):
     """The incomplete-manager warning names every entity that is not registered."""
-    manager = FeatureCentralBoilerManager(hass, MagicMock())
+    manager = FeatureCentralBoilerManager(hass, MagicMock(**{"get_central_boiler_decider.return_value": None}))
     manager._is_configured = True
     manager._nb_active_device_threshold_number_entity = MagicMock(entity_id="number.central_configuration_number_activation_threshold")
     manager._nb_active_device_number_entity = MagicMock(entity_id="sensor.central_configuration_number_of_active_devices_for_boiler")
@@ -1645,7 +1645,7 @@ async def test_central_boiler_cancel_delayed_activation(hass: HomeAssistant):
     """
     from custom_components.versatile_thermostat.feature_central_boiler_manager import FeatureCentralBoilerManager
 
-    api_mock = MagicMock()
+    api_mock = MagicMock(**{"get_central_boiler_decider.return_value": None})
     manager = FeatureCentralBoilerManager(hass, api_mock)
     manager._name = "TestCentralBoilerManager"
 
@@ -1813,7 +1813,7 @@ async def test_central_boiler_keep_alive_disabled(hass: HomeAssistant):
     """Test that keep-alive is not activated when delay is 0"""
     from custom_components.versatile_thermostat.feature_central_boiler_manager import FeatureCentralBoilerManager
 
-    api_mock = MagicMock()
+    api_mock = MagicMock(**{"get_central_boiler_decider.return_value": None})
     manager = FeatureCentralBoilerManager(hass, api_mock)
     manager._name = "TestCentralBoilerManager"
 
@@ -1838,7 +1838,7 @@ async def test_central_boiler_keep_alive_enabled(hass: HomeAssistant):
     """Test that keep-alive works with configured delay"""
     from custom_components.versatile_thermostat.feature_central_boiler_manager import FeatureCentralBoilerManager
 
-    api_mock = MagicMock()
+    api_mock = MagicMock(**{"get_central_boiler_decider.return_value": None})
     manager = FeatureCentralBoilerManager(hass, api_mock)
     manager._name = "TestCentralBoilerManager"
 
@@ -1883,7 +1883,7 @@ async def test_central_boiler_keep_alive_resends_command(hass: HomeAssistant):
     from custom_components.versatile_thermostat.feature_central_boiler_manager import FeatureCentralBoilerManager
     from unittest.mock import AsyncMock
 
-    api_mock = MagicMock()
+    api_mock = MagicMock(**{"get_central_boiler_decider.return_value": None})
     manager = FeatureCentralBoilerManager(hass, api_mock)
     manager._name = "TestCentralBoilerManager"
 
@@ -1927,7 +1927,7 @@ async def test_central_boiler_keep_alive_respects_delayed_activation(hass: HomeA
     """Test that keep-alive does not trigger during delayed activation"""
     from custom_components.versatile_thermostat.feature_central_boiler_manager import FeatureCentralBoilerManager
 
-    api_mock = MagicMock()
+    api_mock = MagicMock(**{"get_central_boiler_decider.return_value": None})
     manager = FeatureCentralBoilerManager(hass, api_mock)
     manager._name = "TestCentralBoilerManager"
 
@@ -1976,7 +1976,7 @@ def _build_template_boiler_manager(hass: HomeAssistant, activation: str, deactiv
     """Build a central boiler manager configured with the given services, with their targets available"""
     hass.states.async_set("climate.hc1", "heat")
     hass.states.async_set("switch.boiler", "off")
-    manager = FeatureCentralBoilerManager(hass, MagicMock())
+    manager = FeatureCentralBoilerManager(hass, MagicMock(**{"get_central_boiler_decider.return_value": None}))
     _set_demand_sensors(manager)
     manager._name = "TestCentralBoilerManager"
     boiler_entity_mock = MagicMock()

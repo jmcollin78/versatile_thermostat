@@ -60,6 +60,7 @@ classDiagram
         -Dict~str, Any~ _last_activated_service
         -List~tuple~ _on_periods
         -bool _vtherms_starting
+        -CentralBoilerDecision _decision
         +post_init(entry_infos)
         +start_listening(force)
         +calculate_central_boiler_state(event)
@@ -77,6 +78,7 @@ classDiagram
         +is_ready bool
         +is_on bool
         +is_detected bool
+        +decision CentralBoilerDecision
     }
 
     class NbActiveDeviceForBoilerSensor {
@@ -172,6 +174,8 @@ The boiler is activated if either condition is met:
 - Number of active VTherm devices exceeds the threshold, OR
 - Total active power consumption exceeds the threshold
 
+When a decider plugin is registered through `vtherm_api` (`VThermAPI.register_central_boiler_decider`), its on / off answer replaces these two conditions; see [CentralBoilerDecision](#centralboilerdecision).
+
 **Key Methods:**
 - `post_init(entry_infos)`: Initializes the manager with configuration data, keeping `_is_on` across a reload
 - `start_listening(force)`: Starts monitoring entity state changes and arms the keep-alive timer
@@ -179,6 +183,17 @@ The boiler is activated if either condition is met:
 - `register_*()`: Registers dependent entities
 - `refresh_central_boiler_custom_attributes()`: Updates boiler entity attributes
 - `was_on_between(start, end)`: True when the boiler was on at some point in the interval, over the retained periods
+
+### CentralBoilerDecision
+
+`central_boiler_decision.py`. Owned by the manager (`FeatureCentralBoilerManager.decision`) and returned by `VersatileThermostatAPI._get_central_boiler_runtime()`: it is the central boiler as the `vtherm_api` facade reaches it (`InterfaceCentralBoilerRuntime`).
+
+- `decide()`: computes the threshold rule, asks the registered decider with a `CentralBoilerDecisionRequest` (`threshold_decision`, `is_on`) and returns its answer when it is a bool. Without a decider, with an answer `None`, an exception (logged as an error) or another value (logged as a warning), the threshold rule decides; the answer of a decider that removed its registration while answering is not applied either. Both decision points of the manager call it: `calculate_central_boiler_state` and the re-check of `_activate_later` at the end of the activation delay.
+- `request_decision()`: a decision requested by the decider (or by its registration or removal) is scheduled with `eager_start=False`, after the caller; it never runs inside another decision, whose non-blocking service call starts its handler at once. The `vtherm_api` facade has checked the event loop thread before calling it. A request made while the decider answers raises `RuntimeError`: that decision falls back to the thresholds, and no chain of decisions starts.
+- `central_configuration_changed(loaded)`: set by `post_init` (loaded) and by the unload of the central configuration entry (not loaded). While it is not loaded, the decider is not asked, requested decisions do nothing and `is_configured` is false for the facade; with a decider registered, `decide()` returns the state the core last applied (`None` while unknown), so a reload of the central configuration, or turning its boiler off, does not switch the boiler (a configured keep-alive still resends the last command). The manager's own state is not changed.
+- `log_suffix`: the event log message of an activation or a deactivation ends with `- decided by <module>.<class>` when the decider's answer was applied.
+
+Only `Exception` is caught around the decider, as for every plugin call of the core.
 
 ### BaseThermostat
 
@@ -318,8 +333,10 @@ calculate_central_boiler_state(event):
     if not is_ready:
         return  # Manager not fully configured
     ↓
-    active = is_nb_active_active_for_boiler_exceeded OR
-             is_total_power_active_for_boiler_exceeded
+    active = decision.decide()
+             # the registered decider's on / off answer, else
+             # is_nb_active_active_for_boiler_exceeded OR
+             # is_total_power_active_for_boiler_exceeded
     ↓
     if state_changed:
         if active:
@@ -388,6 +405,7 @@ This allows flexible boiler control based on different scenarios:
 An optional activation delay can be configured to prevent boiler cycling. The delay:
 - Is applied only on activation
 - Can be cancelled if another deactivation condition occurs
+- Ends with a new decision (`decision.decide()`): a decider that answers off then cancels the activation
 - Is used to smooth out rapid on/off transitions
 
 ### Startup Guard

@@ -4,6 +4,10 @@ All notable changes to Versatile Thermostat are recorded in this file. It is the
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow `MAJOR.MINOR.PATCH`. Versions are listed newest first. The published releases, their assets, the complete list of merged pull requests and the comparison links between versions are on the [GitHub releases page](https://github.com/jmcollin78/versatile_thermostat/releases/).
 
+## [Unreleased]
+
+- **Central boiler decided by a plugin**: a plugin built on `vtherm_api` 0.15.0 or later can decide whether the central boiler heats, in place of the two thresholds, which decide whenever the plugin leaves the decision to them; Versatile Thermostat keeps the commands, the activation delay, the keep-alive, the binary sensor and the event. Nothing to configure beyond the central boiler, and nothing changes without such a plugin. See [central boiler](documentation/en/feature-central-boiler.md#decision-by-a-plugin).
+
 ## [13.0.0-alpha1] - 2026-12-16
 
 > **Breaking changes & compatibility warnings**:

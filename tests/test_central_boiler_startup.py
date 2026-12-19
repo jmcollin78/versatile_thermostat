@@ -46,7 +46,7 @@ def _build_manager(
     deactivate: str = DEACTIVATE,
 ) -> FeatureCentralBoilerManager:
     """Build a ready manager whose demand comes from mocked sensors. The power threshold is 1500 W, the number threshold is disabled"""
-    manager = FeatureCentralBoilerManager(hass, MagicMock())
+    manager = FeatureCentralBoilerManager(hass, MagicMock(**{"get_central_boiler_decider.return_value": None}))
     manager._central_boiler_entity = MagicMock(entity_id="binary_sensor.central_boiler")
     manager.post_init(
         {

@@ -5,6 +5,7 @@
     - [Berechnung der Wirkleistung](#berechnung-der-wirkleistung)
   - [Konfiguration](#konfiguration)
     - [Wie findet man die richtige Maßnahme?](#wie-findet-man-die-richtige-maßnahme)
+  - [Entscheidung durch ein Plugin](#entscheidung-durch-ein-plugin)
   - [Ereignisse](#ereignisse)
   - [Warnhinweis](#warnhinweis)
 
@@ -99,6 +100,18 @@ Im YAML-Mmode:
 Der zu konfigurierende Dienst wird dann sein: `climate.sonoff/climate.set_hvac_mode/hvac_mode:heat` (bitte das Entfernen der Leerzeichen in `hvac_mode:heat` beachten).
 
 Machen Sie das Gleiche für den ausgeschalteten Dienst, und schon sind Sie startklar.
+
+## Entscheidung durch ein Plugin
+
+Ein Plugin, das auf dem Paket [`vtherm_api`](https://github.com/jmcollin78/vtherm_api) aufbaut, kann anstelle der beiden Schwellenwerte entscheiden, ob der Kessel heizt. Abgesehen vom wie oben konfigurierten Zentralheizkessel mit seiner Aktivierungs- oder Deaktivierungsaktion ist in _VTherm_ dafür nichts zu konfigurieren: Das Plugin registriert sich selbst, und nur ein Plugin kann das tun. Solange es registriert ist:
+
+1. fragt _VTherm_ bei jeder Entscheidung das Plugin, ob der Kessel heizen soll. Das Plugin antwortet mit Ein oder Aus oder überlässt die Entscheidung den Schwellenwerten,
+2. ruft _VTherm_ weiterhin die Aktionen zum Aktivieren und Deaktivieren auf, wendet die Aktivierungsverzögerung und das Keep-Alive an, aktualisiert `binary_sensor.central_configuration_central_boiler` und sendet die unten beschriebenen [Ereignisse](#ereignisse): Nur wer entscheidet, ändert sich,
+3. entscheiden die Schwellenwerte wieder, sobald das Plugin ihnen die Entscheidung überlässt, fehlschlägt oder entfernt wird. Das Ausschalten hat keine Verzögerung: Ein Neuladen des Plugins kann den Kessel daher aus- und wieder einschalten,
+4. wird das Plugin nicht gefragt, solange die zentrale Konfiguration nicht geladen ist (zum Beispiel während sie neu geladen wird), und der Kessel behält seinen Zustand. Wird der Zentralheizkessel in der zentralen Konfiguration deaktiviert, bleibt der Kessel in diesem Zustand, und ein konfiguriertes Keep-Alive sendet seinen letzten Befehl weiter, bis der Zentralheizkessel wieder aktiviert wird oder Home Assistant neu startet,
+5. enthält in den Logs die Zeile `NEW EVENT`, die eine Aktivierung oder Deaktivierung ankündigt, `decided by` gefolgt vom Modul- und Klassennamen des Entscheiders des Plugins, wenn die Antwort des Plugins angewendet wurde.
+
+_VTherm_ fügt der Entscheidung des Plugins keine eigene Regel hinzu; zum Beispiel prüft es nicht, ob ein Heizkörper Wärme anfordert. Halten Sie die Schwellenwerte auf Werten, die für sich allein sicher sind: Sie übernehmen, sobald das Plugin nicht entscheidet. Die Plugins sind im [Plugin-Katalog](https://www.versatile-thermostat.org/de/plugins/) der Website aufgeführt.
 
 ## Ereignisse
 
