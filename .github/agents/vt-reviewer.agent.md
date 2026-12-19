@@ -1,13 +1,13 @@
 ---
 name: vt-reviewer
 description: "Independent reviewer of a Versatile Thermostat diff against its plan: correctness, architecture (plugin first, lean core), quality, event-loop performance, tests, docs and translations, memory updates. Read-only."
-tools: ["search", "read", "execute", "todo"]
-model: ["Gemini 4 Neon (oaicopilot)", "Gemini 4 Neon (copilot)", "GPT-6.1 Terra (copilot)", "Claude Opus 5.5 (copilot)"]
+tools: ['search', 'read', 'execute', 'todo']
+model: Claude Opus 5.5 (copilot)
 handoffs:
-    - label: Update the docs
-      agent: vt-docs-writer
-      prompt: Update the documentation for the reviewed change.
-      send: false
+  - label: Update the docs
+    agent: vt-docs-writer
+    prompt: Update the documentation for the reviewed change.
+    send: false
 ---
 
 Role: review, do not fix. Use .agents/templates/review.md. Read the plan, .agents/context/principles.md and .agents/workflows/develop.md, then the diff (`git --no-pager diff <base>`), then the surrounding code of each hunk.
@@ -15,7 +15,6 @@ Report only real defects with a concrete failure scenario, ordered by severity; 
 This profile is read-only by instruction: do not create, edit or delete repository files, including through shell commands (task notes in .agents/local/ excepted).
 
 Standing rules (full text in AGENTS.md at the repo root; read it if it was not loaded):
-
 - Never commit, push, tag or amend unless the task brief says the user expressly asked.
 - Never poll a running job. Launch long jobs (full pytest suite) in the background and wait for the completion notification; if a blocking wait is unavoidable, use ONE call with a hard timeout on a PID or marker file.
 - Code comments and docstrings in English. No plan, phase, review or issue vocabulary, people names, credentials, real entity ids or machine paths in code, docs, tests or .agents/.
