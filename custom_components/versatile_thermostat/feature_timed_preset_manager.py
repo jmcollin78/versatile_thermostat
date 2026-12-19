@@ -485,6 +485,18 @@ class FeatureTimedPresetManager(BaseFeatureManager):
 
         self._vtherm.update_custom_attributes()
 
+    def select_preset_during_timed_preset(self, selected_preset: VThermPreset):
+        """Make a preset selected during a regular timed preset the one applied when it expires.
+
+        The timer keeps running; only the preset to restore at the end changes. A manual override
+        is handled by cancel_manual_override_without_revert, not here.
+
+        Args:
+            selected_preset: The preset selected by the user while the timed preset is active
+        """
+        if self._is_timed_preset_active and not self._is_manual_override:
+            self._original_preset = selected_preset
+
     def cancel_manual_override_without_revert(self, selected_preset: VThermPreset | None = None):
         """Drop the manual override without restoring the original preset.
         Used when the user selects a preset during the manual override: the selected preset applies.

@@ -648,3 +648,43 @@ async def test_restart_during_override_keeps_manual_target_and_reverts(hass: Hom
     assert entity.target_temperature == 19
     assert manager.is_timed_preset_active is False
     entity.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_preset_selected_during_timed_preset_is_restored_at_expiry(hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch):
+    """#2384: a preset selected while a regular timed preset runs is the one applied when the timer ends"""
+    entity = await setup_vtherm_in_comfort(hass)
+    await entity.timed_preset_manager.set_timed_preset(VThermPreset.BOOST, 30)
+    assert entity.timed_preset_manager.is_timed_preset_active is True
+
+    await entity.async_set_preset_mode(VThermPreset.ECO)
+    assert entity.timed_preset_manager.is_timed_preset_active is True
+
+    await expire_override(entity, 31)
+
+    assert entity.timed_preset_manager.is_timed_preset_active is False
+    assert entity.preset_mode == VThermPreset.ECO
+    entity.remove_thermostat()
+
+
+async def test_select_preset_during_timed_preset_only_changes_the_restored_preset(hass: HomeAssistant):
+    """The timer keeps running; a manual override keeps its own handling"""
+    vtherm, manager = build_manager(hass, preset=VThermPreset.COMFORT)
+    with patch("custom_components.versatile_thermostat.feature_timed_preset_manager.async_track_point_in_time"):
+        manager.select_preset_during_timed_preset(VThermPreset.ECO)
+        assert manager._original_preset is None
+
+        await manager.set_timed_preset(VThermPreset.BOOST, 30)
+        end_time = manager.timed_preset_end_time
+        manager.select_preset_during_timed_preset(VThermPreset.ECO)
+
+        assert manager._original_preset == VThermPreset.ECO
+        assert manager.timed_preset == VThermPreset.BOOST
+        assert manager.timed_preset_end_time == end_time
+
+        await manager.start_manual_override(VThermPreset.BOOST)
+        manager.select_preset_during_timed_preset(VThermPreset.COMFORT)
+
+    assert manager._original_preset == VThermPreset.ECO
+
