@@ -319,7 +319,11 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             ):
                 offset_temp = device_temp - self.current_temperature
 
-            target_temp = under.clamp_sent_value(round_to_nearest(new_regulated_temp + offset_temp, regulation_step))
+            target_temp = new_regulated_temp + offset_temp
+            # A plugin may adjust the target of each device. Like the setpoint modifiers, it only sees values which are sent
+            if self._external_managers and not compute_only:
+                target_temp = self._external_managers.adjust_underlying_target(under, target_temp, new_regulated_temp, regulation_step, _command_cause)
+            target_temp = under.clamp_sent_value(round_to_nearest(target_temp, regulation_step))
 
             if compute_only:
                 _LOGGER.debug(
