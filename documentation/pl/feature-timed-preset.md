@@ -15,7 +15,7 @@
 
 ## Cel
 
-Funkcja presetu czasowego pozwala wymusić preset na _VTherm_ przez określony czas. Po upływie tego czasu oryginalny preset (ten zdefiniowany w `requested_state`) jest automatycznie przywracany.
+Preset czasowy wymusza efektywny preset na _VTherm_ przez określony czas. Żądany preset w `requested_state` pozostaje bez zmian i jest stosowany po zakończeniu timera, chyba że w jego trakcie zostanie wybrany inny preset.
 
 Ta funkcja jest przydatna w kilku scenariuszach:
 - **Boost ogrzewania**: Tymczasowo zwiększ temperaturę (np. preset Komfort) na 30 minut po powrocie do domu
@@ -28,12 +28,12 @@ Ta funkcja jest przydatna w kilku scenariuszach:
 1. Wywołujesz usługę `versatile_thermostat.set_timed_preset` z presetem i czasem trwania
 2. _VTherm_ natychmiast przełącza się na określony preset
 3. Uruchamiany jest timer na wskazany czas
-4. Po zakończeniu timera _VTherm_ automatycznie przywraca oryginalny preset
+4. Po upływie czasu lub anulowaniu _VTherm_ stosuje żądany preset obowiązujący w danej chwili
 5. Przy każdej zmianie emitowane jest zdarzenie `versatile_thermostat_timed_preset_event`
 
 > ![Tip](images/tips.png) _*Uwagi*_
 > - Preset czasowy ma pośredni priorytet: jest stosowany po kontrolach bezpieczeństwa i mocy (odciążenie), ale przed innymi funkcjami (obecność, ruch itp.)
-> - Jeśli ręcznie wybierzesz preset podczas aktywnego presetu czasowego, timer będzie nadal działał, a wybrany preset zostanie zastosowany po jego upływie
+> - Preset wybrany podczas działania timera staje się żądanym presetem; preset czasowy pozostaje efektywny do upływu czasu lub anulowania, po czym stosowany jest wybrany preset
 > - Maksymalny czas trwania to 1440 minut (24 godziny)
 
 ## Aktywacja presetu czasowego
@@ -63,7 +63,7 @@ target:
   entity_id: climate.moj_termostat
 ```
 
-Gdy anulujesz preset czasowy, oryginalny preset jest natychmiast przywracany.
+Po anulowaniu presetu czasowego natychmiast stosowany jest żądany preset obowiązujący w danej chwili. Jeśli podczas timera niczego nie wybrano, pozostaje nim dotychczasowy żądany preset.
 
 ## Atrybuty niestandardowe
 
@@ -73,7 +73,7 @@ Gdy preset czasowy jest aktywny, następujące atrybuty są dostępne w sekcji `
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `is_active`          | `true` jeśli preset czasowy jest aktywny, w przeciwnym razie `false`                                                          |
 | `preset`             | Nazwa aktywnego presetu czasowego (lub `null` jeśli brak)                                                                     |
-| `original_preset`    | Preset przywracany po zakończeniu presetu czasowego (lub `null` jeśli brak)                                                   |
+| `original_preset`    | Żądany preset stosowany po zakończeniu; jest to bieżąca wartość, a nie kopia sprzed timera (lub `null`, jeśli brak)          |
 | `end_time`           | Data/czas zakończenia presetu czasowego (format ISO, lub `null` jeśli brak)                                                   |
 | `remaining_time_min` | Pozostały czas w minutach do zakończenia presetu czasowego (liczba całkowita)                                                 |
 | `is_manual_override` | `true`, jeśli aktywny preset czasowy jest ręcznym nadpisaniem (zobacz [poniżej](#ręczne-nadpisanie-z-automatycznym-powrotem)) |
@@ -107,25 +107,25 @@ Dane zdarzenia:
 Dodatkowe dane zdarzenia `start`:
 - `duration_minutes`: Czas trwania presetu czasowego w minutach
 - `end_time`: Data/czas zakończenia presetu czasowego (format ISO)
-- `original_preset`: Preset, który zostanie przywrócony na końcu
+- `original_preset`: Prognoza presetu stosowanego na końcu; zmienia się, jeśli żądany preset zostanie zmieniony podczas timera
 - `manual_override`: `true`, jeśli zdarzenie dotyczy ręcznego nadpisania
 
 Dodatkowe dane zdarzenia `end`:
 - `cause`: Powód zakończenia presetu czasowego: `expired` (czas upłynął), `cancelled` (wywołano usługę `cancel_timed_preset`) lub `preset_selected` (preset wybrano ręcznie)
-- `restored_preset`: Preset przywrócony po zakończeniu (może być `null`, gdy preset wybrano ręcznie)
+- `restored_preset`: Preset faktycznie zastosowany po zakończeniu albo wznowiony preset czasowy, gdy przerwany timer jest kontynuowany
 - `manual_override`: `true`, jeśli zdarzenie dotyczy ręcznego nadpisania
 
 ## Ręczne nadpisanie z automatycznym powrotem
 
-Gdy ręcznie zmienisz temperaturę docelową, _VTherm_ zwykle przełącza się na preset `none` i pozostaje na nim, dopóki ponownie nie wybierzesz presetu. Jeśli skonfigurowano **czas ręcznego nadpisania**, _VTherm_ po tym czasie automatycznie wraca do poprzedniego stanu.
+Gdy ręcznie zmienisz temperaturę docelową, _VTherm_ zwykle przełącza się na preset `none` i pozostaje na nim, dopóki ponownie nie wybierzesz presetu. Jeśli skonfigurowano **czas ręcznego nadpisania**, `none` staje się tymczasowo efektywnym presetem, a żądany preset pozostaje bez zmian i jest stosowany po zakończeniu nadpisania.
 
-Czas ustawia się w konfiguracji zaawansowanej (`manual_override_duration_min`, w minutach). Można go zdefiniować w konfiguracji centralnej i nadpisać dla każdego _VTherm_. Zobacz [konfiguracja zaawansowana](feature-advanced.md#czas-ręcznego-nadpisania). Wartość domyślna `0` wyłącza funkcję i zachowanie pozostaje bez zmian.
+Czas ustawia się w konfiguracji zaawansowanej (`manual_override_duration_min`, w minutach). Można go zdefiniować w konfiguracji centralnej i nadpisać dla każdego _VTherm_. Zobacz [konfiguracja zaawansowana](feature-advanced.md#czas-ręcznego-nadpisania). Wartość domyślna `0` wyłącza tymczasowe nadpisanie: ręczna zmiana temperatury ustawia żądany preset na `none`, który zostanie zastosowany po zakończeniu aktywnego presetu czasowego.
 
 Jak to działa:
 1. Ręczna zmiana temperatury docelowej (z interfejsu, z automatyzacji wywołującej `climate.set_temperature` lub z urządzenia bazowego przez wtyczkę [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_follow_device_changes)) uruchamia ręczne nadpisanie. Ręczna temperatura obowiązuje natychmiast.
 2. Kolejna ręczna zmiana w trakcie nadpisania uruchamia licznik od nowa z pełnym czasem.
-3. Po upływie czasu przywracany jest preset aktywny przed ręczną zmianą.
-4. Jeśli w chwili ręcznej zmiany aktywny był preset czasowy, po zakończeniu nadpisania zostaje on wznowiony aż do własnego czasu zakończenia. Jeśli ten czas już minął, przywracany jest preset aktywny przed presetem czasowym.
+3. Po upływie czasu stosowany jest żądany preset obowiązujący przed ręczną zmianą.
+4. Jeśli w chwili ręcznej zmiany aktywny był preset czasowy, po zakończeniu nadpisania jest on wznawiany do własnego czasu zakończenia. Jeśli ten czas już minął, stosowany jest bieżący żądany preset.
 5. Jeśli przed ręczną zmianą nie był aktywny żaden preset (`none`), nadpisanie nie jest uruchamiane.
 
 Ręczne nadpisanie wykorzystuje mechanizm presetów czasowych: jest widoczne jako preset czasowy `none` i przetrwa restart Home Assistant.
@@ -133,7 +133,7 @@ Ręczne nadpisanie wykorzystuje mechanizm presetów czasowych: jest widoczne jak
 > ![Wskazówka](images/tips.png) _*Uwagi*_
 > - Wybranie presetu w trakcie ręcznego nadpisania anuluje je: obowiązuje wybrany preset i później nic nie jest przywracane.
 > - Ustawienie presetu czasowego w trakcie ręcznego nadpisania zastępuje je.
-> - Anulowanie presetu czasowego w trakcie ręcznego nadpisania przywraca preset aktywny przed ręczną zmianą.
+> - Anulowanie presetu czasowego w trakcie ręcznego nadpisania kończy nadpisanie i stosuje jego żądany preset.
 > - Okno, bezpieczeństwo, ograniczanie mocy i tryb centralny zachowują swój priorytet w trakcie ręcznego nadpisania.
 
 Atrybuty `is_manual_override`, `resume_preset` i `resume_end_time` w `timed_preset_manager` opisano w tabeli [Atrybuty niestandardowe](#atrybuty-niestandardowe). Pole `manual_override` zdarzenia `versatile_thermostat_timed_preset_event` ma wartość `true`, gdy zdarzenie dotyczy ręcznego nadpisania.

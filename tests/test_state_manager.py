@@ -605,6 +605,39 @@ async def test_state_manager_calculate_current_preset(
 
 
 @pytest.mark.parametrize(
+    ("timed_preset", "expected_preset"),
+    [(VThermPreset.COMFORT, VThermPreset.COMFORT), (None, VThermPreset.ECO)],
+    ids=["timed-preset-active", "timed-preset-inactive"],
+)
+async def test_state_manager_timed_preset_when_effective_hvac_mode_is_off(
+    hass: HomeAssistant, timed_preset: VThermPreset | None, expected_preset: VThermPreset
+) -> None:
+    """The timed preset remains effective in OFF mode and desired state otherwise applies."""
+    state_manager = StateManager()
+    state_manager.requested_state.set_state(hvac_mode=VThermHvacMode_HEAT, preset=VThermPreset.ECO, target_temperature=22)
+    state_manager.current_state.set_state(hvac_mode=VThermHvacMode_OFF, preset=VThermPreset.ECO, target_temperature=22)
+    state_manager.current_state.reset_changed()
+
+    fake_vtherm = MagicMock(spec=BaseThermostat)
+    type(fake_vtherm).name = PropertyMock(return_value="the name")
+    type(fake_vtherm).last_central_mode = PropertyMock(return_value=CENTRAL_MODE_AUTO)
+    fake_vtherm.set_temperature_reason = MagicMock()
+    fake_vtherm.power_manager = MagicMock()
+    type(fake_vtherm.power_manager).is_overpowering_detected = PropertyMock(return_value=False)
+    fake_vtherm.safety_manager = MagicMock()
+    type(fake_vtherm.safety_manager).is_safety_detected = PropertyMock(return_value=False)
+    fake_vtherm.timed_preset_manager = MagicMock()
+    type(fake_vtherm.timed_preset_manager).is_timed_preset_active = PropertyMock(return_value=timed_preset is not None)
+    type(fake_vtherm.timed_preset_manager).timed_preset = PropertyMock(return_value=timed_preset)
+
+    changed = await state_manager.calculate_current_preset(fake_vtherm)
+
+    assert state_manager.current_state.preset == expected_preset
+    assert state_manager.requested_state.preset == VThermPreset.ECO
+    assert changed is (timed_preset is not None)
+
+
+@pytest.mark.parametrize(
     "current_preset,requested_temp,current_temp,is_window_detected,window_action,is_absence_detected,is_motion_detected,motion_preset,ac_mode,expected_result,expected_temp,expected_temperature_reason",
     # fmt: off
     [

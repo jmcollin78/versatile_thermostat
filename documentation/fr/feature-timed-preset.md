@@ -15,7 +15,7 @@
 
 ## Objectif
 
-La fonction de preset temporisé permet de forcer un preset sur un _VTherm_ pour une durée déterminée. À la fin de cette durée, le preset original (celui qui était défini dans `requested_state`) est automatiquement restauré.
+La fonction de preset temporisé force un preset effectif sur un _VTherm_ pendant une durée déterminée. Le preset souhaité dans `requested_state` reste inchangé et s'applique à la fin du timer, sauf si un autre preset est sélectionné pendant son exécution.
 
 Cette fonctionnalité est utile dans plusieurs scénarios :
 - **Boost de chauffage** : Augmenter temporairement la température (ex: preset Confort) pendant 30 minutes lorsque vous rentrez chez vous
@@ -28,12 +28,12 @@ Cette fonctionnalité est utile dans plusieurs scénarios :
 1. Vous appelez le service `versatile_thermostat.set_timed_preset` avec un preset et une durée
 2. Le _VTherm_ bascule immédiatement sur le preset spécifié
 3. Un timer est démarré pour la durée indiquée
-4. À la fin du timer, le _VTherm_ restaure automatiquement le preset original
+4. À l'expiration ou à l'annulation, le _VTherm_ applique le preset souhaité en vigueur à cet instant
 5. Un évènement `versatile_thermostat_timed_preset_event` est émis à chaque changement
 
 > ![Tip](images/tips.png) _*Notes*_
 > - Le preset temporisé a une priorité intermédiaire : il est appliqué après les contrôles de sécurité et de puissance (délestage), mais avant les autres fonctionnalités (présence, mouvement, etc.)
-> - Si vous sélectionnez manuellement un preset alors qu'un preset temporisé est actif, le timer continue et le preset sélectionné est appliqué à son expiration
+> - Un preset sélectionné pendant un preset temporisé devient le preset souhaité ; le preset temporisé reste effectif jusqu'à son expiration ou son annulation, puis le preset sélectionné s'applique
 > - La durée maximale est de 1440 minutes (24 heures)
 
 ## Activer un preset temporisé
@@ -63,7 +63,7 @@ target:
   entity_id: climate.mon_thermostat
 ```
 
-Lorsque vous annulez un preset temporisé, le preset original est immédiatement restauré.
+Lorsque vous annulez un preset temporisé, le preset souhaité en vigueur à cet instant s'applique immédiatement. Il s'agit du preset déjà souhaité si aucune sélection n'a été faite pendant le timer.
 
 ## Attributs personnalisés
 
@@ -73,7 +73,7 @@ Lorsqu'un preset temporisé est actif, les attributs suivants sont disponibles d
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `is_active`          | `true` si un preset temporisé est actif, `false` sinon                                                                            |
 | `preset`             | Le nom du preset temporisé actif (ou `null` si aucun)                                                                             |
-| `original_preset`    | Le preset restauré à la fin du preset temporisé (ou `null` si aucun)                                                              |
+| `original_preset`    | Le preset souhaité qui s'appliquera à la fin ; cette valeur est actualisée et ne correspond pas à une copie antérieure au timer (ou `null` si aucun) |
 | `end_time`           | La date/heure de fin du preset temporisé (format ISO, ou `null` si aucun)                                                         |
 | `remaining_time_min` | Le temps restant en minutes avant la fin du preset temporisé (entier)                                                             |
 | `is_manual_override` | `true` si le preset temporisé actif est une dérogation manuelle (voir [ci-dessous](#dérogation-manuelle-avec-retour-automatique)) |
@@ -107,25 +107,25 @@ Données de l'évènement :
 Données supplémentaires d'un évènement `start` :
 - `duration_minutes` : La durée du preset temporisé en minutes
 - `end_time` : La date/heure de fin du preset temporisé (format ISO)
-- `original_preset` : Le preset qui sera restauré à la fin
+- `original_preset` : Une prévision du preset qui s'appliquera à la fin ; cette valeur peut changer si le preset souhaité change pendant le timer
 - `manual_override` : `true` si l'évènement concerne une dérogation manuelle
 
 Données supplémentaires d'un évènement `end` :
 - `cause` : La raison de la fin du preset temporisé : `expired` (la durée est écoulée), `cancelled` (le service `cancel_timed_preset` a été appelé) ou `preset_selected` (un preset a été sélectionné manuellement)
-- `restored_preset` : Le preset restauré après la fin (peut être `null` lorsqu'un preset a été sélectionné manuellement)
+- `restored_preset` : Le preset réellement appliqué à la fin, ou le preset temporisé repris lorsqu'un timer interrompu reprend
 - `manual_override` : `true` si l'évènement concerne une dérogation manuelle
 
 ## Dérogation manuelle avec retour automatique
 
-Lorsque vous changez manuellement la température cible, _VTherm_ passe normalement sur le preset `none` et y reste jusqu'à ce que vous sélectionniez à nouveau un preset. Si une **durée de dérogation manuelle** est configurée, _VTherm_ revient automatiquement en arrière après cette durée.
+Lorsque vous changez manuellement la température cible, _VTherm_ passe normalement sur le preset `none` et y reste jusqu'à ce que vous sélectionniez à nouveau un preset. Si une **durée de dérogation manuelle** est configurée, le preset effectif devient temporairement `none` tandis que le preset souhaité reste inchangé ; il s'applique de nouveau à la fin de la dérogation.
 
-La durée se règle dans la configuration avancée (`manual_override_duration_min`, en minutes). Elle peut être définie dans la configuration centrale et surchargée par _VTherm_. Voir [configuration avancée](feature-advanced.md#durée-de-dérogation-manuelle). La valeur par défaut `0` désactive la fonction et le comportement reste alors inchangé.
+La durée se règle dans la configuration avancée (`manual_override_duration_min`, en minutes). Elle peut être définie dans la configuration centrale et surchargée par _VTherm_. Voir [configuration avancée](feature-advanced.md#durée-de-dérogation-manuelle). La valeur par défaut `0` désactive la dérogation temporaire : un changement manuel de température définit le preset souhaité à `none`, qui s'applique à la fin de tout preset temporisé actif.
 
 Fonctionnement :
 1. Un changement manuel de la température cible (depuis l'interface, depuis une automatisation qui appelle `climate.set_temperature`, ou depuis l'équipement sous-jacent via le plugin [`vtherm_follow_device_changes`](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_follow_device_changes)) démarre une dérogation manuelle. La température manuelle s'applique immédiatement.
 2. Un nouveau changement manuel pendant la dérogation relance le minuteur avec la durée complète.
-3. À l'expiration du minuteur, le preset actif avant le changement manuel est restauré.
-4. Si un preset temporisé était actif au moment du changement manuel, il reprend à la fin de la dérogation, jusqu'à sa propre heure de fin. Si cette heure est déjà passée, le preset actif avant le preset temporisé est restauré.
+3. À l'expiration du minuteur, le preset souhaité en vigueur avant le changement manuel s'applique.
+4. Si un preset temporisé était actif au moment du changement manuel, il reprend à la fin de la dérogation, jusqu'à sa propre heure de fin. Si cette heure est déjà passée, le preset souhaité en vigueur s'applique.
 5. Si aucun preset n'était actif (`none`) avant le changement manuel, aucune dérogation ne démarre.
 
 La dérogation manuelle réutilise le mécanisme des presets temporisés : elle apparaît comme un preset temporisé `none` et survit à un redémarrage de Home Assistant.
@@ -133,7 +133,7 @@ La dérogation manuelle réutilise le mécanisme des presets temporisés : elle 
 > ![Astuce](images/tips.png) _*Notes*_
 > - Sélectionner un preset pendant la dérogation manuelle l'annule : le preset sélectionné s'applique et rien n'est restauré plus tard.
 > - Activer un preset temporisé pendant la dérogation manuelle la remplace.
-> - Annuler le preset temporisé pendant la dérogation manuelle restaure le preset actif avant le changement manuel.
+> - Annuler le preset temporisé pendant la dérogation manuelle termine la dérogation et applique son preset souhaité.
 > - La fenêtre, la sécurité, le délestage et le mode central gardent leur priorité pendant la dérogation manuelle.
 
 Les attributs `is_manual_override`, `resume_preset` et `resume_end_time` de `timed_preset_manager` sont décrits dans le tableau des [Attributs personnalisés](#attributs-personnalisés). Le champ `manual_override` de l'évènement `versatile_thermostat_timed_preset_event` vaut `true` lorsque l'évènement concerne une dérogation manuelle.

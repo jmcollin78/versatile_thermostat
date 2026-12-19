@@ -367,6 +367,8 @@ Powiadomienia dotyczą następujących zdarzeń:
 - ``versatile_thermostat_central_boiler_event``: zdarzenie zmiany stanu kotła
 - ``versatile_thermostat_timed_preset_event``: zdarzenie wskazujące aktywację lub dezaktywację presetu czasowego
 
+W przypadku presetów czasowych `start.original_preset` przewiduje preset zastosowany na końcu i odzwierciedla bieżący żądany preset; atrybut `timed_preset_manager.original_preset` jest aktualizowany na bieżąco. Pole `end.restored_preset` podaje faktycznie zastosowany preset. Po upływie czasu i po wywołaniu `cancel_timed_preset` stosowany jest aktualnie żądany preset.
+
 Jeśli śledziłeś instrukcje, gdy termostat przełącza się w tryb bezpieczny, wyzwalane są 3 zdarzenia:
 1. ``versatile_thermostat_temperature_event`` – wskazuje, że termometr przestał odpowiadać,
 2. ``versatile_thermostat_preset_event`` – wskazuje przełączenie na ustawienie trybu `bezpiecznego`,
@@ -436,6 +438,15 @@ Atrybuty własne są następujace:
 | ``last_change_time_from_vtherm``    | Data i czas ostatniej zmiany dokonanej przez termostat                                                                                                                                                                                                                                                                              |
 | ``nb_device_actives``               | Liczba urządzeń podrzędnych widocznych jako aktywne                                                                                                                                                                                                                                                                                 |
 | ``device_actives``                  | Lista urządzeń podrzędnych widocznych jako aktywne                                                                                                                                                                                                                                                                                  |
+| **SEKCJA `timed_preset_manager`**   | ------ |
+| ``is_active``                       | `true`, gdy preset czasowy jest aktywny; w przeciwnym razie `false` |
+| ``preset``                          | Nazwa aktywnego presetu czasowego (lub `null`, jeśli brak) |
+| ``original_preset``                 | Bieżący żądany preset stosowany po zakończeniu; wartość aktualizowana na bieżąco, nie kopia sprzed timera (lub `null`) |
+| ``end_time``                        | Data i godzina zakończenia presetu czasowego (format ISO, lub `null`) |
+| ``remaining_time_min``              | Pozostały czas w minutach do zakończenia presetu czasowego |
+| ``is_manual_override``              | `true`, jeśli aktywny preset czasowy jest ręcznym nadpisaniem |
+| ``resume_preset``                   | Przerwany preset czasowy wznawiany po zakończeniu ręcznego nadpisania (lub `null`) |
+| ``resume_end_time``                 | Data i godzina zakończenia przerwanego presetu czasowego (format ISO, lub `null`) |
 
 ## For central configuration
 

@@ -60,7 +60,8 @@ async def test_timed_preset_manager_set_timed_preset(hass: HomeAssistant):
     assert manager.is_timed_preset_active is True
     assert manager.timed_preset == VThermPreset.BOOST
     assert manager.timed_preset_end_time == now + timedelta(minutes=30)
-    vtherm.requested_state.set_preset.assert_called_once_with(VThermPreset.BOOST)
+    # The timed preset is effective only: the desired preset stays untouched
+    vtherm.requested_state.set_preset.assert_not_called()
 
     # Check that events were sent
     vtherm.send_event.assert_called_once()
@@ -141,7 +142,8 @@ async def test_timed_preset_manager_cancel_timed_preset(hass: HomeAssistant):
     assert manager.is_timed_preset_active is False
     assert manager.timed_preset is None
     assert manager.timed_preset_end_time is None
-    vtherm.requested_state.set_preset.assert_called_with(VThermPreset.ECO)
+    # The end applies the desired preset by not forcing one: nothing is written back
+    vtherm.requested_state.set_preset.assert_not_called()
 
     # Check that events were sent
     vtherm.send_event.assert_called_once()
@@ -412,8 +414,8 @@ async def test_restore_state_with_active_timed_preset(hass: HomeAssistant):
         assert manager.timed_preset == VThermPreset.BOOST
         assert manager.timed_preset_end_time == end_time
 
-        # Verify the timed preset is restored on requested_state while it is active
-        mock_requested_state.set_preset.assert_called_once_with(VThermPreset.BOOST)
+        # The desired preset is not overwritten while the timed preset is active
+        mock_requested_state.set_preset.assert_not_called()
 
         # Verify the timer was scheduled
         mock_track.assert_called_once()
@@ -682,7 +684,8 @@ async def test_hold_blocks_expiration_until_last_release(hass: HomeAssistant):
 
     await manager.async_release_preset_expiration(token2)
     assert manager.is_timed_preset_active is False
-    vtherm.requested_state.set_preset.assert_called_with(VThermPreset.ECO)
+    # The overdue expiration applies the desired preset without writing it back
+    vtherm.requested_state.set_preset.assert_not_called()
 
 
 async def test_hold_release_reschedules_future_expiration(hass: HomeAssistant):

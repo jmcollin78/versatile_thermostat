@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Configurable LLM tool exposure modes**: added configurable exposure modes for the LLM/MCP diagnostic tools.
 - **Fan-only and dry mode temperature handling**: avoided sending temperature commands to underlying devices when operating in `fan_only` or `dry` mode.
 - **Log collector restored after a reload**: reloading the only thermostat of an instance that has neither a central configuration nor a plugin dropped the in-memory log buffer, so `versatile_thermostat.download_logs` did nothing and the log LLM tool reported the collector as unavailable until Home Assistant was restarted. The collector feeding the VTherm loggers is re-attached when the entry is set up again: the buffered records survive the reload and both consumers keep working. When the collector is genuinely unavailable, the action now fails with an explicit error instead of appearing to succeed.
+- **Timed preset restoration (#2384)**: timed presets apply the desired preset in force at expiry or cancellation instead of restoring a snapshot from before the timer. Automations that rely on the pre-timer preset returning must select that preset explicitly.
 - **Translations**: translated sensor names into the lagging languages.
 
 ## [12.1.1] - 2026-12-14

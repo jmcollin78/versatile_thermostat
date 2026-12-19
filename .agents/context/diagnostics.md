@@ -24,6 +24,7 @@ Created per VTherm depending on type and features (reference "Sensors"); classes
 
 ## 3. Events (bus)
 Sent by `send_vtherm_event` (`const.py`; payload = data + `entity_id`, `name`, `state_attributes`). Enum `EventType` comes from `vtherm_api.const`: `versatile_thermostat_` + `safety_event`, `power_event`, `temperature_event`, `hvac_mode_event`, `preset_event`, `central_boiler_event`, `window_auto_event`, `auto_start_stop_event`, `timed_preset_event`, `heating_failure_event`. Emitters include core managers, `base_thermostat.py` for preset/hvac events and external plugins for auto-start/stop and heating failure. Every send is also logged at info level ("Sending event ...").
+- For timed presets, `start.original_preset` is a prediction that follows the desired preset; the `timed_preset_manager.original_preset` attribute is live, and `end.restored_preset` reports the preset applied at the end.
 
 ## 4. Logging
 - Modules use `get_vtherm_logger(__name__)` from `vtherm_api.log_collector` (a `Logger` subclass that always feeds the collector, whatever the configured level). Logger root: `custom_components.versatile_thermostat`. Messages are prefixed with the thermostat name (`"%s - ..."`), which the collector uses to filter per VTherm.
