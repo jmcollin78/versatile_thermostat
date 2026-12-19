@@ -1769,6 +1769,8 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
 
         # A preset selected during a manual override cancels it: the selected preset applies
         self._timed_preset_manager.cancel_manual_override_without_revert(vtherm_preset_mode)
+        # A preset selected during a timed preset is the one restored when the timer ends
+        self._timed_preset_manager.select_preset_during_timed_preset(vtherm_preset_mode)
 
         await self.async_set_preset_mode_internal(vtherm_preset_mode)  # overwrite_saved_preset=overwrite_saved_preset)
         await self.update_states(force=True)
