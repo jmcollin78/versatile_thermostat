@@ -231,11 +231,11 @@
                 "title": "在場管理",
                 "description": "在場管理屬性。\n指定您家中的在場感測器（true 表示有人在家），並設定對應的預設模式溫度",
                 "data": {
-                    "presence_sensor_entity_id": "在場感測器",
+                    "presence_sensor_entity_id": "在場實體",
                     "use_presence_central_config": "使用中央在場溫度設定。取消選擇則使用專屬的溫度實體"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在場感測器實體 ID"
+                    "presence_sensor_entity_id": "用於在場偵測的一個或多個實體"
                 }
             },
             "advanced": {
@@ -579,11 +579,11 @@
                 "title": "在場 - {name}",
                 "description": "在場管理屬性。\n指定您家中的在場感測器（true 表示有人在家），並設定對應的預設模式溫度",
                 "data": {
-                    "presence_sensor_entity_id": "在場感測器",
+                    "presence_sensor_entity_id": "在場實體",
                     "use_presence_central_config": "使用中央在場溫度設定。取消勾選則使用專屬的溫度實體"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在場感測器實體 ID"
+                    "presence_sensor_entity_id": "用於在場偵測的一個或多個實體"
                 }
             },
             "advanced": {

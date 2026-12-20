@@ -231,11 +231,11 @@
         "title": "Obecność",
         "description": "Atrybuty zarządzania obecnością.\nWskazują stan sensora obecności (PRAWDA, gdy wykrywana jest czyjaś obecność) oraz odpowiednie presety temperatury",
         "data": {
-          "presence_sensor_entity_id": "Sensor obecności",
+          "presence_sensor_entity_id": "Encje obecności",
           "use_presence_central_config": "Wybierz, aby użyć centralnej konfiguracji temperatury dla wykrytej obecności. Wyłącz wybór, aby użyć wybranych encji temperatury"
         },
         "data_description": {
-          "presence_sensor_entity_id": "Identyfikator encji sensora obecności"
+          "presence_sensor_entity_id": "Jedna lub więcej encji używanych do wykrywania obecności"
         }
       },
       "advanced": {
@@ -579,11 +579,11 @@
         "title": "Obecność - {name}",
         "description": "Atrybuty zarządzania obecnością.\nWskazują stan sensora obecności (PRAWDA, gdy wykrywana jest czyjaś obecność) oraz odpowiednie presety temperatury",
         "data": {
-          "presence_sensor_entity_id": "Sensor obecności",
+          "presence_sensor_entity_id": "Encje obecności",
           "use_presence_central_config": "Wybierz, aby użyć centralnej konfiguracji temperatury dla wykrytej obecności. Wyłącz wybór, aby użyć wybranych encji temperatury"
         },
         "data_description": {
-          "presence_sensor_entity_id": "Identyfikator encji sensora obecności"
+          "presence_sensor_entity_id": "Jedna lub więcej encji używanych do wykrywania obecności"
         }
       },
       "advanced": {

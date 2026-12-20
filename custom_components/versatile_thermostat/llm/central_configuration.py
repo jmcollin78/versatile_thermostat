@@ -138,6 +138,10 @@ class CentralConfigurationSnapshot:
                 (value := data[key]) is None
                 or type(value) in (str, bool, int)
                 or (type(value) is float and math.isfinite(value))
+                or (
+                    type(value) is list
+                    and all(type(item) is str for item in value)
+                )
             )
         }
 

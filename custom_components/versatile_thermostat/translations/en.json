@@ -231,11 +231,11 @@
                 "title": "Presence management",
                 "description": "Presence management attributes.\nGives the a presence sensor of your home (true is someone is present) and give the corresponding temperature preset setting",
                 "data": {
-                    "presence_sensor_entity_id": "Presence sensor",
+                    "presence_sensor_entity_id": "Presence entities",
                     "use_presence_central_config": "Use central presence temperature configuration. Deselect to use specific temperature entities"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "Presence sensor entity id"
+                    "presence_sensor_entity_id": "One or more entities used for presence detection"
                 }
             },
             "advanced": {
@@ -579,11 +579,11 @@
                 "title": "Presence - {name}",
                 "description": "Presence management attributes.\nGives the a presence sensor of your home (true is someone is present) and give the corresponding temperature preset setting",
                 "data": {
-                    "presence_sensor_entity_id": "Presence sensor",
+                    "presence_sensor_entity_id": "Presence entities",
                     "use_presence_central_config": "Use central presence temperature configuration. Uncheck to use specific temperature entities"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "Presence sensor entity id"
+                    "presence_sensor_entity_id": "One or more entities used for presence detection"
                 }
             },
             "advanced": {

@@ -231,11 +231,11 @@
                 "title": "在室の管理",
                 "description": "在室管理の属性です。\n自宅の在室センサー（誰かが在室していれば true）を指定し、対応する温度のプリセット設定を指定します",
                 "data": {
-                    "presence_sensor_entity_id": "在室センサー",
+                    "presence_sensor_entity_id": "在室エンティティ",
                     "use_presence_central_config": "一括在室温度設定を使用します。専用の温度エンティティを使用する場合は選択を外してください"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在室センサーのエンティティ ID です"
+                    "presence_sensor_entity_id": "在室検出に使用する1つ以上のエンティティです"
                 }
             },
             "advanced": {
@@ -579,11 +579,11 @@
                 "title": "在室 - {name}",
                 "description": "在室管理の属性です。\n自宅の在室センサー（誰かが在室していれば true）を指定し、対応する温度のプリセット設定を指定します",
                 "data": {
-                    "presence_sensor_entity_id": "在室センサー",
+                    "presence_sensor_entity_id": "在室エンティティ",
                     "use_presence_central_config": "一括在室温度設定を使用します。専用の温度エンティティを使用する場合はチェックを外してください"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在室センサーのエンティティ ID です"
+                    "presence_sensor_entity_id": "在室検出に使用する1つ以上のエンティティです"
                 }
             },
             "advanced": {

@@ -189,8 +189,7 @@ Das hängt von der Ursache des Problems ab:
 
 ## Eine Personengruppe als Anwesenheitssensor verwenden
 
-Leider werden Personengruppen nicht als Präsenzmelder erkannt. Daher können Sie sie nicht direkt in VTherm verwenden.
-Eine Abhilfe besteht darin, eine binäre Sensorvorlage mit dem folgenden Code zu erstellen:
+VTherm kann mehrere einzelne `person`-Entitäten direkt zusammenfassen; dafür ist keine Vorlage erforderlich. Home-Assistant-Entitäten der Domains `group` und `zone` lassen sich nicht direkt auswählen. Um einen aggregierten Zustand wie `zone.home` zu verwenden, stellen Sie ihn als binären Template-Sensor bereit:
 
 Datei `template.yaml`:
 
@@ -198,11 +197,11 @@ Datei `template.yaml`:
 - binary_sensor:
     - name: maison_occupee
       unique_id: maison_occupee
-      state: "{{is_state('person.person1', 'home') or is_state('person.person2', 'home') or is_state('input_boolean.force_presence', 'on')}}"
+      state: "{{ states('zone.home') | int(0) > 0 }}"
       device_class: occupancy
 ```
 
-In diesem Beispiel ist die Verwendung eines `input_boolean` namens `force_presence` zu beachten, das den Sensor auf `True` setzt und damit jedes VTherm, das ihn verwendet, zu einer aktiven Anwesenheit zwingt. Dies kann z.B. verwendet werden, um ein Vorheizen des Hauses auszulösen, wenn man die Arbeit verlässt oder wenn eine unbekannte Person in HA anwesend ist.
+Hier liefert `zone.home` die Anzahl der Personen in der Home-Zone; der Template-Sensor meldet `on`, sobald mindestens eine Person zu Hause ist. Für eine manuelle oder automatisierte Anwesenheitsübersteuerung wählen Sie einen `input_boolean` direkt in der Anwesenheitskonfiguration aus, statt ihn in die Vorlage aufzunehmen.
 
 Datei `configuration.yaml`:
 

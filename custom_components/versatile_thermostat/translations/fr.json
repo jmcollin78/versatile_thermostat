@@ -232,11 +232,11 @@
         "title": "Gestion de la présenc",
         "description": "Donnez un capteur de présence (true si quelqu'un est présent) et les températures cibles à utiliser en cas d'absence",
         "data": {
-          "presence_sensor_entity_id": "Capteur de présence",
+          "presence_sensor_entity_id": "Entités de présence",
           "use_presence_central_config": "Utiliser la configuration centrale des températures en cas d'absence. Décochez pour avoir des entités de température dédiées"
         },
         "data_description": {
-          "presence_sensor_entity_id": "Id d'entité du capteur de présence"
+          "presence_sensor_entity_id": "Une ou plusieurs entités utilisées pour détecter la présence"
         }
       },
       "advanced": {
@@ -581,11 +581,11 @@
         "title": "Présence - {name}",
         "description": "Donnez un capteur de présence (true si quelqu'un est présent) et les températures cibles à utiliser en cas d'absence",
         "data": {
-          "presence_sensor_entity_id": "Capteur de présence",
+          "presence_sensor_entity_id": "Entités de présence",
           "use_presence_central_config": "Utiliser la configuration centrale des températures en cas d'absence. Décochez pour avoir des entités de température dédiées"
         },
         "data_description": {
-          "presence_sensor_entity_id": "Id d'entité du capteur de présence"
+          "presence_sensor_entity_id": "Une ou plusieurs entités utilisées pour détecter la présence"
         }
       },
       "advanced": {

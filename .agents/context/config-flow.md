@@ -20,6 +20,7 @@ There is no `strings.json`: `translations/en.json` is the source file and the ot
 - Per-feature convention: `CONF_USE_<FEATURE>_FEATURE` enables a feature (menu entry appears), `CONF_USE_<FEATURE>_CENTRAL_CONFIG` means "take the values from the central configuration".
 - Thermostat type: `CONF_THERMOSTAT_TYPE` in {`CONF_THERMOSTAT_CENTRAL_CONFIG`, `CONF_THERMOSTAT_SWITCH`, `CONF_THERMOSTAT_CLIMATE`, `CONF_THERMOSTAT_VALVE`} (`CONF_THERMOSTAT_TYPES`).
 - Underlying entities are one list, `CONF_UNDERLYING_LIST` (the old `heater_entity2_id`-style keys only survive in the migration).
+- Presence selections use the existing `presence_sensor_entity_id` key; runtime accepts both a legacy single ID and a list of IDs.
 - Presets are stored as flat `<preset>_temp` style keys (see `STEP_PRESETS_DATA_SCHEMA`), not as a nested dict.
 - `ALL_CONF` in `const.py` is not referenced by any other module (grep): do not rely on it being kept in sync.
 
@@ -30,7 +31,7 @@ There is no `strings.json`: `translations/en.json` is the source file and the ot
 - All steps share the state dict `self._infos`; nothing is written to the entry before `finalize`.
 - `__init__` calls `_init_central_config_flags` then `_init_feature_flags` on `_infos`:
   - a `CONF_USE_*_CENTRAL_CONFIG` flag is forced to `False` when no central configuration exists, `True` when the infos are empty (creation) and a central exists;
-  - `CONF_USE_*_FEATURE` flags are derived (window: central flag or sensor or auto thresholds present; presence: central flag or sensor; central boiler: both service keys present).
+  - `CONF_USE_*_FEATURE` flags are derived (window: central flag or sensor or auto thresholds present; presence: central flag or a non-empty entity selection; central boiler: both service keys present).
 - `generic_step(step_id, schema, user_input, next_step)` is the engine of every form:
   - no `user_input`: shows the form, pre-filled by `add_suggested_values_to_schema` (suggested values, not defaults);
   - with `user_input`: `validate_input(user_input, step_id)`; known exceptions are mapped to translation error codes (`errors[field]` or `errors["base"]`); on success `merge_user_input`, `_init_central_config_flags` again, then `await next_step()`.

@@ -465,7 +465,8 @@ STEP_CENTRAL_PRESENCE_DATA_SCHEMA = vol.Schema(  # pylint: disable=invalid-name
                     PERSON_DOMAIN,
                     BINARY_SENSOR_DOMAIN,
                     INPUT_BOOLEAN_DOMAIN,
-                ]
+                ],
+                multiple=True,
             ),
         )
     },

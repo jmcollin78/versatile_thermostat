@@ -218,8 +218,7 @@ Závisí to na příčině problému:
 
 ## Použití skupiny osob jako senzoru přítomnosti
 
-Bohužel skupiny osob nejsou rozpoznány jako senzory přítomnosti. Proto je nemůžete použít přímo ve VTherm.
-Obejití je vytvoření šablony binárního senzoru s následujícím kódem:
+VTherm může přímo agregovat více jednotlivých entit `person`, takže pro spojení členů domácnosti není potřeba šablona. Entity Home Assistant domén `group` a `zone` nelze vybrat přímo. Pokud chcete použít agregovaný stav, například `zone.home`, zpřístupněte jej jako šablonový binární senzor:
 
 Soubor `template.yaml`:
 
@@ -227,11 +226,11 @@ Soubor `template.yaml`:
 - binary_sensor:
     - name: maison_occupee
       unique_id: maison_occupee
-      state: "{{is_state('person.person1', 'home') or is_state('person.person2', 'home') or is_state('input_boolean.force_presence', 'on')}}"
+      state: "{{ states('zone.home') | int(0) > 0 }}"
       device_class: occupancy
 ```
 
-V tomto příkladu si všimněte použití `input_boolean` nazvaného `force_presence`, který nutí senzor na `True`, čímž nutí jakýkoli VTherm, který jej používá, mít aktivní přítomnost. To lze použít například pro spuštění předehřívání domu při odchodu z práce nebo když je v HA přítomna nerozpoznaná osoba.
+Zde `zone.home` poskytuje počet osob v domácí zóně a šablonový senzor hlásí `on`, když je doma alespoň jedna osoba. Pro ruční nebo automatizované vynucení přítomnosti vyberte entitu `input_boolean` přímo v konfiguraci přítomnosti místo jejího přidávání do šablony.
 
 Soubor `configuration.yaml`:
 

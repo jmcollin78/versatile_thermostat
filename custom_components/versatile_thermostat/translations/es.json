@@ -231,11 +231,11 @@
         "title": "Gestión de la presencia",
         "description": "Parámetros de gestión de presencia.\nSelecciona el sensor de presencia de tu vivienda (verdadero cuando hay alguien presente) y configura las temperaturas de los preajustes correspondientes.",
         "data": {
-          "presence_sensor_entity_id": "Sensor de presencia",
+          "presence_sensor_entity_id": "Entidades de presencia",
           "use_presence_central_config": "Usar la configuración central de temperaturas según presencia. Desmarca esta opción para usar entidades de temperatura específicas."
         },
         "data_description": {
-          "presence_sensor_entity_id": "ID de entidad del sensor de presencia"
+          "presence_sensor_entity_id": "Una o más entidades para detectar presencia"
         }
       },
       "advanced": {
@@ -579,11 +579,11 @@
         "title": "Presencia - {name}",
         "description": "Parámetros de gestión de presencia.\nSelecciona el sensor de presencia de tu vivienda (verdadero cuando hay alguien presente) y configura las temperaturas de los preajustes correspondientes.",
         "data": {
-          "presence_sensor_entity_id": "Sensor de presencia",
+          "presence_sensor_entity_id": "Entidades de presencia",
           "use_presence_central_config": "Usar la configuración central de temperaturas según presencia. Desmarca esta opción para usar entidades de temperatura específicas."
         },
         "data_description": {
-          "presence_sensor_entity_id": "ID de entidad del sensor de presencia"
+          "presence_sensor_entity_id": "Una o más entidades para detectar presencia"
         }
       },
       "advanced": {

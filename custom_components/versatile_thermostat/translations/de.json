@@ -231,11 +231,11 @@
         "title": "Verwaltung Anwesenheit",
         "description": "Geben Sie einen Präsenzsensor (Status true, wenn jemand anwesend ist) und die bei Abwesenheit zu verwendenden Zieltemperaturen an.",
         "data": {
-          "presence_sensor_entity_id": "Anwesenheitssensor",
+          "presence_sensor_entity_id": "Anwesenheits-Entitäten",
           "use_presence_central_config": "Verwendung der zentralen Temperaturkonfiguration bei Abwesenheit. Abwählen, um spezifische Temperaturen zu verwenden."
         },
         "data_description": {
-          "presence_sensor_entity_id": "Entity-ID vom Anwesenheitssensor"
+          "presence_sensor_entity_id": "Eine oder mehrere Entitäten für die Anwesenheitserkennung"
         }
       },
       "advanced": {
@@ -579,11 +579,11 @@
         "title": "Anwesenheit - {name}",
         "description": "Gib einen Präsenzsensor (true, wenn jemand anwesend ist) und die bei Abwesenheit zu verwendenden Zieltemperaturen an.",
         "data": {
-          "presence_sensor_entity_id": "Anwesenheitssensor",
+          "presence_sensor_entity_id": "Anwesenheits-Entitäten",
           "use_presence_central_config": "Zentrale Temperaturkonfiguration bei Abweseheit benutzen. Nicht setzen bei dedizierten Temperatureinstellungen."
         },
         "data_description": {
-          "presence_sensor_entity_id": "Anwesenheitssensor Entity-ID"
+          "presence_sensor_entity_id": "Eine oder mehrere Entitäten für die Anwesenheitserkennung"
         }
       },
       "advanced": {

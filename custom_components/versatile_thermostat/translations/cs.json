@@ -231,11 +231,11 @@
                 "title": "Správa přítomnosti",
                 "description": "Atributy správy přítomnosti.\nUdává senzor přítomnosti vašeho domova (true znamená, že je někdo přítomen) a dává odpovídající nastavení teplotní předvolby&nbsp;[![?](https://img.icons8.com/color/18/help.png)](https://github.com/jmcollin78/versatile_thermostat/blob/main/documentation/cs/feature-presence.md)",
                 "data": {
-                    "presence_sensor_entity_id": "Senzor přítomnosti",
+                    "presence_sensor_entity_id": "Entity přítomnosti",
                     "use_presence_central_config": "Použít centrální konfiguraci teploty přítomnosti. Odškrtněte pro použití specifických teplotních entit"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "ID entity senzoru přítomnosti"
+                    "presence_sensor_entity_id": "Jedna nebo více entit pro detekci přítomnosti"
                 }
             },
             "advanced": {
@@ -579,11 +579,11 @@
                 "title": "Přítomnost - {name}",
                 "description": "Atributy správy přítomnosti.\nUdává senzor přítomnosti vašeho domova (true znamená, že je někdo přítomen) a dává odpovídající nastavení teplotní předvolby&nbsp;[![?](https://img.icons8.com/color/18/help.png)](https://github.com/jmcollin78/versatile_thermostat/blob/main/documentation/cs/feature-presence.md)",
                 "data": {
-                    "presence_sensor_entity_id": "Senzor přítomnosti",
+                    "presence_sensor_entity_id": "Entity přítomnosti",
                     "use_presence_central_config": "Použít centrální konfiguraci teploty přítomnosti. Odškrtněte pro použití specifických teplotních entit"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "ID entity senzoru přítomnosti"
+                    "presence_sensor_entity_id": "Jedna nebo více entit pro detekci přítomnosti"
                 }
             },
             "advanced": {

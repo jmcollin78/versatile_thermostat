@@ -4,21 +4,21 @@
 
 ## Konfiguracja obecności / nieobecności
 
-Funkcja ta umożliwia dynamiczne dostosowanie ustawionych temperatur termostatu w zależności od wykrycia obecności (lub nieobecności). W tym celu należy skonfigurować temperaturę, która będzie używana dla każdego presetu, dla którego obecność będzie nieaktywna. Gdy czujnik obecności się wyłączy, temperatura ta będzie temperaturą docelową. Gdy ponownie się włączy, zostanie użyta „normalna” temperatura skonfigurowana dla tego presetu. Zobacz: [zarządzanie presetami](feature-presets.md).
+Funkcja ta umożliwia dynamiczne dostosowanie temperatur presetów termostatu w zależności od obecności. Temperatury dla nieobecności są używane, gdy wszystkie wybrane encje zgłaszają nieobecność. Gdy dowolna encja zgłasza obecność, używana jest normalna temperatura presetu. Stany nieznane, niedostępne lub brakujące nie oznaczają potwierdzonej nieobecności. Zobacz: [zarządzanie presetami](feature-presets.md).
 
 Aby skonfigurować obecność, podaj poniższe dane:
 
 ![image](images/config-presence.png)
 
-Do tego potrzebujesz jedynie skonfigurować czujnik obecności, którego stan musi być `on` lub `home`, jeśli ktoś jest obecny, albo `off` lub `not_home` w przeciwnym przypadku.
+Skonfiguruj jedną lub więcej **encji obecności**. Stan `on` lub `home` oznacza obecność; `off` lub `not_home` oznacza nieobecność. Jeśli wybierzesz kilka encji, wystarczy, że jedna zgłosi obecność, aby dom był uznany za zajęty.
 
 Temperatury są konfigurowane w encjach termostatu _VTherm_.
 
-UWAGA: Grupy osób nie działają jako czujnik obecności. Nie są rozpoznawane jako czujnik obecności. Należy użyć szablonu opisanego [tutaj](troubleshooting.md#using-a-people-group-as-a-presence-sensor).
+Poszczególne encje `person` można wybrać bezpośrednio, aby połączyć statusy domowników; nie wymaga to szablonu. Encji Home Assistant z domen `group` i `zone` nie można wybrać bezpośrednio. Aby użyć stanu zbiorczego, takiego jak `zone.home`, udostępnij go jako szablonowy czujnik binarny, zgodnie z opisem w sekcji [Grupa osób jako sensor obecności](troubleshooting.md#grupa-osób-jako-sensor-obecności).
 
 > ![Tip](images/tips.png) _*Wskazówki*_
 >
 > 1. Zmiana temperatury jest natychmiastowa i widoczna na panelu. Obliczenia uwzględnią nową temperaturę docelową przy następnym cyklu obliczeniowym.
-> 2. Możesz użyć bezpośredniego czujnika `person.xxxx` lub grupy czujników Home Assistant. Czujnik obecności interpretuje stany `on` lub `home` jako obecność oraz `off` lub `not_home` jako nieobecność.
-> 3. Aby ogrzać dom, gdy wszyscy są nieobecni, możesz dodać encję `input_boolean` do swojej grupy osób. Jeśli ustawisz tę encję `input_boolean` na `on` lub `true`, stan obecności zostanie wymuszony i zostaną użyte presety zdefiniowane dla stanu obecności. Możesz także ustawić tę encję `input_boolean` na `on` lub `true` za pomocą automatyzacji, na przykład gdy ktoś opuszcza jakąś strefę lub pojawia się w niej.
+> 2. Możesz wybrać kilka pojedynczych encji `person`. Termostat uznaje nieobecność tylko wtedy, gdy wszystkie wybrane encje zgłaszają `not_home` lub `off`. Jeśli żadna nie zgłasza obecności, a co najmniej jeden stan jest nieznany lub niedostępny, temperatury dla nieobecności nie są stosowane.
+> 3. Aby ręcznie lub automatycznie wymusić obecność, wybierz encję `input_boolean` razem z encjami `person`. Gdy ma stan `on`, agregat zgłasza obecność. Automatyzacja może ją włączyć na przykład po wyjściu z pracy, aby wstępnie ogrzać dom.
 

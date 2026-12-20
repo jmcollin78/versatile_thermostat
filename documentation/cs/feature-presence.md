@@ -5,20 +5,20 @@
 
 ## Konfigurace přítomnosti (nebo nepřítomnosti)
 
-Pokud je tato funkce vybrána, umožňuje dynamicky upravovat preset teploty termostatu, když je detekována přítomnost (nebo nepřítomnost). K tomu musíte nakonfigurovat teplotu, která se má použít pro každý preset, když je přítomnost zakázána. Když se senzor přítomnosti vypne, tyto teploty budou aplikovány. Když se znovu zapne, bude použita "normální" teplota nakonfigurovaná pro preset. Viz [správa preset](feature-presets.md).
+Pokud je tato funkce vybrána, umožňuje dynamicky upravovat teploty presetů termostatu podle přítomnosti. Teploty pro nepřítomnost se použijí, když všechny vybrané entity hlásí nepřítomnost. Jakmile přítomnost hlásí kterákoli entita, použije se běžná teplota presetu. Neznámé, nedostupné nebo chybějící stavy se nepovažují za potvrzenou nepřítomnost. Viz [správa preset](feature-presets.md).
 
 Pro konfiguraci přítomnosti vyplňte tento formulář:
 
 ![image](images/config-presence.png)
 
-K tomu jednoduše potřebujete nakonfigurovat **senzor obsazenosti**, jehož stav musí být 'on' nebo 'home', pokud je někdo přítomen, nebo 'off' nebo 'not_home' jinak.
+Nakonfigurujte jednu nebo více **entit přítomnosti**. Stav `on` nebo `home` znamená přítomnost; `off` nebo `not_home` znamená nepřítomnost. Pokud vyberete více entit, stačí, aby přítomnost hlásila jedna z nich, a domácnost se považuje za obsazenou.
 
 Teploty jsou konfigurovány v entitách zařízení odpovídajícího vašemu _VTherm_ (Nastavení/Integrace/Versatile Thermostat/vtherm).
 
-UPOZORNĚNÍ: Skupiny osob nefungují jako senzor přítomnosti. Nejsou rozpoznány jako senzor přítomnosti. Musíte použít šablonu, jak je popsáno zde [Použití skupiny osob jako senzoru přítomnosti](troubleshooting.md#using-a-people-group-as-a-presence-sensor).
+Jednotlivé entity `person` můžete vybrat přímo a zkombinovat tak členy domácnosti; šablona k tomu není potřeba. Entity Home Assistant domén `group` a `zone` nelze vybrat přímo. Pokud chcete použít agregovaný stav, například `zone.home`, zpřístupněte jej jako šablonový binární senzor podle návodu [Použití skupiny osob jako senzoru přítomnosti](troubleshooting.md#použití-skupiny-osob-jako-senzoru-přítomnosti).
 
 > ![Tip](images/tips.png) _*Poznámky*_
 >
 > 1. Změna teploty je okamžitá a odráží se na předním panelu. Výpočet bude uvažovat novou cílovou teplotu při dalším výpočtu cyklu.
-> 2. Můžete použít přímý senzor person.xxxx nebo skupinu senzorů Home Assistant. Senzor přítomnosti zpracovává stavy `on` nebo `home` jako přítomný a `off` nebo `not_home` jako nepřítomný.
-> 3. Pro předehřátí vašeho domova, když jsou všichni nepřítomni, můžete přidat entitu `input_boolean` do vaší skupiny osob. Pokud nastavíte tento `input_boolean` na 'On', senzor přítomnosti bude nucen na 'On' a preset s přítomností budou použity. Můžete také nastavit tento `input_boolean` na 'On' prostřednictvím automatizace, například když opustíte zónu, abyste spustili předehřívání vašeho domova.
+> 2. Můžete vybrat více jednotlivých entit `person`. Termostat považuje domácnost za prázdnou pouze tehdy, když všechny vybrané entity hlásí `not_home` nebo `off`. Pokud žádná nehlásí přítomnost a alespoň jeden stav je neznámý nebo nedostupný, teploty pro nepřítomnost se nepoužijí.
+> 3. Pro ruční nebo automatizované vynucení přítomnosti vyberte vedle entit `person` také entitu `input_boolean`. Je-li ve stavu `on`, agregovaný stav hlásí přítomnost. Automatizace ji může například zapnout při odchodu z práce a spustit tak předehřátí domu.

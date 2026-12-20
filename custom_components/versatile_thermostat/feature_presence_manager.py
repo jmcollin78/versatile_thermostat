@@ -18,6 +18,7 @@ from homeassistant.core import (
     Event,
 )
 from homeassistant.helpers.event import (
+    async_track_entity_registry_updated_event,
     async_track_state_change_event,
     EventStateChangedData,
 )
@@ -47,85 +48,183 @@ class FeaturePresenceManager(BaseFeatureManager):
         """Init of a featureManager"""
         super().__init__(vtherm, hass)
         self._presence_state: str = STATE_UNAVAILABLE
-        self._presence_sensor_entity_id: str = None
+        self._presence_sensor_entity_ids: list[str] = []
         self._is_configured: bool = False
 
     @overrides
     def post_init(self, entry_infos: ConfigData):
         """Reinit of the manager"""
-        self._presence_sensor_entity_id = entry_infos.get(CONF_PRESENCE_SENSOR)
-        if (
+        self._presence_sensor_entity_ids = self._normalize_entity_ids(
+            entry_infos.get(CONF_PRESENCE_SENSOR)
+        )
+        self._is_configured = bool(
             entry_infos.get(CONF_USE_PRESENCE_FEATURE, False)
-            and self._presence_sensor_entity_id is not None
-        ):
-            self._is_configured = True
-            self._presence_state = STATE_UNKNOWN
+            and self._presence_sensor_entity_ids
+        )
+        self._presence_state = (
+            STATE_UNKNOWN if self._is_configured else STATE_UNAVAILABLE
+        )
 
     @overrides
     async def start_listening(self):
-        """Start listening the underlying entity"""
+        """Start listening to the presence entities."""
+        self.stop_listening()
         if self._is_configured:
-            self.stop_listening()
             self.add_listener(
                 async_track_state_change_event(
                     self.hass,
-                    [self._presence_sensor_entity_id],
+                    self._presence_sensor_entity_ids,
                     self._presence_sensor_changed,
+                )
+            )
+            self.add_listener(
+                async_track_entity_registry_updated_event(
+                    self.hass,
+                    self._presence_sensor_entity_ids,
+                    self._presence_entity_registry_updated,
                 )
             )
 
     @overrides
     async def refresh_state(self) -> bool:
-        """Tries to get the last state from sensor
+        """Tries to get the last state from the presence entities
         Returns True if a change has been made"""
-        ret = False
-        if self._is_configured:
-            # try to acquire presence entity state
-            presence_state = self.hass.states.get(self._presence_sensor_entity_id)
-            if presence_state and presence_state.state not in (
-                STATE_UNAVAILABLE,
-                STATE_UNKNOWN,
-            ):
-                ret = await self.update_presence(presence_state.state)
-                _LOGGER.debug(
-                    "%s - Presence have been retrieved: %s",
-                    self,
-                    presence_state.state,
-                )
-        return ret
+        if not self._is_configured:
+            return False
+
+        return await self._set_presence_state(self._aggregate_presence_state())
 
     @callback
     async def _presence_sensor_changed(self, event: Event[EventStateChangedData]):
         """Handle presence changes."""
         new_state = event.data.get("new_state")
-        write_event_log(_LOGGER, self._vtherm, f"Presence sensor changed to state {new_state.state if new_state else None}")
+        write_event_log(
+            _LOGGER,
+            self._vtherm,
+            f"Presence entity changed to state {new_state.state if new_state else None}",
+        )
+        return await self.refresh_state()
 
-        if new_state is None:
+    @callback
+    def _presence_entity_registry_updated(self, event: Event):
+        """Handle presence entity ID changes."""
+        if event.data.get("action") != "update":
             return
 
-        return await self.update_presence(new_state.state)
-
-    async def update_presence(self, new_state: str):
-        """Update the value of the presence sensor and update the VTherm state accordingly"""
-
-        _LOGGER.info("%s - Updating presence. New state is %s", self, new_state)
-        old_presence_state = self._presence_state
-        self._presence_state = STATE_ON if new_state in (STATE_ON, STATE_HOME) else STATE_OFF
-
-        if new_state is None or new_state not in (
-            STATE_OFF,
-            STATE_ON,
-            STATE_HOME,
-            STATE_NOT_HOME,
+        old_entity_id = event.data.get("old_entity_id")
+        new_entity_id = event.data.get("entity_id")
+        if (
+            old_entity_id not in self._presence_sensor_entity_ids
+            or not new_entity_id
         ):
-            self._presence_state = STATE_UNKNOWN
+            return
 
-        if old_presence_state != self._presence_state:
-            self._vtherm.requested_state.force_changed()
-            await self._vtherm.update_states(True)
-            return True
+        self._update_renamed_entity(old_entity_id, new_entity_id)
 
-        return False
+    def _update_renamed_entity(
+        self, old_entity_id: str, new_entity_id: str
+    ) -> None:
+        """Update a renamed presence entity ID in the config."""
+        config_entry = self._vtherm.config_entry
+        if self._vtherm.entry_infos.get(CONF_USE_PRESENCE_CENTRAL_CONFIG, False):
+            from .vtherm_central_api import VersatileThermostatAPI
+
+            vtherm_api = VersatileThermostatAPI.get_vtherm_api(self.hass)
+            central_config = (
+                vtherm_api.find_central_configuration()
+                if vtherm_api is not None
+                else None
+            )
+            if central_config is None:
+                _LOGGER.warning(
+                    "%s - Cannot persist renamed presence entity %s because the central configuration is unavailable",
+                    self,
+                    old_entity_id,
+                )
+                return
+            config_entry = central_config
+
+        if config_entry is None:
+            _LOGGER.warning(
+                "%s - Cannot persist renamed presence entity %s because its config entry is unavailable",
+                self,
+                old_entity_id,
+            )
+            return
+
+        configured_entities = self._normalize_entity_ids(
+            config_entry.data.get(CONF_PRESENCE_SENSOR)
+        )
+        if old_entity_id not in configured_entities:
+            return
+
+        renamed_entities = [
+            new_entity_id if entity_id == old_entity_id else entity_id
+            for entity_id in configured_entities
+        ]
+        updated_data = dict(config_entry.data)
+        old_value = config_entry.data.get(CONF_PRESENCE_SENSOR)
+        updated_data[CONF_PRESENCE_SENSOR] = (
+            new_entity_id if isinstance(old_value, str) else renamed_entities
+        )
+        self.hass.config_entries.async_update_entry(
+            config_entry,
+            data=updated_data,
+        )
+
+    async def update_presence(self, new_state: str | None):
+        """Update the presence state and update the VTherm state accordingly."""
+        if new_state in (STATE_ON, STATE_HOME):
+            presence_state = STATE_ON
+        elif new_state in (STATE_OFF, STATE_NOT_HOME):
+            presence_state = STATE_OFF
+        else:
+            presence_state = STATE_UNKNOWN
+
+        return await self._set_presence_state(presence_state)
+
+    def _aggregate_presence_state(self) -> str:
+        """Get the current presence state from the configured entities."""
+        all_absent = bool(self._presence_sensor_entity_ids)
+        for entity_id in self._presence_sensor_entity_ids:
+            state = self.hass.states.get(entity_id)
+            if state is not None and state.state in (STATE_ON, STATE_HOME):
+                return STATE_ON
+            if state is None or state.state not in (STATE_OFF, STATE_NOT_HOME):
+                all_absent = False
+
+        return STATE_OFF if all_absent else STATE_UNKNOWN
+
+    async def _set_presence_state(self, presence_state: str) -> bool:
+        """Update the presence state and the VTherm state if it has changed."""
+        if self._presence_state == presence_state:
+            return False
+
+        old_presence_state = self._presence_state
+        self._presence_state = presence_state
+        _LOGGER.info(
+            "%s - Updating presence from %s to %s",
+            self,
+            old_presence_state,
+            presence_state,
+        )
+        self._vtherm.requested_state.force_changed()
+        await self._vtherm.update_states(True)
+        return True
+
+    @staticmethod
+    def _normalize_entity_ids(configured_entities: Any) -> list[str]:
+        """Return the presence entity IDs as a list."""
+        if configured_entities is None:
+            return []
+        if isinstance(configured_entities, str):
+            return [configured_entities] if configured_entities else []
+        if isinstance(configured_entities, list) and all(
+            isinstance(entity_id, str) and entity_id
+            for entity_id in configured_entities
+        ):
+            return list(dict.fromkeys(configured_entities))
+        raise ValueError("Presence entities must be an entity ID or a list of IDs")
 
     def add_custom_attributes(self, extra_state_attributes: dict[str, Any]):
         """Add some custom attributes"""
@@ -135,14 +234,15 @@ class FeaturePresenceManager(BaseFeatureManager):
             }
         )
         if self._is_configured:
-            extra_state_attributes.update(
-                {
-                    "presence_manager": {
-                        "presence_sensor_entity_id": self._presence_sensor_entity_id,
-                        "presence_state": self._presence_state,
-                    }
-                }
-            )
+            presence_attributes = {
+                "presence_sensor_entity_ids": self._presence_sensor_entity_ids.copy(),
+                "presence_state": self._presence_state,
+            }
+            if len(self._presence_sensor_entity_ids) == 1:
+                presence_attributes["presence_sensor_entity_id"] = (
+                    self._presence_sensor_entity_ids[0]
+                )
+            extra_state_attributes["presence_manager"] = presence_attributes
 
     @overrides
     @property
@@ -152,15 +252,15 @@ class FeaturePresenceManager(BaseFeatureManager):
 
     @property
     def presence_state(self) -> str | None:
-        """Return the current presence state STATE_ON or STATE_OFF
-        or STATE_UNAVAILABLE if not configured"""
+        """Return the current presence state STATE_ON, STATE_OFF, or STATE_UNKNOWN
+        or STATE_UNAVAILABLE if not configured."""
         if not self._is_configured:
             return STATE_UNAVAILABLE
         return self._presence_state
 
     @property
     def is_absence_detected(self) -> bool:
-        """Return true if the presence is configured and presence sensor is OFF"""
+        """Return true if the presence is configured and all presence entities are absent."""
         return self._is_configured and self._presence_state in [
             STATE_NOT_HOME,
             STATE_OFF,
@@ -172,9 +272,16 @@ class FeaturePresenceManager(BaseFeatureManager):
         return not self.is_absence_detected
 
     @property
-    def presence_sensor_entity_id(self) -> bool:
-        """Return true if the presence is configured and presence sensor is OFF"""
-        return self._presence_sensor_entity_id
+    def presence_sensor_entity_id(self) -> str | None:
+        """Return the entity ID if one presence entity is configured."""
+        if len(self._presence_sensor_entity_ids) == 1:
+            return self._presence_sensor_entity_ids[0]
+        return None
+
+    @property
+    def presence_sensor_entity_ids(self) -> list[str]:
+        """Return the configured presence entity IDs."""
+        return self._presence_sensor_entity_ids.copy()
 
     def __str__(self):
         return f"PresenceManager-{self.name}"

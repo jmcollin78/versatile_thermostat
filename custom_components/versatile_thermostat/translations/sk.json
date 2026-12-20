@@ -235,11 +235,11 @@
         "title": "Riadenie prítomnosti",
         "description": "Atribúty správy prítomnosti.\nPoskytuje senzor prítomnosti vášho domova (pravda, ak je niekto prítomný).\nPotom zadajte buď predvoľbu, ktorá sa má použiť, keď je senzor prítomnosti nepravdivý, alebo posun teploty, ktorý sa má použiť.\nAk je zadaná predvoľba, posun sa nepoužije.\nAk sa nepoužije, ponechajte zodpovedajúce entity_id prázdne.",
         "data": {
-          "presence_sensor_entity_id": "Senzora prítomnosti",
+          "presence_sensor_entity_id": "Entity prítomnosti",
           "use_presence_central_config": "Použite konfiguráciu centrálnej prítomnosti teploty. Ak chcete použiť špecifické teplotné entity, zrušte výber"
         },
         "data_description": {
-          "presence_sensor_entity_id": "ID entity senzora prítomnosti"
+          "presence_sensor_entity_id": "Jedna alebo viac entít na detekciu prítomnosti"
         }
       },
       "advanced": {
@@ -561,11 +561,11 @@
         "title": "Prítommnosť - {name}",
         "description": "Atribúty riadenia prítomnosti.\nPoskytuje senzor prítomnosti vášho domova (pravda, je niekto prítomný) a poskytuje zodpovedajúce prednastavené nastavenie teploty.",
         "data": {
-          "presence_sensor_entity_id": "Senzor prítomnosti",
+          "presence_sensor_entity_id": "Entity prítomnosti",
           "use_presence_central_config": "Použite konfiguráciu centrálnej prítomnosti teploty. Ak chcete použiť špecifické entity teploty, zrušte začiarknutie"
         },
         "data_description": {
-          "presence_sensor_entity_id": "ID entity senzora prítomnosti"
+          "presence_sensor_entity_id": "Jedna alebo viac entít na detekciu prítomnosti"
         }
       },
       "advanced": {

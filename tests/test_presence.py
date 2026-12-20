@@ -69,6 +69,9 @@ async def test_presence_feature_manager_refresh(
     presence_manager.add_custom_attributes(custom_attributes)
     assert custom_attributes["is_presence_configured"] is True
     assert custom_attributes["presence_manager"]["presence_sensor_entity_id"] == "sensor.the_presence_sensor"
+    assert custom_attributes["presence_manager"]["presence_sensor_entity_ids"] == [
+        "sensor.the_presence_sensor"
+    ]
     assert custom_attributes["presence_manager"]["presence_state"] == STATE_UNKNOWN
 
     # 3. start listening
@@ -77,7 +80,7 @@ async def test_presence_feature_manager_refresh(
     assert presence_manager.presence_state == STATE_UNKNOWN
     assert presence_manager.is_absence_detected is False
 
-    assert len(presence_manager._active_listener) == 1
+    assert len(presence_manager._active_listener) == 2
 
     # 4. test refresh with the parametrized
     # fmt:off
@@ -164,16 +167,20 @@ async def test_presence_feature_manager_sensor_event(
     presence_manager._presence_state = initial_state
     fake_vtherm.reset_mock()
 
-    ret = await presence_manager._presence_sensor_changed(
-        event=Event(
-            event_type=EVENT_STATE_CHANGED,
-            data={
-                "entity_id": "sensor.the_presence_sensor",
-                "new_state": State("sensor.the_presence_sensor", new_state),
-                "old_state": State("sensor.the_presence_sensor", initial_state),
-            },
+    with patch(
+        "homeassistant.core.StateMachine.get",
+        return_value=State("sensor.the_presence_sensor", new_state),
+    ):
+        ret = await presence_manager._presence_sensor_changed(
+            event=Event(
+                event_type=EVENT_STATE_CHANGED,
+                data={
+                    "entity_id": "sensor.the_presence_sensor",
+                    "new_state": State("sensor.the_presence_sensor", new_state),
+                    "old_state": State("sensor.the_presence_sensor", initial_state),
+                },
+            )
         )
-    )
 
     assert ret is changed
     assert presence_manager.presence_state == expected_presence_state
@@ -189,3 +196,275 @@ async def test_presence_feature_manager_sensor_event(
 
     presence_manager.stop_listening()
     await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize(
+    "states, expected_state",
+    [
+        ((STATE_HOME, STATE_NOT_HOME), STATE_ON),
+        ((STATE_NOT_HOME, STATE_ON), STATE_ON),
+        ((STATE_UNAVAILABLE, STATE_HOME), STATE_ON),
+        ((STATE_OFF, STATE_NOT_HOME), STATE_OFF),
+        ((STATE_NOT_HOME, STATE_UNAVAILABLE), STATE_UNKNOWN),
+        ((STATE_OFF, None), STATE_UNKNOWN),
+    ],
+)
+async def test_presence_manager_aggregates_entities(
+    hass: HomeAssistant, states, expected_state
+):
+    """Aggregate presence is present if any entity is present, absent only if all are."""
+    fake_vtherm = MagicMock(spec=BaseThermostat)
+    type(fake_vtherm).name = PropertyMock(return_value="the name")
+    fake_vtherm.update_states = AsyncMock()
+
+    entity_ids = ["person.alex", "person.sam"]
+    presence_manager = FeaturePresenceManager(fake_vtherm, hass)
+    presence_manager.post_init(
+        {
+            CONF_PRESENCE_SENSOR: entity_ids,
+            CONF_USE_PRESENCE_FEATURE: True,
+        }
+    )
+
+    for entity_id, state in zip(entity_ids, states):
+        if state is not None:
+            hass.states.async_set(entity_id, state)
+
+    changed = await presence_manager.refresh_state()
+
+    assert presence_manager.presence_state == expected_state
+    assert presence_manager.is_absence_detected is (
+        expected_state == STATE_OFF
+    )
+    assert changed is (expected_state != STATE_UNKNOWN)
+    if expected_state == STATE_UNKNOWN:
+        fake_vtherm.update_states.assert_not_called()
+    else:
+        fake_vtherm.update_states.assert_called_once_with(True)
+
+    custom_attributes = {}
+    presence_manager.add_custom_attributes(custom_attributes)
+    assert custom_attributes["presence_manager"]["presence_sensor_entity_ids"] == entity_ids
+    assert "presence_sensor_entity_id" not in custom_attributes["presence_manager"]
+
+
+async def test_presence_manager_empty_selection_is_unconfigured(hass: HomeAssistant):
+    """An empty multi-entity selection does not enable presence detection."""
+    fake_vtherm = MagicMock(spec=BaseThermostat)
+    type(fake_vtherm).name = PropertyMock(return_value="the name")
+
+    presence_manager = FeaturePresenceManager(fake_vtherm, hass)
+    presence_manager.post_init(
+        {
+            CONF_PRESENCE_SENSOR: [],
+            CONF_USE_PRESENCE_FEATURE: True,
+        }
+    )
+
+    assert presence_manager.is_configured is False
+    assert presence_manager.presence_state == STATE_UNAVAILABLE
+    assert await presence_manager.refresh_state() is False
+
+
+async def test_presence_manager_one_present_prevents_absence_on_other_entity_change(
+    hass: HomeAssistant,
+):
+    """One person's departure does not mark the thermostat absent if another is home."""
+    fake_vtherm = MagicMock(spec=BaseThermostat)
+    type(fake_vtherm).name = PropertyMock(return_value="the name")
+    fake_vtherm.update_states = AsyncMock()
+    entity_ids = ["person.alex", "person.sam"]
+    for entity_id, state in zip(entity_ids, (STATE_HOME, STATE_HOME)):
+        hass.states.async_set(entity_id, state)
+
+    presence_manager = FeaturePresenceManager(fake_vtherm, hass)
+    presence_manager.post_init(
+        {
+            CONF_PRESENCE_SENSOR: entity_ids,
+            CONF_USE_PRESENCE_FEATURE: True,
+        }
+    )
+    assert await presence_manager.refresh_state() is True
+    assert presence_manager.presence_state == STATE_ON
+    fake_vtherm.update_states.reset_mock()
+
+    hass.states.async_set("person.alex", STATE_NOT_HOME)
+    changed = await presence_manager._presence_sensor_changed(
+        Event(
+            event_type=EVENT_STATE_CHANGED,
+            data={
+                "entity_id": "person.alex",
+                "new_state": State("person.alex", STATE_NOT_HOME),
+                "old_state": State("person.alex", STATE_HOME),
+            },
+        )
+    )
+
+    assert changed is False
+    assert presence_manager.presence_state == STATE_ON
+    fake_vtherm.update_states.assert_not_called()
+
+
+async def test_presence_manager_removed_entity_makes_aggregate_unknown(
+    hass: HomeAssistant,
+):
+    """A missing selected entity prevents the manager from claiming full absence."""
+    fake_vtherm = MagicMock(spec=BaseThermostat)
+    type(fake_vtherm).name = PropertyMock(return_value="the name")
+    fake_vtherm.update_states = AsyncMock()
+    entity_ids = ["person.alex", "person.sam"]
+    for entity_id in entity_ids:
+        hass.states.async_set(entity_id, STATE_NOT_HOME)
+
+    presence_manager = FeaturePresenceManager(fake_vtherm, hass)
+    presence_manager.post_init(
+        {
+            CONF_PRESENCE_SENSOR: entity_ids,
+            CONF_USE_PRESENCE_FEATURE: True,
+        }
+    )
+    await presence_manager.refresh_state()
+    fake_vtherm.update_states.reset_mock()
+    hass.states.async_remove("person.sam")
+
+    changed = await presence_manager._presence_sensor_changed(
+        Event(
+            event_type=EVENT_STATE_CHANGED,
+            data={
+                "entity_id": "person.sam",
+                "new_state": None,
+                "old_state": State("person.sam", STATE_NOT_HOME),
+            },
+        )
+    )
+
+    assert changed is True
+    assert presence_manager.presence_state == STATE_UNKNOWN
+    fake_vtherm.update_states.assert_called_once_with(True)
+
+
+async def test_presence_manager_persists_renamed_central_entity_id(
+    hass: HomeAssistant,
+):
+    """A central presence entity rename is stored as a list and reloads its entry."""
+    fake_vtherm = MagicMock(spec=BaseThermostat)
+    type(fake_vtherm).name = PropertyMock(return_value="central")
+    central_entry = MagicMock()
+    central_entry.entry_id = "central-entry"
+    central_entry.data = {
+        CONF_PRESENCE_SENSOR: ["person.alex", "person.sam"],
+    }
+    type(fake_vtherm).config_entry = PropertyMock(return_value=central_entry)
+    type(fake_vtherm).entry_infos = PropertyMock(return_value={})
+
+    presence_manager = FeaturePresenceManager(fake_vtherm, hass)
+    presence_manager.post_init(
+        {
+            CONF_PRESENCE_SENSOR: central_entry.data[CONF_PRESENCE_SENSOR],
+            CONF_USE_PRESENCE_FEATURE: True,
+        }
+    )
+
+    with patch.object(hass.config_entries, "async_update_entry") as update_entry:
+        presence_manager._update_renamed_entity("person.alex", "person.alex_new")
+
+    update_entry.assert_called_once()
+    updated_data = update_entry.call_args.kwargs["data"]
+    assert updated_data[CONF_PRESENCE_SENSOR] == [
+        "person.alex_new",
+        "person.sam",
+    ]
+
+
+async def test_presence_manager_inherited_rename_is_persisted_by_central_entry(
+    hass: HomeAssistant,
+):
+    """A thermostat inheriting central presence updates its central config entry."""
+    local_vtherm = MagicMock(spec=BaseThermostat)
+    local_entry = MagicMock()
+    local_entry.entry_id = "local-entry"
+    local_entry.data = {}
+    central_entry = MagicMock()
+    central_entry.entry_id = "central-entry"
+    central_entry.data = {
+        CONF_PRESENCE_SENSOR: ["person.alex", "person.sam"],
+    }
+    type(local_vtherm).name = PropertyMock(return_value="local")
+    type(local_vtherm).config_entry = PropertyMock(return_value=local_entry)
+    type(local_vtherm).entry_infos = PropertyMock(
+        return_value={CONF_USE_PRESENCE_CENTRAL_CONFIG: True}
+    )
+
+    from custom_components.versatile_thermostat.vtherm_central_api import (
+        VersatileThermostatAPI,
+    )
+
+    def update_entry(entry, data):
+        entry.data = data
+
+    with (
+        patch.object(
+            VersatileThermostatAPI,
+            "get_vtherm_api",
+            return_value=MagicMock(
+                find_central_configuration=MagicMock(return_value=central_entry)
+            ),
+        ),
+        patch.object(
+            hass.config_entries,
+            "async_update_entry",
+            side_effect=update_entry,
+        ) as update_entry_mock,
+    ):
+        presence_manager = FeaturePresenceManager(local_vtherm, hass)
+        presence_manager.post_init(
+            {
+                CONF_PRESENCE_SENSOR: central_entry.data[CONF_PRESENCE_SENSOR],
+                CONF_USE_PRESENCE_FEATURE: True,
+            }
+        )
+        presence_manager._update_renamed_entity("person.alex", "person.alex_new")
+        presence_manager._update_renamed_entity("person.alex", "person.alex_new")
+
+    update_entry_mock.assert_called_once_with(
+        central_entry,
+        data={
+            CONF_PRESENCE_SENSOR: [
+                "person.alex_new",
+                "person.sam",
+            ],
+        },
+    )
+
+
+async def test_presence_manager_entity_registry_rename_schedules_update(
+    hass: HomeAssistant,
+):
+    """A selected entity ID rename is handed to the persisted-config updater."""
+    fake_vtherm = MagicMock(spec=BaseThermostat)
+    type(fake_vtherm).name = PropertyMock(return_value="the name")
+    presence_manager = FeaturePresenceManager(fake_vtherm, hass)
+    presence_manager.post_init(
+        {
+            CONF_PRESENCE_SENSOR: ["person.alex", "person.sam"],
+            CONF_USE_PRESENCE_FEATURE: True,
+        }
+    )
+
+    with patch.object(
+        presence_manager,
+        "_update_renamed_entity",
+        new_callable=MagicMock,
+    ) as update_renamed_entity:
+        presence_manager._presence_entity_registry_updated(
+            Event(
+                event_type="entity_registry_updated",
+                data={
+                    "action": "update",
+                    "entity_id": "person.alex_new",
+                    "old_entity_id": "person.alex",
+                },
+            )
+        )
+
+    update_renamed_entity.assert_called_once_with("person.alex", "person.alex_new")

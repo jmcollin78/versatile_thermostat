@@ -231,11 +231,11 @@
                 "title": "Gestione presenza",
                 "description": "Attributi di gestione della presenza.\nFornisce un sensore di presenza della tua casa (vero se qualcuno è presente) e fornisce l'impostazione predefinita della temperatura corrispondente",
                 "data": {
-                    "presence_sensor_entity_id": "Sensore di presenza",
+                    "presence_sensor_entity_id": "Entità di presenza",
                     "use_presence_central_config": "Utilizza la configurazione centralizzata della temperatura in presenza. Deseleziona per utilizzare entità di temperatura specifiche."
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "Entity id del sensore di presenza"
+                    "presence_sensor_entity_id": "Una o più entità per rilevare la presenza"
                 }
             },
             "advanced": {
@@ -567,11 +567,11 @@
                 "title": "Presenza - {name}",
                 "description": "Attributi di gestione della presenza.\nFornisce un sensore di presenza della tua casa (vero se qualcuno è presente) e fornisce l'impostazione predefinita della temperatura corrispondente",
                 "data": {
-                    "presence_sensor_entity_id": "Sensore di presenza",
+                    "presence_sensor_entity_id": "Entità di presenza",
                     "use_presence_central_config": "Utilizza la configurazione centralizzata della temperatura in presenza. Deseleziona per utilizzare entità di temperatura specifiche"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "Entity id del sensore di presenza"
+                    "presence_sensor_entity_id": "Una o più entità per rilevare la presenza"
                 }
             },
             "advanced": {

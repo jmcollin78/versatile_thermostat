@@ -102,7 +102,7 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         )
         self._infos[CONF_USE_PRESENCE_FEATURE] = (
             self._infos.get(CONF_USE_PRESENCE_CENTRAL_CONFIG, False)
-            or self._infos.get(CONF_PRESENCE_SENSOR) is not None
+            or bool(self._infos.get(CONF_PRESENCE_SENSOR))
         )
 
         self._infos[CONF_USE_CENTRAL_BOILER_FEATURE] = (
@@ -421,7 +421,7 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
 
             if (
                 infos.get(CONF_USE_PRESENCE_FEATURE, False) is True
-                and infos.get(CONF_PRESENCE_SENSOR, None) is None
+                and not infos.get(CONF_PRESENCE_SENSOR)
             ):
                 return False
 
@@ -462,7 +462,7 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
             if (
                 infos.get(CONF_USE_PRESENCE_FEATURE, False) is True
                 and infos.get(CONF_USE_PRESENCE_CENTRAL_CONFIG, False) is False
-                and infos.get(CONF_PRESENCE_SENSOR, None) is None
+                and not infos.get(CONF_PRESENCE_SENSOR)
             ):
                 return False
 
@@ -517,6 +517,12 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         )
 
         defaults = self._infos.copy()
+        if step_id == "presence" and isinstance(
+            defaults.get(CONF_PRESENCE_SENSOR), str
+        ):
+            defaults[CONF_PRESENCE_SENSOR] = [
+                defaults[CONF_PRESENCE_SENSOR]
+            ]
         errors = {}
 
         if user_input is not None:

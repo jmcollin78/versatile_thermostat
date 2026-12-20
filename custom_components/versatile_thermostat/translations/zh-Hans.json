@@ -231,11 +231,11 @@
                 "title": "在家状态管理",
                 "description": "在家状态管理属性。\n提供家中的在家状态传感器（true 表示有人在家），并设置对应的温度预设",
                 "data": {
-                    "presence_sensor_entity_id": "在家状态传感器",
+                    "presence_sensor_entity_id": "在家状态实体",
                     "use_presence_central_config": "使用中央在家状态温度配置。取消选择则使用特定温度实体"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在家状态传感器实体 ID"
+                    "presence_sensor_entity_id": "用于在家状态检测的一个或多个实体"
                 }
             },
             "advanced": {
@@ -581,11 +581,11 @@
                 "title": "在家状态 - {name}",
                 "description": "在家状态管理属性。\n提供家中的在家状态传感器（true 表示有人在家），并设置对应的温度预设",
                 "data": {
-                    "presence_sensor_entity_id": "在家状态传感器",
+                    "presence_sensor_entity_id": "在家状态实体",
                     "use_presence_central_config": "使用中央在家状态温度配置。取消选择则使用特定温度实体"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在家状态传感器实体 ID"
+                    "presence_sensor_entity_id": "用于在家状态检测的一个或多个实体"
                 }
             },
             "advanced": {
