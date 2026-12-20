@@ -1060,7 +1060,17 @@ class UnderlyingClimate(UnderlyingEntity):
         # the bitwise `&` works for both a plain int and a ClimateEntityFeature IntFlag.
         # This matches the bitwise pattern already used elsewhere in this class
         # (fan_modes / swing_modes).
-        if self.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE_RANGE:
+        # Some entities report TARGET_TEMPERATURE in their `supported_features` attribute while Home Assistant
+        # only accepts a setpoint range for them (e.g. Vimar thermostats exposed by Zigbee2MQTT, whose MQTT
+        # discovery has only low/high setpoint topics). Home Assistant only exposes the `temperature` state
+        # attribute for entities that accept a single target, and the `target_temp_low`/`target_temp_high`
+        # attributes for entities that accept a range. When the state shows a range and no single target, the
+        # range is what the entity accepts, whatever `supported_features` says.
+        underlying_state = self._state_manager.get_state(self._entity_id)
+        attributes = underlying_state.attributes if underlying_state is not None else {}
+        range_only = ATTR_TEMPERATURE not in attributes and (ATTR_TARGET_TEMP_LOW in attributes or ATTR_TARGET_TEMP_HIGH in attributes)
+
+        if range_only or self.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE_RANGE:
             data.update(
                 {
                     ATTR_TARGET_TEMP_HIGH: target_temp,
@@ -1068,7 +1078,7 @@ class UnderlyingClimate(UnderlyingEntity):
                 }
             )
 
-        if self.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE:
+        if not range_only and self.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE:
             data[ATTR_TEMPERATURE] = target_temp
 
         if self.is_command_blocked(CLIMATE_DOMAIN, SERVICE_SET_TEMPERATURE):

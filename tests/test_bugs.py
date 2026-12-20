@@ -1382,6 +1382,45 @@ async def test_bug_2003(hass: HomeAssistant, supported_features):
     assert "target_temp_low" not in sent_data
 
 
+async def test_set_temperature_range_only_underlying(hass: HomeAssistant):
+    """UnderlyingClimate.set_temperature() must send a setpoint range, not a single
+    `temperature`, to an underlying entity whose state only exposes a range.
+
+    Vimar thermostats exposed by Zigbee2MQTT report TARGET_TEMPERATURE in their
+    `supported_features` attribute, but Home Assistant rejects `temperature` for them
+    ("Set temperature action was used with the 'Target temperature' parameter but the
+    entity does not support it"): their state carries `target_temp_low`/`target_temp_high`
+    and no `temperature` attribute.
+    """
+
+    thermostat = MagicMock()
+
+    under = UnderlyingClimate(hass=hass, thermostat=thermostat, climate_entity_id="climate.test")
+
+    under_state = State(
+        "climate.test",
+        HVACMode.HEAT,
+        attributes={
+            "supported_features": int(ClimateEntityFeature.TARGET_TEMPERATURE | ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF),
+            "min_temp": 4.0,
+            "max_temp": 40.0,
+            "target_temp_low": 20.0,
+            "target_temp_high": 40.0,
+        },
+    )
+    under.state_manager.get_state = MagicMock(return_value=under_state)
+    under.hass_services_async_call = AsyncMock()
+
+    with patch.object(type(under), "is_initialized", new_callable=PropertyMock, return_value=True):
+        await under.set_temperature(22.0, 40.0, 4.0)
+
+    assert under.hass_services_async_call.await_count == 1
+    sent_data = under.hass_services_async_call.await_args.args[2]
+    assert sent_data["target_temp_low"] == 22.0
+    assert sent_data["target_temp_high"] == 22.0
+    assert "temperature" not in sent_data
+
+
 @pytest.mark.parametrize(
     "min_temp, max_temp, step, sent, expected",
     [
