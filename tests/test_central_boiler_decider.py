@@ -114,8 +114,8 @@ async def test_without_a_decider_the_thresholds_decide_and_the_event_line_is_unc
         await manager.calculate_central_boiler_state(None)
 
     on_line, off_line = _event_lines(caplog)
-    assert f"Central boiler is being turned on (nb_active= 0/0,total_power= 2000.0/{POWER_THRESHOLD}) ----" in on_line
-    assert f"Central boiler is being turned off (nb_active= 0/0,total_power= 0.0/{POWER_THRESHOLD}) ----" in off_line
+    assert f"Central boiler is being turned on (nb_active= 0/0,total_power= 2000.0/{float(POWER_THRESHOLD)}) ----" in on_line
+    assert f"Central boiler is being turned off (nb_active= 0/0,total_power= 0.0/{float(POWER_THRESHOLD)}) ----" in off_line
     assert _relay(hass) == "off" and manager.is_on is False
     assert not _vt_warnings(caplog)
 
@@ -139,7 +139,7 @@ async def test_the_decider_heats_although_the_thresholds_would_not_after_the_act
     assert manager.was_on_between(now - timedelta(minutes=1), now + timedelta(minutes=1))  # what Auto TPI reads
     assert decider.requests[0] == CentralBoilerDecisionRequest(threshold_decision=False, is_on=None)
     assert len(decider.requests) == 2  # the decision, then the re-check at the end of the delay
-    assert f"total_power= 0.0/{POWER_THRESHOLD}) - decided by {__name__}.FixedDecider ----" in _event_lines(caplog)[0]
+    assert f"total_power= 0.0/{float(POWER_THRESHOLD)}) - decided by {__name__}.FixedDecider ----" in _event_lines(caplog)[0]
 
 
 async def test_the_decider_stops_the_boiler_although_the_thresholds_would_heat(hass: HomeAssistant, caplog):
