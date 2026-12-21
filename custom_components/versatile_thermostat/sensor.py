@@ -286,8 +286,9 @@ class OnPercentSensor(VersatileThermostatBaseEntity, SensorEntity):
         """Called when my climate have change"""
         # _LOGGER.debug("%s - climate state change", self._attr_unique_id)
 
+        # Effective value: safety mode and max_on_percent limits applied
         raw_on_percent = (
-            self.my_climate.proportional_algorithm.on_percent
+            self.my_climate.on_percent
             if self.my_climate
             and self.my_climate.has_prop
             and self.my_climate.proportional_algorithm is not None

@@ -1635,13 +1635,12 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
 
     @property
     def power_percent(self) -> float | None:
-        """Get the current on_percent as a percentage value. valid only for Vtherm with a TPI algo
-        Get the current on_percent value"""
-        prop_algo = getattr(self, "_prop_algorithm", None)
-        if prop_algo and prop_algo.on_percent is not None:
-            return round(prop_algo.on_percent * 100, 0)
-        else:
+        """Get the effective on_percent as a percentage value. valid only for Vtherm with a TPI algo.
+        Reads on_percent so that safety mode and max_on_percent limits are reflected."""
+        on_percent = self.on_percent
+        if on_percent is None:
             return None
+        return round(on_percent * 100, 0)
 
     @property
     def on_percent(self) -> float | None:
