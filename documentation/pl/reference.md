@@ -232,8 +232,6 @@ versatile_thermostat:
 
 W termostacie dostępne są sensory wizualizujące alerty i stan wewnętrzny samego termostatu. Są one dostępne w encjach urządzenia powiązanych z termostatem:
 
-![image](images/thermostat-sensors.png)
-
 Są to kolejno:
 1. główna encja `climate` do sterowania termostatem,
 2. energia zużyta przez termostat (wartość stale rosnąca),

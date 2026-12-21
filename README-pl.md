@@ -37,9 +37,14 @@ Karta integracji VTherm UI (dostępna na [Github](https://github.com/jmcollin78/
 ## Wydanie 13.0
 
 - **Automatyczne włączanie/wyłączanie opuszcza rdzeń**: wbudowana funkcja jest usuwana — jej krok konfiguracji i pozycja w menu, jej algorytm oraz publikowany przez nią przełącznik włączenia i selektor trybu zatrzymania. Automatyczne włączanie/wyłączanie zapewnia wtyczka [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop), która staje się jedynym sposobem jej używania.
-- **Istniejące instalacje są migrowane**: przestarzałe klucze konfiguracji są usuwane, a osierocone encje rdzenia są usuwane z rejestru encji, aby wtyczka odtworzyła swoje kontrolki pod tymi samymi identyfikatorami encji. Karty, automatyzacje i skrypty, które ich używają, nie wymagają zmian.
+- **Automatyczny wentylator opuszcza rdzeń**: wbudowana funkcja automatycznego wentylatora, jej konfiguracja oraz akcja `versatile_thermostat.set_auto_fan_mode` są usuwane. Automatyczny wentylator zapewnia wtyczka [vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended).
+- **Wykrywanie awarii ogrzewania opuszcza rdzeń**: wbudowana funkcja, jej konfiguracja i czujnik są usuwane. Zapewnia je wtyczka [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection). Identyfikator encji dawnego czujnika, również z własną nazwą, może ulec zmianie.
+- **Instalacja i konfiguracja wtyczek**: każdą wtyczkę instaluje się osobno, a następnie konfiguruje dla termostatów, które obejmuje.
+- **Istniejące instalacje są migrowane**: istniejące instalacje automatycznego włączania/wyłączania są migrowane automatycznie: przestarzałe klucze konfiguracji są usuwane, a osierocone encje rdzenia są usuwane z rejestru encji, aby wtyczka odtworzyła swoje kontrolki pod tymi samymi identyfikatorami encji. Karty, automatyzacje i skrypty, które ich używają, nie wymagają zmian.
+- **Migracja i utrata danych**: ustawienia automatycznego wentylatora i wykrywania awarii ogrzewania są usuwane i **nie są** przenoszone do wtyczek: skonfiguruj wtyczki ponownie i zaktualizuj automatyzacje odwołujące się do usuniętych encji lub usuniętej akcji.
 - **Rdzeń zachowuje to, co czytają wtyczka, karty i diagnostyka**: zatrzymany termostat nadal podaje powód automatycznego włączania/wyłączania, a atrybuty `is_auto_start_stop_configured` i `auto_start_stop_manager` oraz zdarzenie `versatile_thermostat_auto_start_stop_event` są nadal publikowane.
 - **Poziom wykrywania**: poziom zapisany przez funkcję rdzenia nie jest przenoszony. Termostat, którego wtyczka jeszcze nie obejmuje, startuje z domyślnym poziomem wtyczki; ustaw go we wtyczce.
+- **Zgodność z `vtherm_dashboard`**: VTherm 13.0 został zaprojektowany do współpracy z `vtherm_dashboard` v0.5.0. Wcześniejsze wersje `vtherm_dashboard` mogą być niezgodne.
 
 Pełna lista zmian jest dostępna [tutaj](CHANGELOG.md)
 
@@ -65,6 +70,12 @@ Wielkie podziękowania dla wszystkich moich 'piwnych' sponsorów za ich donacje 
   `HA`: Home Assistant
 
   `underlying`: Urządzenie sterowane integracją `Versatile Thermostat`
+
+# Natywna integracja LLM/MCP
+
+VTherm integruje natywna platformę LLM Home Assistanta. Ustawienie `llm_mode` określa, czy specjalistyczne narzędzia diagnostyczne i akcje są dostępne dla agentów konwersacyjnych, oficjalnego serwera MCP, czy są wyłączone.
+
+Narzędzia mogą odczytywać stan VTherm, diagnostykę, logi i historię Recorder, a także jawnie zmieniać temperaturę, preset lub tryb HVAC. Ustawienia uprawnień i dalsze przykłady opisano w [dokumentacji LLM/MCP](documentation/pl/feature-llm-mcp.md).
 
 # Dokumentacja
 

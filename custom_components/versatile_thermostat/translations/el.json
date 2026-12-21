@@ -4,22 +4,57 @@
     "flow_title": "Διαμόρφωση Ευέλικτου Θερμοστάτη",
     "step": {
       "user": {
+        "title": "Τύπος Ευέλικτου Θερμοστάτη",
+        "description": "Επιλέξτε τον τύπο θερμοστάτη που θέλετε να δημιουργήσετε",
+        "data": {
+          "thermostat_type": "Τύπος Θερμοστάτη"
+        },
+        "data_description": {
+          "thermostat_type": "Είναι δυνατός μόνο ένας τύπος κεντρικής διαμόρφωσης"
+        }
+      },
+      "menu": {
+        "title": "Μενού",
+        "description": "Ρυθμίστε τον θερμοστάτη σας. Θα μπορείτε να ολοκληρώσετε τη διαμόρφωση όταν εισαχθούν όλες οι απαιτούμενες παράμετροι.",
+        "menu_options": {
+          "main": "Κύρια χαρακτηριστικά",
+          "central_boiler": "Κεντρικός λέβητας",
+          "type": "Υποκείμενα",
+          "tpi": "Παράμετροι TPI",
+          "features": "Λειτουργίες",
+          "presets": "Προκαθορισμένα",
+          "window": "Ανίχνευση παραθύρου",
+          "motion": "Ανίχνευση κίνησης",
+          "power": "Διαχείριση ισχύος",
+          "presence": "Ανίχνευση παρουσίας",
+          "advanced": "Προχωρημένες παράμετροι",
+          "valve_regulation": "Διαμόρφωση ρύθμισης βαλβίδας",
+          "sync_device_internal_temp": "Συγχρονισμός θερμοκρασίας συσκευής",
+          "humidity": "Υγρασία",
+          "lock": "Κλείδωμα",
+          "auto_tpi_configuration": "Auto TPI - Ρυθμίσεις",
+          "finalize": "Ολοκληρώθηκε",
+          "configuration_not_complete": "Η διαμόρφωση δεν έχει ολοκληρωθεί"
+        }
+      },
+      "main": {
         "title": "Προσθήκη νέου Ευέλικτου Θερμοστάτη",
         "description": "Κύρια υποχρεωτικά χαρακτηριστικά",
         "data": {
           "name": "Όνομα",
           "thermostat_type": "Τύπος Θερμοστάτη",
           "temperature_sensor_entity_id": "Ταυτότητα οντότητας αισθητήρα θερμοκρασίας",
+          "last_seen_temperature_sensor_entity_id": "Last seen room temperature datetime",
           "external_temperature_sensor_entity_id": "Ταυτότητα οντότητας εξωτερικού αισθητήρα θερμοκρασίας",
           "cycle_min": "Διάρκεια κύκλου (λεπτά)",
           "temp_min": "Ελάχιστη επιτρεπτή θερμοκρασία",
           "temp_max": "Μέγιστη επιτρεπτή θερμοκρασία",
+          "step_temperature": "Temperature step",
           "device_power": "Ισχύς συσκευής",
           "power_unit": "Μονάδα ισχύος (για την ισχύ της συσκευής)",
-          "use_window_feature": "Χρήση ανίχνευσης παραθύρου",
-          "use_motion_feature": "Χρήση ανίχνευσης κίνησης",
-          "use_power_feature": "Χρήση διαχείρισης ισχύος",
-          "use_presence_feature": "Χρήση ανίχνευσης παρουσίας"
+          "use_central_mode": "Enable the control by central entity (requires central config). Check to enable the control of the VTherm with the select central_mode entities.",
+          "use_main_central_config": "Use additional central main configuration. Check to use the central main configuration (outdoor temperature, min, max, step, ...).",
+          "used_by_controls_central_boiler": "Used by central boiler. Check if this VTherm should have control on the central boiler"
         },
         "data_description": {
           "cycle_min": "Minimum duration of one heating/cooling cycle in minutes to avoid too frequent switching",
@@ -32,19 +67,6 @@
           "power_unit": "Μονάδα κατανάλωσης ισχύος της συσκευής"
         }
       },
-      "menu": {
-        "menu_options": {
-          "auto_tpi_configuration": "Auto TPI - Ρυθμίσεις"
-        }
-      },
-      "main": {
-        "data": {
-          "power_unit": "Μονάδα ισχύος (για την ισχύ της συσκευής)"
-        },
-        "data_description": {
-          "power_unit": "Μονάδα κατανάλωσης ισχύος της συσκευής"
-        }
-      },
       "lock": {
         "title": "Διαχείριση κλειδώματος",
         "description": "Η λειτουργία κλειδώματος αποτρέπει αλλαγές στη διαμόρφωση ενός θερμοστάτη από το περιβάλλον χρήστη ή αυτοματισμούς, διατηρώντας παράλληλα τον θερμοστάτη σε λειτουργία.",
@@ -52,17 +74,21 @@
           "use_lock_central_config": "Χρήση κεντρικής διαμόρφωσης κλειδώματος",
           "lock_code": "Ο κωδικός PIN για το ξεκλείδωμα του θερμοστάτη (4 ψηφία)",
           "lock_users": "Το κλείδωμα θα αποτρέψει εντολές από χρήστες",
-          "lock_automations": "Το κλείδωμα θα αποτρέψει εντολές από αυτοματισμούς και ενσωματώσεις (π.χ. προγραμματιστής)"
+          "lock_automations": "Το κλείδωμα θα αποτρέψει εντολές από αυτοματισμούς και ενσωματώσεις (π.χ. προγραμματιστής)",
+          "auto_relock_sec": "Auto-relock delay"
         },
         "data_description": {
           "use_lock_central_config": "Επιλέξτε για χρήση της κεντρικής διαμόρφωσης κλειδώματος. Αποεπιλέξτε για χρήση συγκεκριμένης διαμόρφωσης κλειδώματος για αυτόν τον VTherm",
-          "lock_code": "Ο κωδικός PIN για το ξεκλείδωμα του θερμοστάτη (4 ψηφία)"
+          "lock_code": "Ο κωδικός PIN για το ξεκλείδωμα του θερμοστάτη (4 ψηφία)",
+          "auto_relock_sec": "Delay in seconds before automatically re-locking after an unlock. Set to 0 to disable auto-relock. Default is 30 seconds."
         }
       },
       "type": {
         "title": "Συνδεδεμένες οντότητες",
         "description": "Χαρακτηριστικά συνδεδεμένων οντοτήτων",
         "data": {
+          "underlying_entity_ids": "The device(s) to be controlled",
+          "heater_keep_alive": "Switch keep-alive interval in seconds",
           "heater_entity_id": "1ος διακόπτης θερμαντήρα",
           "heater_entity2_id": "2ος διακόπτης θερμαντήρα",
           "heater_entity3_id": "3ος διακόπτης θερμαντήρα",
@@ -81,14 +107,23 @@
           "auto_regulation_mode": "Αυτόματη ρύθμιση",
           "auto_regulation_dtemp": "Όριο ρύθμισης",
           "auto_regulation_periode_min": "Ελάχιστη περίοδος ρύθμισης",
+          "auto_regulation_use_device_temp": "Use internal temperature of the underlying",
           "opening_threshold_degree": "Κατώφλι ανοίγματος",
           "min_opening_degrees": "Ελάχιστοι βαθμοί ανοίγματος",
           "max_opening_degrees": "Μέγιστος βαθμός ανοίγματος",
           "max_closing_degree": "Μέγιστος βαθμός κλεισίματος",
-          "inverse_switch_command": "Αντίστροφη εντολή διακόπτη"
+          "inverse_switch_command": "Αντίστροφη εντολή διακόπτη",
+          "on_command_text": "Turn on command customization",
+          "vswitch_on_command": "Optional turn on commands",
+          "off_command_text": "Turn off command customization",
+          "vswitch_off_command": "Optional turn off commands"
         },
         "data_description": {
+          "underlying_entity_ids": "The device(s) to be controlled - 1 is required",
+          "heater_keep_alive": "Optional heater switch state refresh interval. Leave empty if not required.",
           "heater_entity_id": "Υποχρεωτική ταυτότητα οντότητας θερμαντήρα",
+          "on_command_text": "For underlying of type `select` or `climate` you have to customize the commands.",
+          "auto_regulation_use_device_temp": "Use the eventual internal temperature sensor of the underlying to speedup the self-regulation (not needed in most cases)",
           "heater_entity2_id": "Προαιρετική 2η ταυτότητα οντότητας θερμαντήρα. Αφήστε κενό αν δεν χρησιμοποιείται",
           "heater_entity3_id": "Προαιρετική 3η ταυτότητα οντότητας θερμαντήρα. Αφήστε κενό αν δεν χρησιμοποιείται",
           "heater_entity4_id": "Προαιρετική 4η ταυτότητα οντότητας θερμαντήρα. Αφήστε κενό αν δεν χρησιμοποιείται",
@@ -119,23 +154,29 @@
         "data": {
           "tpi_coef_int": "Συντελεστής για χρήση στη διαφορά εσωτερικής θερμοκρασίας",
           "tpi_coef_ext": "Συντελεστής για χρήση στη διαφορά εξωτερικής θερμοκρασίας",
+          "tpi_threshold_low": "Low TPI threshold",
+          "tpi_threshold_high": "High TPI threshold",
+          "use_tpi_central_config": "Use central TPI configuration",
+          "minimal_activation_delay": "Minimum activation delay",
+          "minimal_deactivation_delay": "Minimum deactivation delay",
           "auto_tpi_mode": "Ενεργοποίηση εκμάθησης Auto TPI"
         },
         "data_description": {
+          "tpi_coef_int": "Coefficient to use for internal temperature delta",
+          "tpi_coef_ext": "Coefficient to use for external temperature delta",
+          "tpi_threshold_low": "Threshold in ° under which the TPI algorithm will be on. 0 means no threshold",
+          "tpi_threshold_high": "Threshold in ° above which the TPI algorithm will be off. 0 means no threshold",
+          "use_tpi_central_config": "Check to use the central TPI configuration. Uncheck to use a specific TPI configuration for this VTherm",
+          "minimal_activation_delay": "Delay in seconds under which the equipment will not be activated",
+          "minimal_deactivation_delay": "Delay in seconds under which the equipment will be kept active",
           "auto_tpi_mode": "Οι συνεδρίες εκμάθησης TPI ξεκινούν χειροκίνητα, διαβάστε πρώτα την τεκμηρίωση."
         }
       },
       "presets": {
         "title": "Προκαθορισμένα",
-        "description": "Για κάθε προκαθορισμένο, δώστε την επιθυμητή θερμοκρασία (0 για να αγνοηθεί το προκαθορισμένο)",
+        "description": "Select if the thermostat will use central preset - deselect for the thermostat to have its own presets",
         "data": {
-          "eco_temp": "Θερμοκρασία στο προκαθορισμένο Eco",
-          "comfort_temp": "Θερμοκρασία στο προκαθορισμένο Comfort",
-          "boost_temp": "Θερμοκρασία στο προκαθορισμένο Boost",
-          "frost_temp": "Θερμοκρασία στο προκαθορισμένο Frost protection",
-          "eco_ac_temp": "Θερμοκρασία στο προκαθορισμένο Eco για λειτουργία AC",
-          "comfort_ac_temp": "Θερμοκρασία στο προκαθορισμένο Comfort για λειτουργία AC",
-          "boost_ac_temp": "Θερμοκρασία στο προκαθορισμένο Boost για λειτουργία AC"
+          "use_presets_central_config": "Use central presets configuration"
         }
       },
       "window": {
@@ -144,16 +185,22 @@
         "data": {
           "window_sensor_entity_id": "Ταυτότητα οντότητας αισθητήρα παραθύρου",
           "window_delay": "Καθυστέρηση αισθητήρα παραθύρου (δευτερόλεπτα)",
+          "window_off_delay": "Window sensor 'off' delay (seconds)",
           "window_auto_open_threshold": "Κατώφλι μείωσης θερμοκρασίας για αυτόματη ανίχνευση ανοίγματος παραθύρου (σε °/λεπτό)",
           "window_auto_close_threshold": "Κατώφλι αύξησης θερμοκρασίας για τέλος αυτόματης ανίχνευσης (σε °/λεπτό)",
-          "window_auto_max_duration": "Μέγιστη διάρκεια αυτόματης ανίχνευσης ανοίγματος παραθύρου (σε λεπτά)"
+          "window_auto_max_duration": "Μέγιστη διάρκεια αυτόματης ανίχνευσης ανοίγματος παραθύρου (σε λεπτά)",
+          "use_window_central_config": "Use central window configuration",
+          "window_action": "Action"
         },
         "data_description": {
           "window_sensor_entity_id": "Αφήστε κενό αν δεν πρέπει να χρησιμοποιηθεί αισθητήρας παραθύρου",
           "window_delay": "Η καθυστέρηση σε δευτερόλεπτα πριν ληφθεί υπόψη η ανίχνευση του αισθητήρα",
+          "window_off_delay": "The delay in seconds before sensor 'off' detection is taken into account. Leave it empty to use the same value as window on delay",
           "window_auto_open_threshold": "Συνιστώμενη τιμή: μεταξύ 0.05 και 0.1. Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου",
           "window_auto_close_threshold": "Συνιστώμενη τιμή: 0. Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου",
-          "window_auto_max_duration": "Συνιστώμενη τιμή: 60 (μία ώρα). Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου"
+          "window_auto_max_duration": "Συνιστώμενη τιμή: 60 (μία ώρα). Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου",
+          "use_window_central_config": "Select to use the central window configuration. Deselect to use a specific window configuration for this VTherm",
+          "window_action": "Action to perform if window is deteted as open"
         }
       },
       "motion": {
@@ -164,14 +211,16 @@
           "motion_delay": "Καθυστέρηση ενεργοποίησης",
           "motion_off_delay": "Καθυστέρηση απενεργοποίησης",
           "motion_preset": "Προκαθορισμένο κίνησης",
-          "no_motion_preset": "Προκαθορισμένο χωρίς κίνηση"
+          "no_motion_preset": "Προκαθορισμένο χωρίς κίνηση",
+          "use_motion_central_config": "Use central motion configuration"
         },
         "data_description": {
           "motion_sensor_entity_id": "Η ταυτότητα οντότητας του αισθητήρα κίνησης",
           "motion_delay": "Καθυστέρηση ενεργοποίησης κίνησης (δευτερόλεπτα)",
           "motion_off_delay": "Καθυστέρηση απενεργοποίησης κίνησης (δευτερόλεπτα)",
           "motion_preset": "Το προκαθορισμένο που θα χρησιμοποιηθεί όταν ανιχνευθεί κίνηση",
-          "no_motion_preset": "Το προκαθορισμένο που θα χρησιμοποιηθεί όταν δεν ανιχνευθεί κίνηση"
+          "no_motion_preset": "Το προκαθορισμένο που θα χρησιμοποιηθεί όταν δεν ανιχνευθεί κίνηση",
+          "use_motion_central_config": "Check to use the central motion configuration. Uncheck to use a specific motion configuration for this VTherm"
         }
       },
       "power": {
@@ -181,9 +230,14 @@
           "power_sensor_entity_id": "Ταυτότητα οντότητας αισθητήρα ενέργειας",
           "max_power_sensor_entity_id": "Ταυτότητα οντότητας αισθητήρα μέγιστης ενέργειας",
           "power_unit": "Κεντρική μονάδα ισχύος",
-          "power_temp": "Θερμοκρασία για Αποβολή Ενέργειας"
+          "power_temp": "Θερμοκρασία για Αποβολή Ενέργειας",
+          "use_power_central_config": "Use central power configuration"
         },
         "data_description": {
+          "power_sensor_entity_id": "Power sensor entity id",
+          "max_power_sensor_entity_id": "Max power sensor entity id",
+          "power_temp": "Temperature for Power shedding",
+          "use_power_central_config": "Check to use the central power configuration. Uncheck to use a specific power configuration for this VTherm",
           "power_unit": "Επιλέξτε μονάδα ισχύος ή Αυτόματα για αυτόματη ανίχνευση από τον αισθητήρα"
         }
       },
@@ -192,13 +246,10 @@
         "description": "Χαρακτηριστικά διαχείρισης παρουσίας.\nΔίνει έναν αισθητήρα παρουσίας του σπιτιού σας (αληθές αν κάποιος είναι παρών).\nΣτη συνέχεια καθορίστε είτε το προκαθορισμένο που θα χρησιμοποιηθεί όταν ο αισθητήρας παρουσίας είναι ψευδής ή την απόκλιση στη θερμοκρασία που θα εφαρμοστεί.\nΑν δοθεί προκαθορισμένο, η απόκλιση δεν θα χρησιμοποιηθεί.\nΑφήστε το αντίστοιχο entity_id κενό αν δεν χρησιμοποιείται.",
         "data": {
           "presence_sensor_entity_id": "Ταυτότητα οντότητας αισθητήρα παρουσίας",
-          "eco_away_temp": "Θερμοκρασία στο προκαθορισμένο Eco όταν δεν υπάρχει παρουσία",
-          "comfort_away_temp": "Θερμοκρασία στο προκαθορισμένο Comfort όταν δεν υπάρχει παρουσία",
-          "boost_away_temp": "Θερμοκρασία στο προκαθορισμένο Boost όταν δεν υπάρχει παρουσία",
-          "frost_away_temp": "Θερμοκρασία στο προκαθορισμένο Frost protection όταν δεν υπάρχει παρουσία",
-          "eco_ac_away_temp": "Θερμοκρασία στο προκαθορισμένο Eco όταν δεν υπάρχει παρουσία σε λειτουργία AC",
-          "comfort_ac_away_temp": "Θερμοκρασία στο προκαθορισμένο Comfort όταν δεν υπάρχει παρουσία σε λειτουργία AC",
-          "boost_ac_away_temp": "Θερμοκρασία στο προκαθορισμένο Boost όταν δεν υπάρχει παρουσία σε λειτουργία AC"
+          "use_presence_central_config": "Use central presence temperature configuration. Uncheck to use specific temperature entities"
+        },
+        "data_description": {
+          "presence_sensor_entity_id": "Presence sensor entity id"
         }
       },
       "advanced": {
@@ -210,7 +261,8 @@
           "safety_min_on_percent": "Ελάχιστο ποσοστό ισχύος για ενεργοποίηση λειτουργίας ασφαλείας",
           "safety_default_on_percent": "Ποσοστό ισχύος για χρήση σε λειτουργία ασφαλείας",
           "repair_incorrect_state": "Επιδιόρθωση ακατάλληλης κατάστασης",
-          "manual_override_duration_min": "Διάρκεια χειροκίνητης παράκαμψης (λεπτά)"
+          "manual_override_duration_min": "Διάρκεια χειροκίνητης παράκαμψης (λεπτά)",
+          "use_advanced_central_config": "Use central advanced configuration"
         },
         "data_description": {
           "minimal_activation_delay": "Καθυστέρηση σε δευτερόλεπτα κάτω από την οποία η συσκευή δεν θα ενεργοποιηθεί",
@@ -218,7 +270,8 @@
           "safety_min_on_percent": "Ελάχιστη τιμή ποσοστού θέρμανσης για την ενεργοποίηση του προεπιλεγμένου ασφάλειας. Κάτω από αυτό το ποσοστό ισχύος το θερμοστάτη δεν θα πάει στο προεπιλεγμένο ασφάλειας.",
           "safety_default_on_percent": "Η προεπιλεγμένη τιμή ποσοστού ισχύος θέρμανσης στο προεπιλεγμένο ασφάλειας. Ορίστε σε 0 για να απενεργοποιήσετε τη θερμάστρα στο παρόν ασφάλειας.",
           "repair_incorrect_state": "Αυτόματη επιδιόρθωση της ακατάλληλης κατάστασης των υποκείμενων οντοτήτων όταν εντοπιστεί. Η λειτουργία θα ξαναστείλει την επιθυμητή εντολή εάν η κατάσταση της υποκείμενης συσκευής δεν ταιριάζει με την αναμενόμενη κατάσταση.",
-          "manual_override_duration_min": "Μετά από χειροκίνητη αλλαγή θερμοκρασίας, το VTherm επιστρέφει στην προηγούμενη προεπιλογή μετά από αυτή τη διάρκεια (σε λεπτά). Το 0 απενεργοποιεί τη λειτουργία."
+          "manual_override_duration_min": "Μετά από χειροκίνητη αλλαγή θερμοκρασίας, το VTherm επιστρέφει στην προηγούμενη προεπιλογή μετά από αυτή τη διάρκεια (σε λεπτά). Το 0 απενεργοποιεί τη λειτουργία.",
+          "use_advanced_central_config": "Check to use the central advanced configuration. Uncheck to use a specific advanced configuration for this VTherm"
         }
       },
       "sync_device_internal_temp": {
@@ -269,6 +322,34 @@
           "auto_tpi_continuous_kext": "Επιλέξτε για να ενεργοποιήσετε τη συνεχή εκμάθηση του εξωτερικού συντελεστή (Kext) εκτός των συνεδριών AutoTPI."
         }
       },
+      "central_boiler": {
+        "title": "Control of the central boiler",
+        "description": "Enter the services to call to turn on/off the central boiler. The service called must be formatted as follows: `entity_id/service_name[/attribute:value]` (/attribute:value is optional)\nFor example:\n- to turn on a switch: `switch.controle_chaudiere/switch.turn_on`\n- to turn off a switch: `switch.controle_chaudiere/switch.turn_off`\n- to program the boiler to 25° and thus force its ignition: `climate.thermostat_chaudiere/climate.set_temperature/temperature:25`\n- to send 10° to the boiler and thus force its extinction: `climate.thermostat_chaudiere/climate.set_temperature/temperature:10`",
+        "data": {
+          "central_boiler_activation_service": "Command to turn-on",
+          "central_boiler_deactivation_service": "Command to turn-off",
+          "central_boiler_activation_delay_sec": "Activation delay (seconds)",
+          "keep_alive_boiler_delay_sec": "Keep-alive delay (seconds)"
+        },
+        "data_description": {
+          "central_boiler_activation_service": "Command to turn-on the central boiler formatted like entity_id/service_name[/attribut:valeur]",
+          "central_boiler_deactivation_service": "Command to turn-off the central boiler formatted like entity_id/service_name[/attribut:valeur]",
+          "central_boiler_activation_delay_sec": "Delay in seconds before activating the central boiler when it needs to be turned on",
+          "keep_alive_boiler_delay_sec": "Delay in seconds to periodically resend the boiler command if keep-alive is enabled. Set to 0 to disable keep-alive."
+        }
+      },
+      "humidity": {
+        "title": "Humidity",
+        "description": "Use an external humidity sensor. Detected sensor: {humidity_detected}",
+        "data": {
+          "use_humidity_feature": "Use humidity sensor",
+          "humidity_sensor_entity_id": "Humidity sensor"
+        },
+        "data_description": {
+          "use_humidity_feature": "Disable this option to use the underlying climate humidity only.",
+          "humidity_sensor_entity_id": "Leave empty to automatically use the detected sensor."
+        }
+      },
       "features": {
         "title": "Λειτουργίες",
         "description": "Χαρακτηριστικά του θερμοστάτη",
@@ -303,21 +384,55 @@
     "flow_title": "Διαμόρφωση Ευέλικτου Θερμοστάτη",
     "step": {
       "user": {
-        "title": "Προσθήκη νέου Ευέλικτου Θερμοστάτη - {name}",
-        "description": "Κύρια υποχρεωτικά χαρακτηριστικά",
+        "title": "Type - {name}",
+        "description": "Choose thermostat type you want to create",
+        "data": {
+          "thermostat_type": "Τύπος θερμοστάτη"
+        },
+        "data_description": {
+          "thermostat_type": "Only one central configuration type is possible"
+        }
+      },
+      "menu": {
+        "title": "Menu",
+        "description": "Configure your thermostat. You will be able to finalize the configuration when all required parameters are entered.",
+        "menu_options": {
+          "main": "Κύρια χαρακτηριστικά",
+          "central_boiler": "Κεντρικός λέβητας",
+          "type": "Συνδεδεμένες οντότητες",
+          "tpi": "Παράμετροι TPI",
+          "features": "Λειτουργίες",
+          "presets": "Προεπιλογές",
+          "window": "Ανίχνευση παραθύρου",
+          "motion": "Ανίχνευση κίνησης",
+          "power": "Διαχείριση ενέργειας",
+          "presence": "Ανίχνευση παρουσίας",
+          "advanced": "Προηγμένες παράμετροι",
+          "valve_regulation": "Διαμόρφωση αυτορύθμισης βαλβίδας",
+          "sync_device_internal_temp": "Συγχρονισμός θερμοκρασίας συσκευής",
+          "humidity": "Υγρασία",
+          "lock": "Κλείδωμα",
+          "finalize": "Ολοκλήρωση",
+          "configuration_not_complete": "Η διαμόρφωση δεν έχει ολοκληρωθεί"
+        }
+      },
+      "main": {
+        "title": "Main - {name}",
+        "description": "Main mandatory attributes",
         "data": {
           "name": "Όνομα",
           "thermostat_type": "Τύπος θερμοστάτη",
           "temperature_sensor_entity_id": "Ταυτότητα οντότητας αισθητήρα θερμοκρασίας",
+          "last_seen_temperature_sensor_entity_id": "Last seen room temperature datetime",
           "external_temperature_sensor_entity_id": "Ταυτότητα οντότητας εξωτερικού αισθητήρα θερμοκρασίας",
           "cycle_min": "Διάρκεια κύκλου (λεπτά)",
           "temp_min": "Ελάχιστη επιτρεπόμενη θερμοκρασία",
           "temp_max": "Μέγιστη επιτρεπόμενη θερμοκρασία",
+          "step_temperature": "Temperature step",
           "device_power": "Ισχύς συσκευής (kW)",
-          "use_window_feature": "Χρήση ανίχνευσης παραθύρου",
-          "use_motion_feature": "Χρήση ανίχνευσης κίνησης",
-          "use_power_feature": "Χρήση διαχείρισης ενέργειας",
-          "use_presence_feature": "Χρήση ανίχνευσης παρουσίας"
+          "use_central_mode": "Enable the control by central entity (requires central config). Check to enable the control of the VTherm with the select central_mode entities.",
+          "use_main_central_config": "Use additional central main configuration. Check to use the central main configuration (outdoor temperature, min, max, step, ...).",
+          "used_by_controls_central_boiler": "Used by central boiler. Check if this VTherm should have control on the central boiler"
         },
         "data_description": {
           "cycle_min": "Minimum duration of one heating/cooling cycle in minutes to avoid too frequent switching",
@@ -330,7 +445,7 @@
         }
       },
       "type": {
-        "title": "Συνδεδεμένες οντότητες",
+        "title": "Συνδεδεμένες οντότητες - {name}",
         "description": "Χαρακτηριστικά συνδεδεμένων οντοτήτων",
         "data": {
           "heater_entity_id": "1ος διακόπτης θερμαντήρα",
@@ -355,9 +470,20 @@
           "opening_threshold_degree": "Κατώφλι ανοίγματος",
           "min_opening_degrees": "Ελάχιστοι βαθμοί ανοίγματος",
           "max_opening_degrees": "Μέγιστος βαθμός ανοίγματος",
-          "max_closing_degree": "Μέγιστος βαθμός κλεισίματος"
+          "max_closing_degree": "Μέγιστος βαθμός κλεισίματος",
+          "underlying_entity_ids": "The device(s) to be controlled",
+          "heater_keep_alive": "Switch keep-alive interval in seconds",
+          "auto_regulation_use_device_temp": "Use internal temperature of the underlying",
+          "on_command_text": "Turn on command customization",
+          "off_command_text": "Turn off command customization",
+          "vswitch_on_command": "Optional turn on commands",
+          "vswitch_off_command": "Optional turn off commands"
         },
         "data_description": {
+          "underlying_entity_ids": "The device(s) to be controlled - 1 is required",
+          "heater_keep_alive": "Optional heater switch state refresh interval. Leave empty if not required.",
+          "on_command_text": "For underlying of type `select` or `climate` you have to customize the commands.",
+          "auto_regulation_use_device_temp": "Use the eventual internal temperature sensor of the underlying to speedup the self-regulation (not needed in most cases)",
           "heater_entity_id": "Υποχρεωτική ταυτότητα οντότητας θερμαντήρα",
           "heater_entity2_id": "Προαιρετική ταυτότητα οντότητας 2ου θερμαντήρα. Αφήστε το κενό αν δεν χρησιμοποιείται",
           "heater_entity3_id": "Προαιρετική ταυτότητα οντότητας 3ου θερμαντήρα. Αφήστε το κενό αν δεν χρησιμοποιείται",
@@ -387,25 +513,31 @@
         "title": "TPI - {name}",
         "description": "Χαρακτηριστικά Χρονικού Αναλογικού Ολοκληρωτικού (TPI)",
         "data": {
-          "tpi_coef_int": "Συντελεστής που θα χρησιμοποιηθεί για την εσωτερική διαφορά θερμοκρασίας",
-          "tpi_coef_ext": "Συντελεστής που θα χρησιμοποιηθεί για την εξωτερική διαφορά θερμοκρασίας",
+          "tpi_coef_int": "coef_int",
+          "tpi_coef_ext": "coef_ext",
+          "tpi_threshold_low": "Low TPI threshold",
+          "tpi_threshold_high": "High TPI threshold",
+          "use_tpi_central_config": "Use central TPI configuration",
+          "minimal_activation_delay": "Minimum activation delay",
+          "minimal_deactivation_delay": "Minimum deactivation delay",
           "auto_tpi_mode": "Ενεργοποίηση εκμάθησης Auto TPI"
         },
         "data_description": {
+          "tpi_coef_int": "Coefficient to use for internal temperature delta",
+          "tpi_coef_ext": "Coefficient to use for external temperature delta",
+          "tpi_threshold_low": "Threshold in ° under which the TPI algorithm will be on. 0 means no threshold",
+          "tpi_threshold_high": "Threshold in ° above which the TPI algorithm will be off. 0 means no threshold",
+          "use_tpi_central_config": "Check to use the central TPI configuration. Uncheck to use a specific TPI configuration for this VTherm",
+          "minimal_activation_delay": "Delay in seconds under which the equipment will not be activated",
+          "minimal_deactivation_delay": "Delay in seconds under which the equipment will be kept active",
           "auto_tpi_mode": "Οι συνεδρίες εκμάθησης TPI ξεκινούν χειροκίνητα, διαβάστε πρώτα την τεκμηρίωση."
         }
       },
       "presets": {
         "title": "Προεπιλογές - {name}",
-        "description": "Για κάθε προεπιλογή, δώστε τη στοχευόμενη θερμοκρασία (0 για να αγνοηθεί η προεπιλογή)",
+        "description": "Check if the thermostat will use central presets. Uncheck and the thermostat will have its own preset entities",
         "data": {
-          "eco_temp": "Θερμοκρασία στην οικονομική προεπιλογή",
-          "comfort_temp": "Θερμοκρασία στην άνετη προεπιλογή",
-          "boost_temp": "Θερμοκρασία στην ενισχυμένη προεπιλογή",
-          "frost_temp": "Θερμοκρασία στο προκαθορισμένο Frost protection",
-          "eco_ac_temp": "Θερμοκρασία στην οικονομική προεπιλογή για τη λειτουργία AC",
-          "comfort_ac_temp": "Θερμοκρασία στην άνετη προεπιλογή για τη λειτουργία AC",
-          "boost_ac_temp": "Θερμοκρασία στην ενισχυμένη προεπιλογή για τη λειτουργία AC"
+          "use_presets_central_config": "Use central presets configuration"
         }
       },
       "window": {
@@ -414,16 +546,22 @@
         "data": {
           "window_sensor_entity_id": "Ταυτότητα οντότητας αισθητήρα παραθύρου",
           "window_delay": "Καθυστέρηση αισθητήρα παραθύρου (δευτερόλεπτα)",
+          "window_off_delay": "Window sensor 'off' delay (seconds)",
           "window_auto_open_threshold": "Όριο μείωσης θερμοκρασίας για αυτόματη ανίχνευση ανοίγματος παραθύρου (σε °/λεπτό)",
           "window_auto_close_threshold": "Όριο αύξησης θερμοκρασίας για τέλος αυτόματης ανίχνευσης (σε °/λεπτό)",
-          "window_auto_max_duration": "Μέγιστη διάρκεια αυτόματης ανίχνευσης ανοίγματος παραθύρου (σε λεπτά)"
+          "window_auto_max_duration": "Μέγιστη διάρκεια αυτόματης ανίχνευσης ανοίγματος παραθύρου (σε λεπτά)",
+          "use_window_central_config": "Use central window configuration",
+          "window_action": "Action"
         },
         "data_description": {
           "window_sensor_entity_id": "Αφήστε κενό αν δεν πρέπει να χρησιμοποιηθεί αισθητήρας παραθύρου",
           "window_delay": "Η καθυστέρηση σε δευτερόλεπτα πριν ληφθεί υπόψη η ανίχνευση αισθητήρα",
+          "window_off_delay": "The delay in seconds before sensor 'off' detection is taken into account. Leave it empty to use the same value as window on delay",
           "window_auto_open_threshold": "Συνιστώμενη τιμή: μεταξύ 0.05 και 0.1. Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου",
           "window_auto_close_threshold": "Συνιστώμενη τιμή: 0. Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου",
-          "window_auto_max_duration": "Συνιστώμενη τιμή: 60 (μία ώρα). Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου"
+          "window_auto_max_duration": "Συνιστώμενη τιμή: 60 (μία ώρα). Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου",
+          "use_window_central_config": "Check to use the central window configuration. Uncheck to use a specific window configuration for this VTherm",
+          "window_action": "Action to do if window is deteted as open"
         }
       },
       "motion": {
@@ -434,14 +572,16 @@
           "motion_delay": "Καθυστέρηση ενεργοποίησης",
           "motion_off_delay": "Καθυστέρηση απενεργοποίησης",
           "motion_preset": "Προεπιλογή κίνησης",
-          "no_motion_preset": "Προεπιλογή χωρίς κίνηση"
+          "no_motion_preset": "Προεπιλογή χωρίς κίνηση",
+          "use_motion_central_config": "Use central motion configuration"
         },
         "data_description": {
           "motion_sensor_entity_id": "Το entity id του ανιχνευτή κίνησης",
           "motion_delay": "Καθυστέρηση ενεργοποίησης κίνησης (δευτερόλεπτα)",
           "motion_off_delay": "Καθυστέρηση απενεργοποίησης κίνησης (δευτερόλεπτα)",
           "motion_preset": "Η προεπιλογή που χρησιμοποιείται όταν ανιχνεύεται κίνηση",
-          "no_motion_preset": "Η προεπιλογή που χρησιμοποιείται όταν δεν ανιχνεύεται κίνηση"
+          "no_motion_preset": "Η προεπιλογή που χρησιμοποιείται όταν δεν ανιχνεύεται κίνηση",
+          "use_motion_central_config": "Check to use the central motion configuration. Uncheck to use a specific motion configuration for this VTherm"
         }
       },
       "power": {
@@ -450,7 +590,14 @@
         "data": {
           "power_sensor_entity_id": "Ταυτότητα οντότητας αισθητήρα ισχύος",
           "max_power_sensor_entity_id": "Ταυτότητα οντότητας αισθητήρα μέγιστης ισχύος",
-          "power_temp": "Θερμοκρασία για Μείωση Ισχύος"
+          "power_temp": "Θερμοκρασία για Μείωση Ισχύος",
+          "use_power_central_config": "Use central power configuration"
+        },
+        "data_description": {
+          "power_sensor_entity_id": "Power sensor entity id",
+          "max_power_sensor_entity_id": "Max power sensor entity id",
+          "power_temp": "Temperature for Power shedding",
+          "use_power_central_config": "Check to use the central power configuration. Uncheck to use a specific power configuration for this VTherm"
         }
       },
       "presence": {
@@ -458,13 +605,10 @@
         "description": "Χαρακτηριστικά διαχείρισης παρουσίας.\nΠαρέχει έναν αισθητήρα παρουσίας του σπιτιού σας (αληθές εάν κάποιος είναι παρών).\nΣτη συνέχεια καθορίστε είτε το προεπιλεγμένο πρόγραμμα που θα χρησιμοποιηθεί όταν ο αισθητήρας παρουσίας είναι ψευδής είτε την θερμοκρασιακή διαφορά που θα εφαρμοστεί.\nΕάν δίνεται προεπιλογή, η διαφορά δεν θα χρησιμοποιηθεί.\nΑφήστε το αντίστοιχο entity_id κενό εάν δεν χρησιμοποιείται.",
         "data": {
           "presence_sensor_entity_id": "Ταυτότητα οντότητας αισθητήρα παρουσίας (αληθές είναι παρών)",
-          "eco_away_temp": "Θερμοκρασία στο πρόγραμμα Eco όταν δεν υπάρχει παρουσία",
-          "comfort_away_temp": "Θερμοκρασία στο πρόγραμμα Comfort όταν δεν υπάρχει παρουσία",
-          "boost_away_temp": "Θερμοκρασία στο πρόγραμμα Boost όταν δεν υπάρχει παρουσία",
-          "frost_away_temp": "Θερμοκρασία στο προκαθορισμένο Frost protection όταν δεν υπάρχει παρουσία",
-          "eco_ac_away_temp": "Θερμοκρασία στο πρόγραμμα Eco όταν δεν υπάρχει παρουσία σε λειτουργία AC",
-          "comfort_ac_away_temp": "Θερμοκρασία στο πρόγραμμα Comfort όταν δεν υπάρχει παρουσία σε λειτουργία AC",
-          "boost_ac_away_temp": "Θερμοκρασία στο πρόγραμμα Boost όταν δεν υπάρχει παρουσία σε λειτουργία AC"
+          "use_presence_central_config": "Use central presence temperature configuration. Uncheck to use specific temperature entities"
+        },
+        "data_description": {
+          "presence_sensor_entity_id": "Presence sensor entity id"
         }
       },
       "advanced": {
@@ -472,6 +616,7 @@
         "description": "Διαμόρφωση των προηγμένων παραμέτρων. Αφήστε τις προεπιλεγμένες τιμές εάν δεν γνωρίζετε τι κάνετε.\nΑυτές οι παράμετροι μπορούν να οδηγήσουν σε πολύ κακή ρύθμιση θερμοκρασίας ή ενέργειας.",
         "data": {
           "minimal_activation_delay": "Ελάχιστη καθυστέρηση ενεργοποίησης",
+          "minimal_deactivation_delay": "Minimum deactivation delay",
           "safety_delay_min": "Καθυστέρηση ασφαλείας (σε λεπτά)",
           "safety_min_on_percent": "Ελάχιστο ποσοστό ισχύος για τη λειτουργία ασφαλείας",
           "safety_default_on_percent": "Ποσοστό ισχύος που θα χρησιμοποιηθεί στη λειτουργία ασφαλείας",
@@ -481,6 +626,7 @@
         },
         "data_description": {
           "minimal_activation_delay": "Καθυστέρηση σε δευτερόλεπτα κάτω από την οποία ο εξοπλισμός δεν θα ενεργοποιηθεί",
+          "minimal_deactivation_delay": "Delay in seconds under which the equipment will be kept active",
           "safety_delay_min": "Μέγιστη επιτρεπόμενη καθυστέρηση σε λεπτά μεταξύ δύο μετρήσεων θερμοκρασίας. Πάνω από αυτή την καθυστέρηση, ο θερμοστάτης θα μεταβεί σε κατάσταση ασφαλείας",
           "safety_min_on_percent": "Ελάχιστη τιμή ποσοστού θέρμανσης για ενεργοποίηση του προεπιλεγμένου ασφαλείας. Κάτω από αυτό το ποσοστό ισχύος, ο θερμοστάτης δεν θα μεταβεί στο προεπιλεγμένο ασφαλείας",
           "safety_default_on_percent": "Η προεπιλεγμένη τιμή ποσοστού ισχύος θέρμανσης στο προεπιλεγμένο ασφαλείας. Ορίστε σε 0 για να απενεργοποιήσετε τη θερμάστρα στο παρόν ασφαλείας",
@@ -496,10 +642,12 @@
           "use_lock_central_config": "Χρήση κεντρικής διαμόρφωσης κλειδώματος",
           "lock_code": "Ο κωδικός PIN για το ξεκλείδωμα του θερμοστάτη (4 ψηφία)",
           "lock_users": "Το κλείδωμα θα αποτρέψει εντολές από χρήστες",
-          "lock_automations": "Το κλείδωμα θα αποτρέψει εντολές από αυτοματισμούς και ενσωματώσεις (π.χ. προγραμματιστής)"
+          "lock_automations": "Το κλείδωμα θα αποτρέψει εντολές από αυτοματισμούς και ενσωματώσεις (π.χ. προγραμματιστής)",
+          "auto_relock_sec": "Auto-relock delay"
         },
         "data_description": {
           "use_lock_central_config": "Επιλέξτε για χρήση της κεντρικής διαμόρφωσης κλειδώματος. Αποεπιλέξτε για χρήση συγκεκριμένης διαμόρφωσης κλειδώματος για αυτόν τον VTherm",
+          "auto_relock_sec": "Delay in seconds before automatically re-locking after an unlock. Set to 0 to disable auto-relock. Default is 30 seconds.",
           "lock_code": "Ο κωδικός PIN για το ξεκλείδωμα του θερμοστάτη (4 ψηφία)"
         }
       },
@@ -513,6 +661,34 @@
         "data_description": {
           "sync_with_calibration": "Check to apply the offset calibration when synchronizing the internal temperature. Uncheck to directly copy the temperature from the selected entities",
           "sync_entity_ids": "The list of the entities used to synchronize the internal temperature of the underlying devices. There should be one per underlying device. Should be a calibration entity if checkbox is selected or a temperature entity otherwise. Both are `number` entities."
+        }
+      },
+      "central_boiler": {
+        "title": "Control of the central boiler - {name}",
+        "description": "Enter the services to call to turn on/off the central boiler. The service called must be formatted as follows: `entity_id/service_name[/attribute:value]` (/attribute:value is optional)\nFor example:\n- to turn on a switch: `switch.controle_chaudiere/switch.turn_on`\n- to turn off a switch: `switch.controle_chaudiere/switch.turn_off`\n- to program the boiler to 25° and thus force its ignition: `climate.thermostat_chaudiere/climate.set_temperature/temperature:25`\n- to send 10° to the boiler and thus force its extinction: `climate.thermostat_chaudiere/climate.set_temperature/temperature:10`",
+        "data": {
+          "central_boiler_activation_service": "Command to turn-on",
+          "central_boiler_deactivation_service": "Command to turn-off",
+          "central_boiler_activation_delay_sec": "Activation delay (seconds)",
+          "keep_alive_boiler_delay_sec": "Keep-alive delay (seconds)"
+        },
+        "data_description": {
+          "central_boiler_activation_service": "Command to turn-on the central boiler formatted like entity_id/service_name[/attribut:valeur]",
+          "central_boiler_deactivation_service": "Command to turn-off the central boiler formatted like entity_id/service_name[/attribut:valeur]",
+          "central_boiler_activation_delay_sec": "Delay in seconds before activating the central boiler when it needs to be turned on",
+          "keep_alive_boiler_delay_sec": "Delay in seconds to periodically resend the boiler command if keep-alive is enabled. Set to 0 to disable keep-alive."
+        }
+      },
+      "humidity": {
+        "title": "Humidity - {name}",
+        "description": "Use an external humidity sensor. Detected sensor: {humidity_detected}",
+        "data": {
+          "use_humidity_feature": "Use humidity sensor",
+          "humidity_sensor_entity_id": "Humidity sensor"
+        },
+        "data_description": {
+          "use_humidity_feature": "Disable this option to use the underlying climate humidity only.",
+          "humidity_sensor_entity_id": "Leave empty to automatically use the detected sensor."
         }
       },
       "valve_regulation": {
@@ -584,6 +760,7 @@
   "selector": {
     "thermostat_type": {
       "options": {
+        "thermostat_central_config": "Κεντρική διαμόρφωση",
         "thermostat_over_switch": "Θερμοστάτης πάνω σε διακόπτη",
         "thermostat_over_climate": "Θερμοστάτης πάνω σε κλίμα",
         "thermostat_over_valve": "Θερμοστάτης πάνω σε βαλβίδα"
@@ -596,7 +773,24 @@
         "auto_regulation_medium": "Μέτρια",
         "auto_regulation_light": "Ελαφριά",
         "auto_regulation_expert": "Εμπειρογνώμων",
-        "auto_regulation_none": "Χωρίς αυτόματη ρύθμιση"
+        "auto_regulation_none": "Χωρίς αυτόματη ρύθμιση",
+        "auto_regulation_valve": "Άμεσος έλεγχος βαλβίδας"
+      }
+    },
+    "window_action": {
+      "options": {
+        "window_turn_off": "Απενεργοποίηση",
+        "window_fan_only": "Μόνο ανεμιστήρας",
+        "window_frost_temp": "Προστασία από παγετό",
+        "window_eco_temp": "Eco"
+      }
+    },
+    "presets": {
+      "options": {
+        "frost": "Προστασία από παγετό",
+        "eco": "Οικονομία",
+        "comfort": "Άνεση",
+        "boost": "Ενίσχυση"
       }
     },
     "power_unit": {
@@ -621,7 +815,9 @@
             "state": {
               "power": "Μείωση",
               "security": "Ασφάλεια",
-              "none": "Χειροκίνητο"
+              "safety": "Ασφάλεια",
+              "none": "Χειροκίνητο",
+              "frost": "Παγετός"
             }
           },
           "fan_mode": {
@@ -707,6 +903,76 @@
       "total_power_active_boiler": {
         "name": "Συνολική ενεργή ισχύς για τον λέβητα"
       }
+    },
+    "binary_sensor": {
+      "safety_state": {
+        "name": "Κατάσταση ασφαλείας"
+      },
+      "overpowering_state": {
+        "name": "Κατάσταση υπερφόρτισης"
+      },
+      "window_state": {
+        "name": "Κατάσταση παραθύρου"
+      },
+      "motion_state": {
+        "name": "Κατάσταση κίνησης"
+      },
+      "presence_state": {
+        "name": "Κατάσταση παρουσίας"
+      },
+      "window_bypass_state": {
+        "name": "Παράκαμψη παραθύρου"
+      },
+      "central_boiler_state": {
+        "name": "Κεντρικός λέβητας"
+      }
+    },
+    "number": {
+      "frost_temp": {
+        "name": "Παγετός"
+      },
+      "eco_temp": {
+        "name": "Οικονομία"
+      },
+      "comfort_temp": {
+        "name": "Άνεση"
+      },
+      "boost_temp": {
+        "name": "Ενίσχυση"
+      },
+      "frost_ac_temp": {
+        "name": "Παγετός AC"
+      },
+      "eco_ac_temp": {
+        "name": "Οικονομία AC"
+      },
+      "comfort_ac_temp": {
+        "name": "Άνεση AC"
+      },
+      "boost_ac_temp": {
+        "name": "Ενίσχυση AC"
+      },
+      "frost_away_temp": {
+        "name": "Παγετός εκτός"
+      },
+      "eco_away_temp": {
+        "name": "Οικονομία εκτός"
+      },
+      "comfort_away_temp": {
+        "name": "Άνεση εκτός"
+      },
+      "boost_away_temp": {
+        "name": "Ενίσχυση εκτός"
+      },
+      "eco_ac_away_temp": {
+        "name": "Οικονομία AC εκτός"
+      },
+      "comfort_ac_away_temp": {
+        "name": "Άνεση AC εκτός"
+      },
+      "boost_ac_away_temp": {
+        "name": "Ενίσχυση AC εκτός"
+      }
     }
   },
   "services": {
@@ -725,6 +991,66 @@
         "reinitialise": {
           "name": "Επαναφορά δεδομένων εκμάθησης",
           "description": "Επαναφορά όλων των δεδομένων εκμάθησης κατά την ενεργοποίηση της λειτουργίας Auto TPI (η προεπιλογή είναι true)"
+        }
+      }
+    },
+    "set_tpi_parameters": {
+      "name": "Ορισμός παραμέτρων TPI",
+      "description": "Αλλαγή των παραμέτρων TPI",
+      "fields": {
+        "minimal_activation_delay": {
+          "name": "Ελάχιστη καθυστέρηση ενεργοποίησης",
+          "description": "Καθυστέρηση σε δευτερόλεπτα κάτω από την οποία ο εξοπλισμός δεν θα ενεργοποιείται"
+        },
+        "minimal_deactivation_delay": {
+          "name": "Ελάχιστη καθυστέρηση απενεργοποίησης",
+          "description": "Καθυστέρηση σε δευτερόλεπτα κάτω από την οποία ο εξοπλισμός θα παραμένει ενεργός"
+        },
+        "tpi_threshold_low": {
+          "name": "Χαμηλό όριο TPI",
+          "description": "Όριο σε ° κάτω από το οποίο ο αλγόριθμος TPI θα είναι ενεργός. 0 σημαίνει χωρίς όριο"
+        },
+        "tpi_threshold_high": {
+          "name": "Υψηλό όριο TPI",
+          "description": "Όριο σε ° πάνω από το οποίο ο αλγόριθμος TPI θα είναι ανενεργός. 0 σημαίνει χωρίς όριο"
+        }
+      }
+    },
+    "lock": {
+      "name": "Κλείδωμα",
+      "description": "Κλειδώνει το θερμοστάτη, αποτρέποντας οποιαδήποτε αλλαγή της διαμόρφωσής του από το UI ή από αυτοματισμούς.",
+      "fields": {
+        "code": {
+          "name": "Κωδικός κλειδώματος",
+          "description": "Ο προαιρετικός κωδικός κλειδώματος"
+        }
+      }
+    },
+    "unlock": {
+      "name": "Ξεκλείδωμα",
+      "description": "Ξεκλειδώνει το θερμοστάτη, επιτρέποντας αλλαγές της διαμόρφωσής του.",
+      "fields": {
+        "code": {
+          "name": "Κωδικός κλειδώματος",
+          "description": "Ο προαιρετικός κωδικός κλειδώματος"
+        }
+      }
+    },
+    "download_logs": {
+      "name": "Λήψη καταγραφών",
+      "description": "Συλλογή και λήψη φιλτραρισμένων καταγραφών για μια οντότητα VTherm.",
+      "fields": {
+        "log_level": {
+          "name": "Επίπεδο καταγραφής",
+          "description": "Ελάχιστο επίπεδο καταγραφής που θα συμπεριληφθεί"
+        },
+        "period_start": {
+          "name": "Έναρξη περιόδου",
+          "description": "Έναρξη της περιόδου εξαγωγής"
+        },
+        "period_end": {
+          "name": "Λήξη περιόδου",
+          "description": "Λήξη της περιόδου εξαγωγής"
         }
       }
     }
