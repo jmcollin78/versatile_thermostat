@@ -232,10 +232,12 @@
         "description": "Geben Sie einen Präsenzsensor (Status true, wenn jemand anwesend ist) und die bei Abwesenheit zu verwendenden Zieltemperaturen an.",
         "data": {
           "presence_sensor_entity_id": "Anwesenheits-Entitäten",
+          "presence_template": "Anwesenheits-Template",
           "use_presence_central_config": "Verwendung der zentralen Temperaturkonfiguration bei Abwesenheit. Abwählen, um spezifische Temperaturen zu verwenden."
         },
         "data_description": {
-          "presence_sensor_entity_id": "Eine oder mehrere Entitäten für die Anwesenheitserkennung"
+          "presence_sensor_entity_id": "Eine oder mehrere Entitäten für die Anwesenheitserkennung",
+          "presence_template": "Vollständige Jinja-Bedingung. Boolean true oder der Text \"true\", \"on\" oder \"home\" bedeutet Home; Boolean false oder der Text \"false\", \"off\" oder \"not_home\" bedeutet Away. Beim Text werden Groß-/Kleinschreibung und äußere Leerzeichen ignoriert. Andere Ergebnisse und Renderfehler bedeuten Unknown. Sind beide Quellen konfiguriert, werden sie mit OR kombiniert; das Template filtert die Entitätenliste nicht."
         }
       },
       "advanced": {
@@ -341,6 +343,7 @@
       "window_open_detection_method": "Es darf nur eine Methode zur Erkennung von offenen Fenstern verwendet werden. Verwenden Sie entweder den Fenstersensor oder die Temperaturschwelle, aber nicht beides.",
       "no_central_config": "'Zentrale Konfiguration verwenden' kann nicht aktiviert werden, da keine zentrale Konfiguration gefunden wurde. Es muss erst ein Versatile Thermostat des Typs 'Zentrale Konfiguration' erstellt werden, um ihn verwenden zu können.",
       "service_configuration_format": "Falsches Format der Servicekonfiguration",
+      "presence_template_invalid": "Die Syntax des Anwesenheits-Templates ist ungültig",
       "valve_regulation_nb_entities_incorrect": "Die Anzahl der Entities für die Ventilregelung muss gleich der Anzahl der zugeordneten Entities sein",
       "sync_device_internal_temp_nb_entities_incorrect": "Die Anzahl der Entities zur Synchronisierung der internen Gerätetemperatur muss der Anzahl der zugeordneten Geräte entsprechen",
       "min_opening_degrees_format": "Es wird eine Liste positiver Ganzzahlen erwartet, die durch Komma getrennte sind. Beispiel: 20, 25, 30",
@@ -580,10 +583,12 @@
         "description": "Gib einen Präsenzsensor (true, wenn jemand anwesend ist) und die bei Abwesenheit zu verwendenden Zieltemperaturen an.",
         "data": {
           "presence_sensor_entity_id": "Anwesenheits-Entitäten",
+          "presence_template": "Anwesenheits-Template",
           "use_presence_central_config": "Zentrale Temperaturkonfiguration bei Abweseheit benutzen. Nicht setzen bei dedizierten Temperatureinstellungen."
         },
         "data_description": {
-          "presence_sensor_entity_id": "Eine oder mehrere Entitäten für die Anwesenheitserkennung"
+          "presence_sensor_entity_id": "Eine oder mehrere Entitäten für die Anwesenheitserkennung",
+          "presence_template": "Vollständige Jinja-Bedingung. Boolean true oder der Text \"true\", \"on\" oder \"home\" bedeutet Home; Boolean false oder der Text \"false\", \"off\" oder \"not_home\" bedeutet Away. Beim Text werden Groß-/Kleinschreibung und äußere Leerzeichen ignoriert. Andere Ergebnisse und Renderfehler bedeuten Unknown. Sind beide Quellen konfiguriert, werden sie mit OR kombiniert; das Template filtert die Entitätenliste nicht."
         }
       },
       "advanced": {
@@ -693,6 +698,7 @@
       "window_open_detection_method": "Es darf nur eine Methode zur Erkennung von offenen Fenstern verwendet werden. Verwenden Sie entweder den Fenstersensor oder die Temperaturschwelle, aber nicht beides.",
       "no_central_config": "'Zentrale Konfiguration verwenden' kann nicht aktiviert werden, da keine zentrale Konfiguration gefunden wurde. Es muss erst ein Versatile Thermostat des Typs 'Zentrale Konfiguration' erstellt werden, um ihn verwenden zu können.",
       "service_configuration_format": "Falsches Format der Servicekonfiguration",
+      "presence_template_invalid": "Die Syntax des Anwesenheits-Templates ist ungültig",
       "valve_regulation_nb_entities_incorrect": "Die Anzahl der Entities für die Ventilregelung muss gleich der Anzahl der zugeordneten Entities sein",
       "sync_device_internal_temp_nb_entities_incorrect": "Die Anzahl der Entities zur Synchronisierung der internen Gerätetemperatur muss der Anzahl der zugrunde liegenden Geräte entsprechen",
       "min_opening_degrees_format": "Es wird eine Liste positiver Ganzzahlen erwartet, die durch Komma getrennte sind. Beispiel: 20, 25, 30",

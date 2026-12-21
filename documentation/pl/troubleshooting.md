@@ -219,7 +219,7 @@ Zależy to od przyczyny problemu:
 
 ## Grupa osób jako sensor obecności
 
-_VTherm_ może bezpośrednio agregować kilka pojedynczych encji `person`, więc połączenie statusów domowników nie wymaga szablonu. Encji Home Assistant z domen `group` i `zone` nie można wybrać bezpośrednio. Aby użyć stanu zbiorczego, takiego jak `zone.home`, udostępnij go jako szablonowy czujnik binarny:
+_VTherm_ może bezpośrednio agregować kilka pojedynczych encji `person`, więc do połączenia statusów domowników nie jest potrzebny dodatkowy czujnik szablonowy. Encji Home Assistant z domen `group` i `zone` nie można wybrać bezpośrednio na liście. Stan zbiorczy, taki jak `zone.home`, można udostępnić jako szablonowy czujnik binarny lub wpisać kompletny warunek w `presence_template`; zobacz [konfigurację obecności](feature-presence.md). Jeśli skonfigurowano listę i szablon, są łączone operatorem OR. Wynik szablonu `false` potwierdza nieobecność; jeśli niedostępna zależność ma pozostać niepewna, jawnie zwróć `unknown`.
 
 Plik `template.yaml`:
 
@@ -231,7 +231,7 @@ Plik `template.yaml`:
       device_class: occupancy
 ```
 
-Tutaj `zone.home` udostępnia liczbę osób w strefie domowej, a czujnik template zgłasza `on`, gdy w domu jest co najmniej jedna osoba. Aby ręcznie lub automatycznie wymusić obecność, wybierz encję `input_boolean` bezpośrednio w konfiguracji obecności zamiast dodawać ją do szablonu.
+Tutaj `zone.home` udostępnia liczbę osób w strefie domowej, a czujnik template zgłasza `on`, gdy w domu jest co najmniej jedna osoba. To wyrażenie traktuje nieznany stan strefy jako zero; użyj szablonu, który jawnie zwraca `unknown`, jeśli taki stan nie ma potwierdzać nieobecności. Aby ręcznie lub automatycznie wymusić obecność, wybierz encję `input_boolean` bezpośrednio w konfiguracji obecności zamiast dodawać ją do szablonu.
 
 Plik `configuration.yaml`:
 

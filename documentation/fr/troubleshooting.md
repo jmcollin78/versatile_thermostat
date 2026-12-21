@@ -179,7 +179,7 @@ Cela va dépendre de la cause du problème :
 
 ## Utilisation d'un groupe de personnes comme capteur de présence
 
-_VTherm_ peut agréger directement plusieurs entités `person` ; aucun template n'est nécessaire pour regrouper les membres du foyer. Les entités Home Assistant des domaines `group` et `zone` ne sont pas sélectionnables directement. Pour utiliser un agrégat tel que `zone.home`, exposez-le avec un template de capteur binaire :
+_VTherm_ peut agréger directement plusieurs entités `person` ; un capteur template auxiliaire n'est donc pas nécessaire pour regrouper les membres du foyer. Les entités Home Assistant des domaines `group` et `zone` ne sont pas sélectionnables directement dans la liste. Vous pouvez exposer un agrégat tel que `zone.home` comme capteur binaire template, ou saisir une condition complète dans `presence_template` ; voir la [configuration de présence](feature-presence.md). Si la liste et le template sont tous deux configurés, ils sont combinés par OU. Un résultat de template `false` confirme l'absence : renvoyez explicitement `unknown` si une dépendance indisponible doit rester incertaine.
 
 Fichier `template.yaml` :
 
@@ -191,7 +191,7 @@ Fichier `template.yaml` :
       device_class: occupancy
 ```
 
-Ici, `zone.home` fournit le nombre de personnes présentes dans la zone de la maison ; le capteur template indique `on` dès qu'au moins une personne est présente. Pour ajouter une présence forcée manuellement ou par automatisation, sélectionnez directement un `input_boolean` dans la configuration de présence au lieu de l'ajouter au template.
+Ici, `zone.home` fournit le nombre de personnes présentes dans la zone de la maison ; le capteur template indique `on` dès qu'au moins une personne est présente. L'expression traite un état de zone inconnu comme zéro ; utilisez un template qui renvoie explicitement `unknown` si cet état ne doit pas confirmer l'absence. Pour ajouter une présence forcée manuellement ou par automatisation, sélectionnez directement un `input_boolean` dans la configuration de présence au lieu de l'ajouter au template.
 
 Fichier `configuration.yaml`:
 

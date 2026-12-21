@@ -232,10 +232,12 @@
         "description": "Parámetros de gestión de presencia.\nSelecciona el sensor de presencia de tu vivienda (verdadero cuando hay alguien presente) y configura las temperaturas de los preajustes correspondientes.",
         "data": {
           "presence_sensor_entity_id": "Entidades de presencia",
+          "presence_template": "Plantilla de presencia",
           "use_presence_central_config": "Usar la configuración central de temperaturas según presencia. Desmarca esta opción para usar entidades de temperatura específicas."
         },
         "data_description": {
-          "presence_sensor_entity_id": "Una o más entidades para detectar presencia"
+          "presence_sensor_entity_id": "Una o más entidades para detectar presencia",
+          "presence_template": "Condición Jinja completa. El booleano true o el texto \"true\", \"on\" o \"home\" significa Home; el booleano false o el texto \"false\", \"off\" o \"not_home\" significa Away. En el texto se ignoran mayúsculas, minúsculas y espacios al principio o al final. Otros resultados y errores de renderizado significan Unknown. Si se configuran ambas fuentes, se combinan con OR; la plantilla no filtra la lista de entidades."
         }
       },
       "advanced": {
@@ -341,6 +343,7 @@
       "window_open_detection_method": "Solo se puede usar un método de detección de ventanas abiertas: un sensor de ventana o la detección automática por el umbral de temperatura, pero no ambos.",
       "no_central_config": "No puedes marcar «Usar configuración central» porque no existe ninguna configuración central. Primero debes crear un Versatile Thermostat de tipo «Configuración central».",
       "service_configuration_format": "El formato de configuración del servicio es incorrecto",
+      "presence_template_invalid": "La sintaxis de la plantilla de presencia no es válida",
       "valve_regulation_nb_entities_incorrect": "El número de entidades de regulación de válvulas debe coincidir con el número de dispositivos controlados",
       "sync_device_internal_temp_nb_entities_incorrect": "El número de entidades para sincronizar la temperatura interna debe coincidir con el número de dispositivos controlados",
       "min_opening_degrees_format": "Se espera una lista de números enteros positivos separados por comas. Ejemplo: 20, 25, 30.",
@@ -580,10 +583,12 @@
         "description": "Parámetros de gestión de presencia.\nSelecciona el sensor de presencia de tu vivienda (verdadero cuando hay alguien presente) y configura las temperaturas de los preajustes correspondientes.",
         "data": {
           "presence_sensor_entity_id": "Entidades de presencia",
+          "presence_template": "Plantilla de presencia",
           "use_presence_central_config": "Usar la configuración central de temperaturas según presencia. Desmarca esta opción para usar entidades de temperatura específicas."
         },
         "data_description": {
-          "presence_sensor_entity_id": "Una o más entidades para detectar presencia"
+          "presence_sensor_entity_id": "Una o más entidades para detectar presencia",
+          "presence_template": "Condición Jinja completa. El booleano true o el texto \"true\", \"on\" o \"home\" significa Home; el booleano false o el texto \"false\", \"off\" o \"not_home\" significa Away. En el texto se ignoran mayúsculas, minúsculas y espacios al principio o al final. Otros resultados y errores de renderizado significan Unknown. Si se configuran ambas fuentes, se combinan con OR; la plantilla no filtra la lista de entidades."
         }
       },
       "advanced": {
@@ -693,6 +698,7 @@
       "window_open_detection_method": "Solo se puede usar un método de detección de ventanas abiertas: un sensor de ventana o la detección automática por el umbral de temperatura, pero no ambos.",
       "no_central_config": "No puedes marcar «Usar configuración central» porque no existe ninguna configuración central. Primero debes crear un Versatile Thermostat de tipo «Configuración central».",
       "service_configuration_format": "El formato de configuración del servicio es incorrecto",
+      "presence_template_invalid": "La sintaxis de la plantilla de presencia no es válida",
       "valve_regulation_nb_entities_incorrect": "El número de entidades de regulación de válvulas debe coincidir con el número de dispositivos controlados",
       "sync_device_internal_temp_nb_entities_incorrect": "El número de entidades para sincronizar la temperatura interna debe coincidir con el número de dispositivos controlados",
       "min_opening_degrees_format": "Se espera una lista de números enteros positivos separados por comas. Ejemplo: 20, 25, 30.",

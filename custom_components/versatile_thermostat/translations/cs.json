@@ -232,10 +232,12 @@
                 "description": "Atributy správy přítomnosti.\nUdává senzor přítomnosti vašeho domova (true znamená, že je někdo přítomen) a dává odpovídající nastavení teplotní předvolby&nbsp;[![?](https://img.icons8.com/color/18/help.png)](https://github.com/jmcollin78/versatile_thermostat/blob/main/documentation/cs/feature-presence.md)",
                 "data": {
                     "presence_sensor_entity_id": "Entity přítomnosti",
+                    "presence_template": "Šablona přítomnosti",
                     "use_presence_central_config": "Použít centrální konfiguraci teploty přítomnosti. Odškrtněte pro použití specifických teplotních entit"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "Jedna nebo více entit pro detekci přítomnosti"
+                    "presence_sensor_entity_id": "Jedna nebo více entit pro detekci přítomnosti",
+                    "presence_template": "Úplná podmínka Jinja. Boolean true nebo text \"true\", \"on\" či \"home\" znamená Home; boolean false nebo text \"false\", \"off\" či \"not_home\" znamená Away. U textu se ignoruje velikost písmen a okolní mezery. Ostatní výsledky a chyby vykreslení znamenají Unknown. Při nastavení obou zdrojů se kombinují pomocí OR; šablona nefiltruje seznam entit."
                 }
             },
             "advanced": {
@@ -345,6 +347,7 @@
             "valve_control_parameters_cardinality_incorrect": "Seznamy minimálních a maximálních stupňů otevření nesmí obsahovat více hodnot než je nakonfigurovaných ventilů",
             "vswitch_configuration_incorrect": "Konfigurace virtuálního spínače je nesprávná. Jedna nebo více podřízených entit není správně nakonfigurována.",
             "service_configuration_format": "Formát konfigurace služby je nesprávný",
+            "presence_template_invalid": "Syntaxe šablony přítomnosti není platná",
             "valve_regulation_nb_entities_incorrect": "Počet entit ventilů pro regulaci ventilů by měl být roven počtu podřízených zařízení",
             "sync_device_internal_temp_nb_entities_incorrect": "Počet entit pro synchronizaci vnitřní teploty zařízení by se měl rovnat počtu podřízených zařízení",
             "min_opening_degrees_format": "Očekává se seznam kladných celých čísel oddělených čárkami. Příklad: 20, 25, 30"
@@ -580,10 +583,12 @@
                 "description": "Atributy správy přítomnosti.\nUdává senzor přítomnosti vašeho domova (true znamená, že je někdo přítomen) a dává odpovídající nastavení teplotní předvolby&nbsp;[![?](https://img.icons8.com/color/18/help.png)](https://github.com/jmcollin78/versatile_thermostat/blob/main/documentation/cs/feature-presence.md)",
                 "data": {
                     "presence_sensor_entity_id": "Entity přítomnosti",
+                    "presence_template": "Šablona přítomnosti",
                     "use_presence_central_config": "Použít centrální konfiguraci teploty přítomnosti. Odškrtněte pro použití specifických teplotních entit"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "Jedna nebo více entit pro detekci přítomnosti"
+                    "presence_sensor_entity_id": "Jedna nebo více entit pro detekci přítomnosti",
+                    "presence_template": "Úplná podmínka Jinja. Boolean true nebo text \"true\", \"on\" či \"home\" znamená Home; boolean false nebo text \"false\", \"off\" či \"not_home\" znamená Away. U textu se ignoruje velikost písmen a okolní mezery. Ostatní výsledky a chyby vykreslení znamenají Unknown. Při nastavení obou zdrojů se kombinují pomocí OR; šablona nefiltruje seznam entit."
                 }
             },
             "advanced": {
@@ -697,6 +702,7 @@
             "valve_control_parameters_cardinality_incorrect": "Seznamy minimálních a maximálních stupňů otevření nesmí obsahovat více hodnot než je nakonfigurovaných ventilů",
             "vswitch_configuration_incorrect": "Konfigurace virtuálního spínače je nesprávná. Jedna nebo více podřízených entit není správně nakonfigurována.",
             "service_configuration_format": "Formát konfigurace služby je nesprávný",
+            "presence_template_invalid": "Syntaxe šablony přítomnosti není platná",
             "valve_regulation_nb_entities_incorrect": "Počet entit ventilů pro regulaci ventilů by měl být roven počtu podřízených zařízení",
             "sync_device_internal_temp_nb_entities_incorrect": "Počet entit pro synchronizaci vnitřní teploty zařízení by se měl rovnat počtu podřízených zařízení",
             "min_opening_degrees_format": "Očekává se seznam kladných celých čísel oddělených čárkami. Příklad: 20, 25, 30"

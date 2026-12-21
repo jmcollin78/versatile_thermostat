@@ -232,10 +232,12 @@
                 "description": "Attributi di gestione della presenza.\nFornisce un sensore di presenza della tua casa (vero se qualcuno è presente) e fornisce l'impostazione predefinita della temperatura corrispondente",
                 "data": {
                     "presence_sensor_entity_id": "Entità di presenza",
+                    "presence_template": "Template di presenza",
                     "use_presence_central_config": "Utilizza la configurazione centralizzata della temperatura in presenza. Deseleziona per utilizzare entità di temperatura specifiche."
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "Una o più entità per rilevare la presenza"
+                    "presence_sensor_entity_id": "Una o più entità per rilevare la presenza",
+                    "presence_template": "Condizione Jinja completa. Il booleano true o il testo \"true\", \"on\" o \"home\" significa Home; il booleano false o il testo \"false\", \"off\" o \"not_home\" significa Away. Per il testo si ignorano maiuscole, minuscole e spazi iniziali o finali. Gli altri risultati e gli errori di rendering significano Unknown. Se sono configurate entrambe le fonti, vengono combinate con OR; il template non filtra l'elenco di entità."
                 }
             },
             "advanced": {
@@ -329,6 +331,7 @@
             "window_open_detection_method": "È necessario utilizzare un solo metodo di rilevamento delle finestre aperte. Utilizzare il sensore della finestra o il rilevamento automatico tramite soglia di temperatura, ma non entrambi.",
             "no_central_config": "Non è possibile selezionare “usa configurazione centralizzata” perché non è stata trovata alcuna configurazione centralizzata. È necessario creare un Versatile Thermostat di tipo “Configurazione centralizzata” per poterlo utilizzare.",
             "service_configuration_format": "Il formato della configurazione del servizio è errato",
+            "presence_template_invalid": "La sintassi del template di presenza non è valida",
             "valve_regulation_nb_entities_incorrect": "Il numero di entità della valvola per la regolazione delle valvole deve essere pari al numero dei sottostanti",
             "sync_device_internal_temp_nb_entities_incorrect": "Il numero di entità per sincronizzare la temperatura interna del dispositivo dovrebbe essere uguale al numero dei sottostanti",
             "min_opening_degrees_format": "È richiesto un elenco di numeri interi positivi separati da virgola. Esempio: 20, 25, 30",
@@ -568,10 +571,12 @@
                 "description": "Attributi di gestione della presenza.\nFornisce un sensore di presenza della tua casa (vero se qualcuno è presente) e fornisce l'impostazione predefinita della temperatura corrispondente",
                 "data": {
                     "presence_sensor_entity_id": "Entità di presenza",
+                    "presence_template": "Template di presenza",
                     "use_presence_central_config": "Utilizza la configurazione centralizzata della temperatura in presenza. Deseleziona per utilizzare entità di temperatura specifiche"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "Una o più entità per rilevare la presenza"
+                    "presence_sensor_entity_id": "Una o più entità per rilevare la presenza",
+                    "presence_template": "Condizione Jinja completa. Il booleano true o il testo \"true\", \"on\" o \"home\" significa Home; il booleano false o il testo \"false\", \"off\" o \"not_home\" significa Away. Per il testo si ignorano maiuscole, minuscole e spazi iniziali o finali. Gli altri risultati e gli errori di rendering significano Unknown. Se sono configurate entrambe le fonti, vengono combinate con OR; il template non filtra l'elenco di entità."
                 }
             },
             "advanced": {
@@ -669,6 +674,7 @@
             "window_open_detection_method": "È necessario utilizzare un solo metodo di rilevamento delle finestre aperte. Utilizzare il sensore della finestra o il rilevamento automatico tramite soglia di temperatura, ma non entrambi.",
             "no_central_config": "Non è possibile selezionare “usa configurazione centralizzata” perché non è stata trovata alcuna configurazione centralizzata. È necessario creare un Versatile Thermostat di tipo “Configurazione centralizzata” per poterlo utilizzare.",
             "service_configuration_format": "Il formato della configurazione del servizio è errato",
+            "presence_template_invalid": "La sintassi del template di presenza non è valida",
             "valve_regulation_nb_entities_incorrect": "Il numero di entità della valvola per la regolazione delle valvole deve essere pari al numero dei sottostanti",
             "sync_device_internal_temp_nb_entities_incorrect": "Il numero di entità per sincronizzare la temperatura interna del dispositivo dovrebbe essere uguale al numero dei sottostanti",
             "min_opening_degrees_format": "È richiesto un elenco di numeri interi positivi separati da virgola. Esempio: 20, 25, 30",

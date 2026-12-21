@@ -233,10 +233,12 @@
         "description": "Donnez un capteur de présence (true si quelqu'un est présent) et les températures cibles à utiliser en cas d'absence",
         "data": {
           "presence_sensor_entity_id": "Entités de présence",
+          "presence_template": "Template de présence",
           "use_presence_central_config": "Utiliser la configuration centrale des températures en cas d'absence. Décochez pour avoir des entités de température dédiées"
         },
         "data_description": {
-          "presence_sensor_entity_id": "Une ou plusieurs entités utilisées pour détecter la présence"
+          "presence_sensor_entity_id": "Une ou plusieurs entités utilisées pour détecter la présence",
+          "presence_template": "Condition Jinja complète. Le booléen true ou le texte \"true\", \"on\" ou \"home\" signifie Home ; le booléen false ou le texte \"false\", \"off\" ou \"not_home\" signifie Away. La comparaison du texte ignore la casse et les espaces au début ou à la fin. Les autres résultats et les erreurs de rendu signifient Unknown. Si les deux sources sont configurées, elles sont combinées avec OR ; le template ne filtre pas la liste d'entités."
         }
       },
       "advanced": {
@@ -342,6 +344,7 @@
       "window_open_detection_method": "Une seule méthode de détection des ouvertures ouvertes doit être utilisée. Utilisez le détecteur d'ouverture ou les seuils de température mais pas les deux.",
       "no_central_config": "Vous ne pouvez pas cocher 'Utiliser la configuration centrale' car aucune configuration centrale n'a été trouvée. Vous devez créer un Versatile Thermostat de type 'Central Configuration' pour pouvoir l'utiliser.",
       "service_configuration_format": "Mauvais format de la configuration du service",
+      "presence_template_invalid": "La syntaxe du template de présence est invalide",
       "valve_regulation_nb_entities_incorrect": "Le nombre d'entités pour la régulation par vanne doit être égal au nombre d'entité sous-jacentes",
       "sync_device_internal_temp_nb_entities_incorrect": "Le nombre d'entités pour la synchronisation de la température interne des appareils sous-jacents doit être égal au nombre d'appareils sous-jacents",
       "min_opening_degrees_format": "Une liste d'entiers positifs séparés par des ',' est attendu. Exemple : 20, 25, 30",
@@ -582,10 +585,12 @@
         "description": "Donnez un capteur de présence (true si quelqu'un est présent) et les températures cibles à utiliser en cas d'absence",
         "data": {
           "presence_sensor_entity_id": "Entités de présence",
+          "presence_template": "Template de présence",
           "use_presence_central_config": "Utiliser la configuration centrale des températures en cas d'absence. Décochez pour avoir des entités de température dédiées"
         },
         "data_description": {
-          "presence_sensor_entity_id": "Une ou plusieurs entités utilisées pour détecter la présence"
+          "presence_sensor_entity_id": "Une ou plusieurs entités utilisées pour détecter la présence",
+          "presence_template": "Condition Jinja complète. Le booléen true ou le texte \"true\", \"on\" ou \"home\" signifie Home ; le booléen false ou le texte \"false\", \"off\" ou \"not_home\" signifie Away. La comparaison du texte ignore la casse et les espaces au début ou à la fin. Les autres résultats et les erreurs de rendu signifient Unknown. Si les deux sources sont configurées, elles sont combinées avec OR ; le template ne filtre pas la liste d'entités."
         }
       },
       "advanced": {
@@ -695,6 +700,7 @@
       "window_open_detection_method": "Une seule méthode de détection des ouvertures ouvertes doit être utilisée. Utilisez le détecteur d'ouverture ou les seuils de température mais pas les deux.",
       "no_central_config": "Vous ne pouvez pas cocher 'Utiliser la configuration centrale' car aucune configuration centrale n'a été trouvée. Vous devez créer un Versatile Thermostat de type 'Central Configuration' pour pouvoir l'utiliser.",
       "service_configuration_format": "Mauvais format de la configuration du service",
+      "presence_template_invalid": "La syntaxe du template de présence est invalide",
       "valve_regulation_nb_entities_incorrect": "Le nombre d'entités pour la régulation par vanne doit être égal au nombre d'entité sous-jacentes",
       "sync_device_internal_temp_nb_entities_incorrect": "Le nombre d'entités pour la synchronisation de la température interne des appareils sous-jacents doit être égal au nombre d'appareils sous-jacents",
       "min_opening_degrees_format": "Une liste d'entiers positifs séparés par des ',' est attendu. Exemple : 20, 25, 30",

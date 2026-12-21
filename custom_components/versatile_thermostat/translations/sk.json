@@ -236,10 +236,12 @@
         "description": "Atribúty správy prítomnosti.\nPoskytuje senzor prítomnosti vášho domova (pravda, ak je niekto prítomný).\nPotom zadajte buď predvoľbu, ktorá sa má použiť, keď je senzor prítomnosti nepravdivý, alebo posun teploty, ktorý sa má použiť.\nAk je zadaná predvoľba, posun sa nepoužije.\nAk sa nepoužije, ponechajte zodpovedajúce entity_id prázdne.",
         "data": {
           "presence_sensor_entity_id": "Entity prítomnosti",
+          "presence_template": "Šablóna prítomnosti",
           "use_presence_central_config": "Použite konfiguráciu centrálnej prítomnosti teploty. Ak chcete použiť špecifické teplotné entity, zrušte výber"
         },
         "data_description": {
-          "presence_sensor_entity_id": "Jedna alebo viac entít na detekciu prítomnosti"
+          "presence_sensor_entity_id": "Jedna alebo viac entít na detekciu prítomnosti",
+          "presence_template": "Úplná podmienka Jinja. Boolean true alebo text \"true\", \"on\" alebo \"home\" znamená Home; boolean false alebo text \"false\", \"off\" alebo \"not_home\" znamená Away. V texte sa ignoruje veľkosť písmen a okolité medzery. Ostatné výsledky a chyby vykreslenia znamenajú Unknown. Ak sú nastavené oba zdroje, kombinujú sa pomocou OR; šablóna nefiltruje zoznam entít."
         }
       },
       "advanced": {
@@ -319,6 +321,7 @@
       "window_open_detection_method": "Mala by sa použiť iba jedna metóda detekcie otvoreného okna. Použite senzor alebo automatickú detekciu cez teplotný prah, ale nie oboje",
       "no_central_config": "Nemôžete zaškrtnúť „použiť centrálnu konfiguráciu“, pretože sa nenašla žiadna centrálna konfigurácia. Aby ste ho mohli používať, musíte si vytvoriť všestranný termostat typu „Central Configuration“.",
       "service_configuration_format": "Formát konfigurácie služby je nesprávny",
+      "presence_template_invalid": "Syntax šablóny prítomnosti nie je platná",
       "valve_regulation_nb_entities_incorrect": "The number of valve entities for valve regulation should be equal to the number of underlyings",
       "sync_device_internal_temp_nb_entities_incorrect": "The number of entities for synchronize device internal temperature should be equal to the number of underlyings",
       "min_opening_degrees_format": "A comma separated list of positive integer is expected. Example: 20, 25, 30",
@@ -562,10 +565,12 @@
         "description": "Atribúty riadenia prítomnosti.\nPoskytuje senzor prítomnosti vášho domova (pravda, je niekto prítomný) a poskytuje zodpovedajúce prednastavené nastavenie teploty.",
         "data": {
           "presence_sensor_entity_id": "Entity prítomnosti",
+          "presence_template": "Šablóna prítomnosti",
           "use_presence_central_config": "Použite konfiguráciu centrálnej prítomnosti teploty. Ak chcete použiť špecifické entity teploty, zrušte začiarknutie"
         },
         "data_description": {
-          "presence_sensor_entity_id": "Jedna alebo viac entít na detekciu prítomnosti"
+          "presence_sensor_entity_id": "Jedna alebo viac entít na detekciu prítomnosti",
+          "presence_template": "Úplná podmienka Jinja. Boolean true alebo text \"true\", \"on\" alebo \"home\" znamená Home; boolean false alebo text \"false\", \"off\" alebo \"not_home\" znamená Away. V texte sa ignoruje veľkosť písmen a okolité medzery. Ostatné výsledky a chyby vykreslenia znamenajú Unknown. Ak sú nastavené oba zdroje, kombinujú sa pomocou OR; šablóna nefiltruje zoznam entít."
         }
       },
       "advanced": {
@@ -645,6 +650,7 @@
       "window_open_detection_method": "Mala by sa použiť iba jedna metóda detekcie otvoreného okna. Použite senzor alebo automatickú detekciu cez teplotný prah, ale nie oboje",
       "no_central_config": "Nemôžete zaškrtnúť „použiť centrálnu konfiguráciu“, pretože sa nenašla žiadna centrálna konfigurácia. Aby ste ho mohli používať, musíte si vytvoriť všestranný termostat typu „Central Configuration“.",
       "service_configuration_format": "Formát konfigurácie služby je nesprávny",
+      "presence_template_invalid": "Syntax šablóny prítomnosti nie je platná",
       "valve_regulation_nb_entities_incorrect": "The number of valve entities for valve regulation should be equal to the number of underlyings",
       "sync_device_internal_temp_nb_entities_incorrect": "The number of entities for synchronize device internal temperature should be equal to the number of underlyings",
       "min_opening_degrees_format": "A comma separated list of positive integer is expected. Example: 20, 25, 30",

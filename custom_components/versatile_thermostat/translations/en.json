@@ -232,10 +232,12 @@
                 "description": "Presence management attributes.\nGives the a presence sensor of your home (true is someone is present) and give the corresponding temperature preset setting",
                 "data": {
                     "presence_sensor_entity_id": "Presence entities",
+                    "presence_template": "Presence template",
                     "use_presence_central_config": "Use central presence temperature configuration. Deselect to use specific temperature entities"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "One or more entities used for presence detection"
+                    "presence_sensor_entity_id": "One or more entities used for presence detection",
+                    "presence_template": "A complete Jinja condition. Boolean true or text \"true\", \"on\", or \"home\" means Home; boolean false or text \"false\", \"off\", or \"not_home\" means Away. Text matching ignores case and surrounding whitespace. Other results and render errors mean Unknown. When both sources are set, they combine with OR; the template does not filter the entity list."
                 }
             },
             "advanced": {
@@ -341,6 +343,7 @@
             "window_open_detection_method": "Only one window open detection method should be used. Use either window sensor or automatic detection through temperature threshold but not both",
             "no_central_config": "You cannot check 'use central configuration' because no central configuration was found. You need to create a Versatile Thermostat of type 'Central Configuration' to use it.",
             "service_configuration_format": "The format of the service configuration is wrong",
+            "presence_template_invalid": "The presence template syntax is invalid",
             "valve_regulation_nb_entities_incorrect": "The number of valve entities for valve regulation should be equal to the number of underlyings",
             "sync_device_internal_temp_nb_entities_incorrect": "The number of entities for synchronize device internal temperature should be equal to the number of underlyings",
             "min_opening_degrees_format": "A comma separated list of positive integer is expected. Example: 20, 25, 30",
@@ -580,10 +583,12 @@
                 "description": "Presence management attributes.\nGives the a presence sensor of your home (true is someone is present) and give the corresponding temperature preset setting",
                 "data": {
                     "presence_sensor_entity_id": "Presence entities",
+                    "presence_template": "Presence template",
                     "use_presence_central_config": "Use central presence temperature configuration. Uncheck to use specific temperature entities"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "One or more entities used for presence detection"
+                    "presence_sensor_entity_id": "One or more entities used for presence detection",
+                    "presence_template": "A complete Jinja condition. Boolean true or text \"true\", \"on\", or \"home\" means Home; boolean false or text \"false\", \"off\", or \"not_home\" means Away. Text matching ignores case and surrounding whitespace. Other results and render errors mean Unknown. When both sources are set, they combine with OR; the template does not filter the entity list."
                 }
             },
             "advanced": {
@@ -693,6 +698,7 @@
             "window_open_detection_method": "Only one window open detection method should be used. Use either window sensor or automatic detection through temperature threshold but not both",
             "no_central_config": "You cannot check 'use central configuration' because no central configuration was found. You need to create a Versatile Thermostat of type 'Central Configuration' to use it.",
             "service_configuration_format": "The format of the service configuration is wrong",
+            "presence_template_invalid": "The presence template syntax is invalid",
             "valve_regulation_nb_entities_incorrect": "The number of valve entities for valve regulation should be equal to the number of underlyings",
             "sync_device_internal_temp_nb_entities_incorrect": "The number of entities for synchronize device internal temperature should be equal to the number of underlyings",
             "min_opening_degrees_format": "A comma separated list of positive integer is expected. Example: 20, 25, 30",

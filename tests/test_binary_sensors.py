@@ -466,6 +466,7 @@ async def test_presence_binary_sensors(
     await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
     await send_temperature_change_event(entity, 15, now)
     assert entity.presence_state is STATE_UNKNOWN
+    assert entity.target_temperature == 18
 
     await presence_binary_sensor.async_my_climate_changed()
     assert hass.states.get(presence_binary_sensor.entity_id).state is STATE_UNKNOWN
@@ -495,6 +496,7 @@ async def test_presence_binary_sensors(
     await entity._presence_manager.update_presence(STATE_UNKNOWN)
     await presence_binary_sensor.async_my_climate_changed()
     assert hass.states.get(presence_binary_sensor.entity_id).state is STATE_UNKNOWN
+    assert entity.target_temperature == 18
 
 
 @pytest.mark.parametrize("expected_lingering_tasks", [True])

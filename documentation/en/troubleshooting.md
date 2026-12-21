@@ -189,7 +189,7 @@ It depends on the cause of the problem:
 
 ## Using a Group of People as a Presence Sensor
 
-VTherm can combine multiple individual `person` entities directly, so a template is not needed just to combine household members. Home Assistant `group` and `zone` entities cannot be selected directly. If you want to use an aggregate such as `zone.home`, expose it as a binary sensor template:
+VTherm can combine multiple individual `person` entities directly, so a helper template is not needed just to combine household members. Home Assistant `group` and `zone` entities cannot be selected directly in the entity list. You can either expose an aggregate such as `zone.home` as a binary sensor template or enter a complete condition in `presence_template`; see [presence configuration](feature-presence.md). If both the entity list and template are configured, they combine with OR. A template result of `false` confirms Away, so return `unknown` explicitly when an unavailable dependency must remain uncertain.
 
 File `template.yaml`:
 
@@ -201,7 +201,7 @@ File `template.yaml`:
       device_class: occupancy
 ```
 
-Here, `zone.home` provides the number of people in the home zone, and the template sensor reports `on` when at least one person is home. To add a manual or automation-controlled override, select an `input_boolean` directly in the presence configuration instead of adding it to the template.
+Here, `zone.home` provides the number of people in the home zone, and the template sensor reports `on` when at least one person is home. The expression shown treats an unknown zone state as zero; use a template that explicitly returns `unknown` if that state must not confirm Away. To add a manual or automation-controlled override, select an `input_boolean` directly in the presence configuration instead of adding it to the template.
 
 File `configuration.yaml`:
 

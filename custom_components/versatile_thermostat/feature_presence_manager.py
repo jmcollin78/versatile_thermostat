@@ -17,11 +17,16 @@ from homeassistant.core import (
     callback,
     Event,
 )
+from homeassistant.exceptions import TemplateError
 from homeassistant.helpers.event import (
+    TrackTemplate,
+    TrackTemplateResult,
+    async_track_template_result,
     async_track_entity_registry_updated_event,
     async_track_state_change_event,
     EventStateChangedData,
 )
+from homeassistant.helpers.template import Template
 
 from vtherm_api.log_collector import get_vtherm_logger
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
@@ -49,6 +54,8 @@ class FeaturePresenceManager(BaseFeatureManager):
         super().__init__(vtherm, hass)
         self._presence_state: str = STATE_UNAVAILABLE
         self._presence_sensor_entity_ids: list[str] = []
+        self._presence_template: Template | None = None
+        self._presence_template_state: str = STATE_UNKNOWN
         self._is_configured: bool = False
 
     @overrides
@@ -57,9 +64,17 @@ class FeaturePresenceManager(BaseFeatureManager):
         self._presence_sensor_entity_ids = self._normalize_entity_ids(
             entry_infos.get(CONF_PRESENCE_SENSOR)
         )
+        template_text = entry_infos.get(CONF_PRESENCE_TEMPLATE)
+        if template_text is not None and not isinstance(template_text, str):
+            raise TypeError("Presence template must be a string")
+        template_text = template_text.strip() if template_text else ""
+        self._presence_template = (
+            Template(template_text, self.hass) if template_text else None
+        )
+        self._presence_template_state = STATE_UNKNOWN
         self._is_configured = bool(
             entry_infos.get(CONF_USE_PRESENCE_FEATURE, False)
-            and self._presence_sensor_entity_ids
+            and (self._presence_sensor_entity_ids or self._presence_template)
         )
         self._presence_state = (
             STATE_UNKNOWN if self._is_configured else STATE_UNAVAILABLE
@@ -70,20 +85,28 @@ class FeaturePresenceManager(BaseFeatureManager):
         """Start listening to the presence entities."""
         self.stop_listening()
         if self._is_configured:
-            self.add_listener(
-                async_track_state_change_event(
-                    self.hass,
-                    self._presence_sensor_entity_ids,
-                    self._presence_sensor_changed,
+            if self._presence_sensor_entity_ids:
+                self.add_listener(
+                    async_track_state_change_event(
+                        self.hass,
+                        self._presence_sensor_entity_ids,
+                        self._presence_sensor_changed,
+                    )
                 )
-            )
-            self.add_listener(
-                async_track_entity_registry_updated_event(
-                    self.hass,
-                    self._presence_sensor_entity_ids,
-                    self._presence_entity_registry_updated,
+                self.add_listener(
+                    async_track_entity_registry_updated_event(
+                        self.hass,
+                        self._presence_sensor_entity_ids,
+                        self._presence_entity_registry_updated,
+                    )
                 )
-            )
+            if self._presence_template is not None:
+                tracker = async_track_template_result(
+                    self.hass,
+                    [TrackTemplate(self._presence_template, None)],
+                    self._presence_template_changed,
+                )
+                self.add_listener(tracker.async_remove)
 
     @overrides
     async def refresh_state(self) -> bool:
@@ -92,7 +115,96 @@ class FeaturePresenceManager(BaseFeatureManager):
         if not self._is_configured:
             return False
 
-        return await self._set_presence_state(self._aggregate_presence_state())
+        entity_list_state = (
+            self._aggregate_presence_state()
+            if self._presence_sensor_entity_ids
+            else None
+        )
+        if self._presence_template is not None:
+            self._presence_template_state = self._render_presence_template()
+
+        return await self._set_presence_state(
+            self._combine_presence_states(
+                entity_list_state, self._presence_template_state
+                if self._presence_template is not None
+                else None
+            )
+        )
+
+    async def _presence_template_changed(
+        self, _event: Event | None, updates: list[TrackTemplateResult]
+    ) -> None:
+        """Update the aggregate state when a tracked template result changes."""
+        for update in updates:
+            if update.template != self._presence_template:
+                continue
+            if isinstance(update.result, TemplateError):
+                _LOGGER.warning(
+                    "%s - Presence template could not be rendered: %s",
+                    self,
+                    update.result,
+                )
+            self._presence_template_state = self._template_result_to_state(
+                update.result
+            )
+
+        entity_list_state = (
+            self._aggregate_presence_state()
+            if self._presence_sensor_entity_ids
+            else None
+        )
+        await self._set_presence_state(
+            self._combine_presence_states(
+                entity_list_state, self._presence_template_state
+            )
+        )
+
+    def _render_presence_template(self) -> str:
+        """Render the configured template and convert its result to a presence state."""
+        assert self._presence_template is not None
+        try:
+            result = self._presence_template.async_render(parse_result=True)
+        except TemplateError as err:
+            _LOGGER.warning(
+                "%s - Presence template could not be rendered: %s",
+                self,
+                err,
+            )
+            return STATE_UNKNOWN
+        return self._template_result_to_state(result)
+
+    @staticmethod
+    def _template_result_to_state(result: Any) -> str:
+        """Map supported template results to the aggregate presence states."""
+        if isinstance(result, bool):
+            return STATE_ON if result else STATE_OFF
+        if not isinstance(result, str):
+            return STATE_UNKNOWN
+
+        normalized_result = result.strip().casefold()
+        if normalized_result in ("true", STATE_ON, STATE_HOME):
+            return STATE_ON
+        if normalized_result in ("false", STATE_OFF, STATE_NOT_HOME):
+            return STATE_OFF
+        return STATE_UNKNOWN
+
+    @staticmethod
+    def _combine_presence_states(
+        entity_list_state: str | None, template_state: str | None
+    ) -> str:
+        """Combine configured presence sources using three-state OR semantics."""
+        configured_states = [
+            state
+            for state in (entity_list_state, template_state)
+            if state is not None
+        ]
+        if any(state == STATE_ON for state in configured_states):
+            return STATE_ON
+        if configured_states and all(
+            state == STATE_OFF for state in configured_states
+        ):
+            return STATE_OFF
+        return STATE_UNKNOWN
 
     @callback
     async def _presence_sensor_changed(self, event: Event[EventStateChangedData]):
@@ -260,16 +372,13 @@ class FeaturePresenceManager(BaseFeatureManager):
 
     @property
     def is_absence_detected(self) -> bool:
-        """Return true if the presence is configured and all presence entities are absent."""
-        return self._is_configured and self._presence_state in [
-            STATE_NOT_HOME,
-            STATE_OFF,
-        ]
+        """Return true if configured sources confirm absence."""
+        return self._is_configured and self._presence_state == STATE_OFF
 
     @property
     def is_detected(self) -> bool:
-        """Return the overall state of the feature manager based on presence states"""
-        return not self.is_absence_detected
+        """Return true only when the configured sources confirm presence."""
+        return self._is_configured and self._presence_state == STATE_ON
 
     @property
     def presence_sensor_entity_id(self) -> str | None:

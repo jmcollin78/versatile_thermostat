@@ -218,7 +218,7 @@ Závisí to na příčině problému:
 
 ## Použití skupiny osob jako senzoru přítomnosti
 
-VTherm může přímo agregovat více jednotlivých entit `person`, takže pro spojení členů domácnosti není potřeba šablona. Entity Home Assistant domén `group` a `zone` nelze vybrat přímo. Pokud chcete použít agregovaný stav, například `zone.home`, zpřístupněte jej jako šablonový binární senzor:
+VTherm může přímo agregovat více jednotlivých entit `person`, takže pro spojení členů domácnosti není potřeba pomocný šablonový senzor. Entity Home Assistant domén `group` a `zone` nelze vybrat přímo v seznamu entit. Agregovaný stav, například `zone.home`, můžete zpřístupnit jako šablonový binární senzor nebo zadat úplnou podmínku do `presence_template`; viz [konfigurace přítomnosti](feature-presence.md). Pokud jsou nastaveny seznam i šablona, kombinují se operací OR. Výsledek šablony `false` potvrzuje nepřítomnost; pokud má nedostupná závislost zůstat nejistá, vraťte výslovně `unknown`.
 
 Soubor `template.yaml`:
 
@@ -230,7 +230,7 @@ Soubor `template.yaml`:
       device_class: occupancy
 ```
 
-Zde `zone.home` poskytuje počet osob v domácí zóně a šablonový senzor hlásí `on`, když je doma alespoň jedna osoba. Pro ruční nebo automatizované vynucení přítomnosti vyberte entitu `input_boolean` přímo v konfiguraci přítomnosti místo jejího přidávání do šablony.
+Zde `zone.home` poskytuje počet osob v domácí zóně a šablonový senzor hlásí `on`, když je doma alespoň jedna osoba. Tento výraz považuje neznámý stav zóny za nulu; pokud tento stav nemá potvrzovat nepřítomnost, použijte šablonu, která výslovně vrací `unknown`. Pro ruční nebo automatizované vynucení přítomnosti vyberte entitu `input_boolean` přímo v konfiguraci přítomnosti místo jejího přidávání do šablony.
 
 Soubor `configuration.yaml`:
 

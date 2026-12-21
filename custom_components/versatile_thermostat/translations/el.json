@@ -192,6 +192,7 @@
         "description": "Χαρακτηριστικά διαχείρισης παρουσίας.\nΔίνει έναν αισθητήρα παρουσίας του σπιτιού σας (αληθές αν κάποιος είναι παρών).\nΣτη συνέχεια καθορίστε είτε το προκαθορισμένο που θα χρησιμοποιηθεί όταν ο αισθητήρας παρουσίας είναι ψευδής ή την απόκλιση στη θερμοκρασία που θα εφαρμοστεί.\nΑν δοθεί προκαθορισμένο, η απόκλιση δεν θα χρησιμοποιηθεί.\nΑφήστε το αντίστοιχο entity_id κενό αν δεν χρησιμοποιείται.",
         "data": {
           "presence_sensor_entity_id": "Μία ή περισσότερες οντότητες παρουσίας",
+          "presence_template": "Πρότυπο παρουσίας",
           "eco_away_temp": "Θερμοκρασία στο προκαθορισμένο Eco όταν δεν υπάρχει παρουσία",
           "comfort_away_temp": "Θερμοκρασία στο προκαθορισμένο Comfort όταν δεν υπάρχει παρουσία",
           "boost_away_temp": "Θερμοκρασία στο προκαθορισμένο Boost όταν δεν υπάρχει παρουσία",
@@ -199,6 +200,9 @@
           "eco_ac_away_temp": "Θερμοκρασία στο προκαθορισμένο Eco όταν δεν υπάρχει παρουσία σε λειτουργία AC",
           "comfort_ac_away_temp": "Θερμοκρασία στο προκαθορισμένο Comfort όταν δεν υπάρχει παρουσία σε λειτουργία AC",
           "boost_ac_away_temp": "Θερμοκρασία στο προκαθορισμένο Boost όταν δεν υπάρχει παρουσία σε λειτουργία AC"
+        },
+        "data_description": {
+          "presence_template": "Πλήρης συνθήκη Jinja. Το boolean true ή το κείμενο \"true\", \"on\" ή \"home\" σημαίνει Home· το boolean false ή το κείμενο \"false\", \"off\" ή \"not_home\" σημαίνει Away. Στο κείμενο αγνοούνται τα πεζά/κεφαλαία και τα κενά γύρω από την τιμή. Άλλα αποτελέσματα και σφάλματα απόδοσης σημαίνουν Unknown. Αν οριστούν και οι δύο πηγές, συνδυάζονται με OR· το πρότυπο δεν φιλτράρει τη λίστα οντοτήτων."
         }
       },
       "advanced": {
@@ -287,6 +291,7 @@
       "window_open_detection_method": "Πρέπει να χρησιμοποιηθεί μόνο μία μέθοδος ανίχνευσης ανοιχτού παραθύρου. Χρησιμοποιήστε αισθητήρα ή αυτόματη ανίχνευση μέσω κατωφλίου θερμοκρασίας αλλά όχι και τα δύο",
       "no_central_config": "You cannot check 'use central configuration' because no central configuration was found. You need to create a Versatile Thermostat of type 'Central Configuration' to use it.",
       "service_configuration_format": "The format of the service configuration is wrong",
+      "presence_template_invalid": "Η σύνταξη του προτύπου παρουσίας δεν είναι έγκυρη",
       "valve_regulation_nb_entities_incorrect": "The number of valve entities for valve regulation should be equal to the number of underlyings",
       "sync_device_internal_temp_nb_entities_incorrect": "The number of entities for synchronize device internal temperature should be equal to the number of underlyings",
       "min_opening_degrees_format": "A comma separated list of positive integer is expected. Example: 20, 25, 30",
@@ -458,6 +463,7 @@
         "description": "Χαρακτηριστικά διαχείρισης παρουσίας.\nΠαρέχει έναν αισθητήρα παρουσίας του σπιτιού σας (αληθές εάν κάποιος είναι παρών).\nΣτη συνέχεια καθορίστε είτε το προεπιλεγμένο πρόγραμμα που θα χρησιμοποιηθεί όταν ο αισθητήρας παρουσίας είναι ψευδής είτε την θερμοκρασιακή διαφορά που θα εφαρμοστεί.\nΕάν δίνεται προεπιλογή, η διαφορά δεν θα χρησιμοποιηθεί.\nΑφήστε το αντίστοιχο entity_id κενό εάν δεν χρησιμοποιείται.",
         "data": {
           "presence_sensor_entity_id": "Μία ή περισσότερες οντότητες παρουσίας (παρουσία όταν οποιαδήποτε είναι ενεργή)",
+          "presence_template": "Πρότυπο παρουσίας",
           "eco_away_temp": "Θερμοκρασία στο πρόγραμμα Eco όταν δεν υπάρχει παρουσία",
           "comfort_away_temp": "Θερμοκρασία στο πρόγραμμα Comfort όταν δεν υπάρχει παρουσία",
           "boost_away_temp": "Θερμοκρασία στο πρόγραμμα Boost όταν δεν υπάρχει παρουσία",
@@ -465,6 +471,9 @@
           "eco_ac_away_temp": "Θερμοκρασία στο πρόγραμμα Eco όταν δεν υπάρχει παρουσία σε λειτουργία AC",
           "comfort_ac_away_temp": "Θερμοκρασία στο πρόγραμμα Comfort όταν δεν υπάρχει παρουσία σε λειτουργία AC",
           "boost_ac_away_temp": "Θερμοκρασία στο πρόγραμμα Boost όταν δεν υπάρχει παρουσία σε λειτουργία AC"
+        },
+        "data_description": {
+          "presence_template": "Πλήρης συνθήκη Jinja. Το boolean true ή το κείμενο \"true\", \"on\" ή \"home\" σημαίνει Home· το boolean false ή το κείμενο \"false\", \"off\" ή \"not_home\" σημαίνει Away. Στο κείμενο αγνοούνται τα πεζά/κεφαλαία και τα κενά γύρω από την τιμή. Άλλα αποτελέσματα και σφάλματα απόδοσης σημαίνουν Unknown. Αν οριστούν και οι δύο πηγές, συνδυάζονται με OR· το πρότυπο δεν φιλτράρει τη λίστα οντοτήτων."
         }
       },
       "advanced": {
@@ -569,6 +578,7 @@
       "window_open_detection_method": "Πρέπει να χρησιμοποιηθεί μόνο μία μέθοδος ανίχνευσης ανοιχτού παραθύρου. Χρησιμοποιήστε αισθητήρα ή αυτόματη ανίχνευση μέσω κατωφλίου θερμοκρασίας αλλά όχι και τα δύο",
       "no_central_config": "You cannot check 'use central configuration' because no central configuration was found. You need to create a Versatile Thermostat of type 'Central Configuration' to use it.",
       "service_configuration_format": "The format of the service configuration is wrong",
+      "presence_template_invalid": "Η σύνταξη του προτύπου παρουσίας δεν είναι έγκυρη",
       "valve_regulation_nb_entities_incorrect": "The number of valve entities for valve regulation should be equal to the number of underlyings",
       "sync_device_internal_temp_nb_entities_incorrect": "The number of entities for synchronize device internal temperature should be equal to the number of underlyings",
       "min_opening_degrees_format": "A comma separated list of positive integer is expected. Example: 20, 25, 30",

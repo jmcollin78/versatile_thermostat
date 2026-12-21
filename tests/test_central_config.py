@@ -322,6 +322,7 @@ async def test_full_over_switch_with_central_config(hass: HomeAssistant, skip_ha
             **central_config.data,
             CONF_POWER_UNIT: POWER_UNIT_AUTO,
             CONF_PRESENCE_SENSOR: ["person.alex", "person.sam"],
+            CONF_PRESENCE_TEMPLATE: "{{ true }}",
         },
     )
 
@@ -444,6 +445,7 @@ async def test_full_over_switch_with_central_config(hass: HomeAssistant, skip_ha
             "person.alex",
             "person.sam",
         ]
+        assert entity._presence_manager._presence_template.template == "{{ true }}"
 
     entity.remove_thermostat()
 

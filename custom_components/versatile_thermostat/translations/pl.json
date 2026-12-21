@@ -232,10 +232,12 @@
         "description": "Atrybuty zarządzania obecnością.\nWskazują stan sensora obecności (PRAWDA, gdy wykrywana jest czyjaś obecność) oraz odpowiednie presety temperatury",
         "data": {
           "presence_sensor_entity_id": "Encje obecności",
+          "presence_template": "Szablon obecności",
           "use_presence_central_config": "Wybierz, aby użyć centralnej konfiguracji temperatury dla wykrytej obecności. Wyłącz wybór, aby użyć wybranych encji temperatury"
         },
         "data_description": {
-          "presence_sensor_entity_id": "Jedna lub więcej encji używanych do wykrywania obecności"
+          "presence_sensor_entity_id": "Jedna lub więcej encji używanych do wykrywania obecności",
+          "presence_template": "Pełny warunek Jinja. Wartość logiczna true lub tekst \"true\", \"on\" albo \"home\" oznacza Home; wartość logiczna false lub tekst \"false\", \"off\" albo \"not_home\" oznacza Away. W tekście wielkość liter i otaczające spacje są ignorowane. Inne wyniki i błędy renderowania oznaczają Unknown. Jeśli skonfigurowano oba źródła, są łączone operatorem OR; szablon nie filtruje listy encji."
         }
       },
       "advanced": {
@@ -341,6 +343,7 @@
       "window_open_detection_method": "Może być używana tylko jedna metoda detekcji otwarcia okna. Użyj sensora okna lub automatycznej detekcji przekroczenia progu temperatury, ale nie używaj obu tych metod jednocześnie.",
       "no_central_config": "Nie możesz wybrać konfiguracji centralnej, ponieważ jej nie znaleziono. Aby jej użyć, najpierw musisz utworzyć Termostat VTherm typu `Konfiguracja Centralna`.",
       "service_configuration_format": "Błędny format konfiguracji polecenia lub usługi",
+      "presence_template_invalid": "Składnia szablonu obecności jest nieprawidłowa",
       "valve_regulation_nb_entities_incorrect": "Liczba encji zaworu wymagana do jego regulacji powinna być równa ilości zaworów",
       "sync_device_internal_temp_nb_entities_incorrect": "The number of entities for synchronize device internal temperature should be equal to the number of underlyings",
       "min_opening_degrees_format": "Oczekiwany separator przecinkowy listy lub dodatnia liczba całkowita. Przykład: 20, 25, 30",
@@ -580,10 +583,12 @@
         "description": "Atrybuty zarządzania obecnością.\nWskazują stan sensora obecności (PRAWDA, gdy wykrywana jest czyjaś obecność) oraz odpowiednie presety temperatury",
         "data": {
           "presence_sensor_entity_id": "Encje obecności",
+          "presence_template": "Szablon obecności",
           "use_presence_central_config": "Wybierz, aby użyć centralnej konfiguracji temperatury dla wykrytej obecności. Wyłącz wybór, aby użyć wybranych encji temperatury"
         },
         "data_description": {
-          "presence_sensor_entity_id": "Jedna lub więcej encji używanych do wykrywania obecności"
+          "presence_sensor_entity_id": "Jedna lub więcej encji używanych do wykrywania obecności",
+          "presence_template": "Pełny warunek Jinja. Wartość logiczna true lub tekst \"true\", \"on\" albo \"home\" oznacza Home; wartość logiczna false lub tekst \"false\", \"off\" albo \"not_home\" oznacza Away. W tekście wielkość liter i otaczające spacje są ignorowane. Inne wyniki i błędy renderowania oznaczają Unknown. Jeśli skonfigurowano oba źródła, są łączone operatorem OR; szablon nie filtruje listy encji."
         }
       },
       "advanced": {
@@ -681,6 +686,7 @@
       "window_open_detection_method": "Może być używana tylko jedna metoda detekcji otwarcia okna. Użyj sensora okna lub automatycznej detekcji przekroczenia progu temperatury, ale nie używaj obu tych metod jednocześnie.",
       "no_central_config": "Nie możesz wybrać konfiguracji centralnej z powodu jej braku. Aby jej użyć, najpierw musisz utworzyć termostat VTherm typu `Konfiguracja Centralna`.",
       "service_configuration_format": "Błędny format konfiguracji polecenia lub usługi",
+      "presence_template_invalid": "Składnia szablonu obecności jest nieprawidłowa",
       "valve_regulation_nb_entities_incorrect": "Liczba encji zaworu wymagana do jego regulacji powinna być równa ilości zaworów",
       "min_opening_degrees_format": "Oczekiwany separator przecinkowy listy lub dodatnia liczba całkowita. Przykład: 20, 25, 30",
       "max_opening_degrees_format": "Oczekiwana jest lista dodatnich liczb całkowitych między 0 a 100 oddzielonych przecinkami. Przykład: 80, 85, 90",

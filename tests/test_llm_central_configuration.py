@@ -126,6 +126,7 @@ async def test_central_present_and_inherited_values(central_setup, tool):
         "person.alex",
         "person.sam",
     ]
+    central_setup.central.data["presence_template"] = "{{ states('sensor.SECRET') }}"
     data = await invoke(central_setup, tool)
     central = data["central_configuration"]
     assert central["configured"] is True
@@ -135,6 +136,7 @@ async def test_central_present_and_inherited_values(central_setup, tool):
         "person.alex",
         "person.sam",
     ]
+    assert "presence_template" not in central["settings"]["presence"]
     usage = (
         data["thermostats"][0]["central_configuration"]
         if tool == "list"

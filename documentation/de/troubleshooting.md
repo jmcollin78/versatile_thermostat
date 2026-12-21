@@ -189,7 +189,7 @@ Das hängt von der Ursache des Problems ab:
 
 ## Eine Personengruppe als Anwesenheitssensor verwenden
 
-VTherm kann mehrere einzelne `person`-Entitäten direkt zusammenfassen; dafür ist keine Vorlage erforderlich. Home-Assistant-Entitäten der Domains `group` und `zone` lassen sich nicht direkt auswählen. Um einen aggregierten Zustand wie `zone.home` zu verwenden, stellen Sie ihn als binären Template-Sensor bereit:
+VTherm kann mehrere einzelne `person`-Entitäten direkt zusammenfassen; dafür ist kein zusätzlicher Template-Sensor erforderlich. Home-Assistant-Entitäten der Domains `group` und `zone` lassen sich nicht direkt in der Entitätenliste auswählen. Sie können einen aggregierten Zustand wie `zone.home` als binären Template-Sensor bereitstellen oder eine vollständige Bedingung in `presence_template` eingeben; siehe [Anwesenheitskonfiguration](feature-presence.md). Sind Liste und Template konfiguriert, werden sie mit ODER kombiniert. Ein Template-Ergebnis `false` bestätigt Abwesenheit; geben Sie ausdrücklich `unknown` zurück, wenn eine nicht verfügbare Abhängigkeit unsicher bleiben soll.
 
 Datei `template.yaml`:
 
@@ -201,7 +201,7 @@ Datei `template.yaml`:
       device_class: occupancy
 ```
 
-Hier liefert `zone.home` die Anzahl der Personen in der Home-Zone; der Template-Sensor meldet `on`, sobald mindestens eine Person zu Hause ist. Für eine manuelle oder automatisierte Anwesenheitsübersteuerung wählen Sie einen `input_boolean` direkt in der Anwesenheitskonfiguration aus, statt ihn in die Vorlage aufzunehmen.
+Hier liefert `zone.home` die Anzahl der Personen in der Home-Zone; der Template-Sensor meldet `on`, sobald mindestens eine Person zu Hause ist. Der Ausdruck behandelt einen unbekannten Zonenstatus als null; verwenden Sie ein Template, das ausdrücklich `unknown` zurückgibt, wenn dieser Zustand Abwesenheit nicht bestätigen soll. Für eine manuelle oder automatisierte Anwesenheitsübersteuerung wählen Sie einen `input_boolean` direkt in der Anwesenheitskonfiguration aus, statt ihn in die Vorlage aufzunehmen.
 
 Datei `configuration.yaml`:
 
