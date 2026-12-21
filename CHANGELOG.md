@@ -4,6 +4,26 @@ All notable changes to Versatile Thermostat are recorded in this file. It is the
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow `MAJOR.MINOR.PATCH`. Versions are listed newest first. The published releases, their assets, the complete list of merged pull requests and the comparison links between versions are on the [GitHub releases page](https://github.com/jmcollin78/versatile_thermostat/releases/).
 
+## [13.0.0] - 2026-12-21
+
+> **Breaking changes & compatibility warnings**:
+> - **Major breaking release**: the `auto_start_stop`, `heating_failure_detection`, and `auto_fan` features have been removed from the core integration and moved to external plugins. Existing core settings for these features are deleted and are not migrated to the plugins; legacy core entities and the `versatile_thermostat.set_auto_fan_mode` action are removed. Automations referencing removed entities or actions must be updated.
+> - **`vtherm_dashboard` compatibility**: this release is designed to work with `vtherm_dashboard` v0.5.0. Earlier versions of `vtherm_dashboard` may be incompatible with VTherm 13.0.0.
+
+- **Auto-fan is no longer part of the core**: auto-fan is provided by the [`vtherm_auto_fan_extended`](https://github.com/jmcollin78/vtherm_auto_fan_extended) plugin. The core configuration, automatic fan control and `versatile_thermostat.set_auto_fan_mode` action are removed. Install and configure the plugin separately: legacy settings are deleted and not transferred, and automations using the removed action require updating.
+- **Heating failure detection is no longer part of the core**: heating failure detection is provided by the [`vtherm_heating_failure_detection`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection) plugin. The core feature, its configuration and sensor are removed. Configure the plugin separately: legacy settings are deleted and not transferred. The former core sensor is removed from the entity registry; its entity ID, including any custom name, may change.
+- **Auto-start/stop is no longer part of the core**: the feature is entirely removed from the integration and is provided by the [`vtherm_auto_start_stop`](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop) plugin, which becomes the only way to use it.
+  - **Automatic migration of existing installations**: the configuration entry migration drops obsolete keys and removes the orphaned core entities. It runs once at startup and requires no action.
+  - **Nothing changes for the consumers of the feature**: the plugin drives the thermostat through the same contract as the former core feature (`hvac_off_reason`, `hvac_mode_reason`, `versatile_thermostat_auto_start_stop_event`, `is_auto_start_stop_configured`, `auto_start_stop_manager`).
+  - **Detection level**: the level saved by the core feature is not handed over. Set the level in the plugin, either globally or on the thermostat's dedicated configuration.
+- **Timed preset restoration**: the preset requested while a timed preset is active is applied when the timer expires or is cancelled (#2388, fixes #2384).
+- **Fractional central boiler thresholds**: central boiler power thresholds retain their decimal values (#2376, fixes #2375).
+- **Fan and swing mode labels**: added state icons (#2382) and translated labels for fan and swing modes (#2381).
+- **Configurable LLM tool exposure modes**: added configurable exposure modes for the LLM/MCP diagnostic tools.
+- **Fan-only and dry mode temperature handling**: avoided sending temperature commands to underlying devices when operating in `fan_only` or `dry` mode.
+- **Log collector restored after a reload**: reloading the only thermostat of an instance that has neither a central configuration nor a plugin drops the in-memory log buffer. The collector is re-attached when the entry is set up again, preserving buffered records across reloads.
+- **Translations**: translated sensor names into the lagging languages.
+
 ## [13.0.0-beta1] - 2026-12-19
 
 - **Timed preset restoration**: the preset requested while a timed preset is active is applied when the timer expires or is cancelled (#2388, fixes #2384).

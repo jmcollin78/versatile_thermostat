@@ -30,6 +30,7 @@
                     "advanced": "Parametri avanzati",
                     "valve_regulation": "Configurazione della regolazione della valvola",
                     "sync_device_internal_temp": "Sincronizza la temperatura del dispositivo",
+                    "humidity": "Umidità",
                     "lock": "Blocco",
                     "auto_tpi_configuration": "Auto TPI - Configurazione",
                     "finalize": "Fatto",
@@ -321,6 +322,18 @@
                     "sync_with_calibration": "Selezionare per applicare la calibrazione dell'offset durante la sincronizzazione della temperatura interna. Deselezionare per copiare direttamente la temperatura dagli elementi selezionati.",
                     "sync_entity_ids": "L'elenco delle entità utilizzate per sincronizzare la temperatura interna dei dispositivi sottostanti. Dovrebbe essercene una per ogni dispositivo sottostante. Dovrebbe essere un'entità di calibrazione se la casella di controllo è selezionata, altrimenti un'entità di temperatura. Entrambe sono entità `numero`."
                 }
+            },
+            "humidity": {
+                "title": "Umidità",
+                "description": "Usa un sensore di umidità esterno. Sensore rilevato: {humidity_detected}",
+                "data": {
+                    "use_humidity_feature": "Usa sensore di umidità",
+                    "humidity_sensor_entity_id": "Sensore di umidità"
+                },
+                "data_description": {
+                    "use_humidity_feature": "Disattiva questa opzione per usare solo l'umidità del climate sottostante.",
+                    "humidity_sensor_entity_id": "Lasciare vuoto per usare automaticamente il sensore rilevato."
+                }
             }
         },
         "error": {
@@ -371,6 +384,7 @@
                     "advanced": "Parametri avanzati",
                     "valve_regulation": "Configurazione della regolazione della valvola",
                     "sync_device_internal_temp": "Sincronizza la temperatura del dispositivo",
+                    "humidity": "Umidità",
                     "lock": "Gestione del blocco",
                     "finalize": "Finalizza le modifiche",
                     "configuration_not_complete": "Configurazione non completata"
@@ -660,6 +674,18 @@
                 "data_description": {
                     "sync_with_calibration": "Check to apply the offset calibration when synchronizing the internal temperature. Uncheck to directly copy the temperature from the selected entities",
                     "sync_entity_ids": "The list of the entities used to synchronize the internal temperature of the underlying devices. There should be one per underlying device. Should be a calibration entity if checkbox is selected or a temperature entity otherwise. Both are `number` entities."
+                }
+            },
+            "humidity": {
+                "title": "Umidità - {name}",
+                "description": "Usa un sensore di umidità esterno. Sensore rilevato: {humidity_detected}",
+                "data": {
+                    "use_humidity_feature": "Usa sensore di umidità",
+                    "humidity_sensor_entity_id": "Sensore di umidità"
+                },
+                "data_description": {
+                    "use_humidity_feature": "Disattiva questa opzione per usare solo l'umidità del climate sottostante.",
+                    "humidity_sensor_entity_id": "Lasciare vuoto per usare automaticamente il sensore rilevato."
                 }
             }
         },

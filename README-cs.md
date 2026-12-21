@@ -7,7 +7,7 @@
 # Versatile Thermostat
 
 Tento README soubor je k dispozici v následujících
-jazycích: [Angličtina](README.md) | [Francouzština](README-fr.md) | [Němčina](README-de.md) | [Čeština](README-cs.md)
+jazycích: [Angličtina](README.md) | [Francouzština](README-fr.md) | [Němčina](README-de.md) | [Čeština](README-cs.md) | [Polština](README-pl.md)
 
 <p align="center">
 <img src="https://github.com/jmcollin78/versatile_thermostat/blob/main/images/icon.png" />
@@ -34,9 +34,14 @@ Versatile Thermostat UI Card (K dispozici na [Github](https://github.com/jmcolli
 ## Verze 13.0
 
 - **Automatické spouštění/zastavení opouští jádro**: vestavěná funkce se odstraňuje — její konfigurační krok a položka menu, její algoritmus a přepínač povolení a volič režimu zastavení, které publikovala. Automatické spouštění/zastavení zajišťuje plugin [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop), který se tak stává jediným způsobem, jak ji používat.
-- **Stávající instalace se migrují**: zastaralé konfigurační klíče se odstraňují a osiřelé entity jádra se mažou z registru entit, aby plugin znovu vytvořil své ovládací prvky pod stejnými identifikátory entit. Karty, automatizace a skripty, které je používají, není třeba měnit.
+- **Automatický ventilátor opouští jádro**: vestavěná funkce automatického ventilátoru, její konfigurace a akce `versatile_thermostat.set_auto_fan_mode` se odstraňují. Automatický ventilátor zajišťuje plugin [vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended).
+- **Detekce selhání topení opouští jádro**: vestavěná funkce, její konfigurace a senzor se odstraňují. Zajišťuje ji plugin [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection). Identifikátor entity bývalého senzoru, včetně vlastního názvu, se může změnit.
+- **Instalace a konfigurace pluginů**: každý plugin se instaluje samostatně a poté se nastavuje pro termostaty, které pokrývá.
+- **Stávající instalace se migrují**: stávající instalace automatického spuštění/zastavení se migrují automaticky: zastaralé konfigurační klíče se odstraňují a osiřelé entity jádra se mažou z registru entit, aby plugin znovu vytvořil své ovládací prvky pod stejnými identifikátory entit. Karty, automatizace a skripty, které je používají, není třeba měnit.
+- **Migrace a ztráta dat**: nastavení automatického ventilátoru a detekce selhání topení se smažou a **nepřenášejí se** do pluginů: pluginy znovu nakonfigurujte a upravte automatizace, které odkazují na odstraněné entity nebo akci.
 - **Jádro si ponechává to, co čtou plugin, karty a diagnostika**: zastavený termostat nadále uvádí důvod automatického spuštění/zastavení a atributy `is_auto_start_stop_configured` a `auto_start_stop_manager` i událost `versatile_thermostat_auto_start_stop_event` se nadále publikují.
 - **Úroveň detekce**: úroveň uložená funkcí jádra se nepřebírá. Termostat, který plugin zatím nepokrývá, začíná na výchozí úrovni pluginu; nastavte ji v pluginu.
+- **Kompatibilita s `vtherm_dashboard`**: VTherm 13.0 je navržen pro spolupráci s `vtherm_dashboard` v0.5.0. Starší verze `vtherm_dashboard` mohou být nekompatibilní.
 
 Úplný seznam změn je k dispozici [zde](CHANGELOG.md)
 
@@ -62,6 +67,12 @@ Velké díky všem mým donátorům za jejich příspěvky a povzbuzování. Je 
   `HA` : Home Assistant
 
   `underlying`: zařízení ovládané `VTherm`
+
+# Nativní integrace LLM/MCP
+
+VTherm integruje nativní platformu LLM Home Assistanta. Nastavení `llm_mode` určuje, zda jsou specializované diagnostické a akční nástroje dostupné konverzačním agentům, oficiálnímu serveru MCP nebo zda jsou vypnuté.
+
+Nástroje mohou číst stav VTherm, diagnostiku, logy a historii Recorderu a mohou explicitně měnit teplotu, preset nebo režim HVAC. Nastavení oprávnění a další příklady jsou popsány v [dokumentaci LLM/MCP](documentation/cs/feature-llm-mcp.md).
 
 # Dokumentace
 
