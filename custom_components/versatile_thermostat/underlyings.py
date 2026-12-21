@@ -1426,21 +1426,21 @@ class UnderlyingValve(UnderlyingEntity):
             self._max_open = 100
 
     @overrides
-    async def check_initial_state(self):
-        """Handle initial valve state change to get the min and max open percent"""
-        # Initialize percent_open to current state
-
+    async def check_initial_state(self) -> None:
+        """Reconcile the reported opening with the first known demand."""
         self.init_valve_state_min_max_open()
-
-        raw_percent = self._thermostat.valve_open_percent
-        if self._has_valve_control and isinstance(raw_percent, (int, float)):
+        raw_percent = self._thermostat.valve_demand_percent
+        if raw_percent is not None and (self._has_valve_control or self._percent_open is None):
             self._raw_percent_open = raw_percent
             self._percent_open = self._get_controlled_percent(raw_percent)
 
-        should_device_be_active = self.should_device_be_active
         is_device_active = self.is_device_active
+        if raw_percent is None or (is_device_active and self.should_device_be_active):
+            # Compare the first scheduled command with the measured opening, already on the device scale.
+            self._percent_open = self._last_sent_opening_value
+            return
 
-        if should_device_be_active and not is_device_active:
+        if self.should_device_be_active:
             _LOGGER.info(
                 "%s - The valve should be active (percent_open=%.0f), but the underlying valve is closed (current_valve_opening=%.0f). Opening valve %s",
                 self,
@@ -1449,7 +1449,7 @@ class UnderlyingValve(UnderlyingEntity):
                 self._entity_id,
             )
             await self.send_percent_open(cause=ValveCommandCause.STARTUP)
-        elif not should_device_be_active and is_device_active:
+        elif is_device_active:
             _LOGGER.info(
                 "%s - The valve should not be active (percent_open=%.0f), but the underlying valve is open (current_valve_opening=%.0f). Closing valve %s",
                 self,

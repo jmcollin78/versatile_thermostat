@@ -42,8 +42,12 @@ Fyzický povel nikdy neklesne pod `100 - max_closing_degree`, ani když surový
 požadavek TPI dosáhne `opening_threshold_degree`, a při růstu požadavku je
 neklesající. Požadavek na vytápění se určuje z kladného surového procenta TPI
 na prahu nebo nad ním; pozorovaný ventil je aktivní pouze nad svým účinným
-fyzickým minimem, omezeným také minimem entity. Při spuštění nebo opětovném
-načtení se ventil bez požadavku vrátí na toto minimum.
+fyzickým minimem, omezeným také minimem entity.
+
+Při spuštění systému Home Assistant nebo opětovném načtení termostatu ponechá
+VTherm každý otevřený ventil v hlášené poloze, dokud není znám požadavek na
+vytápění. Je-li požadavek nulový, VTherm nastaví ventil na jeho účinné minimum.
+Při vypnutí termostatu se ventil nastaví na toto minimum okamžitě.
 
 `min_opening_degrees` a `max_opening_degrees` jsou seznamy CSV v pořadí
 podkladových ventilů. Neúplné seznamy jsou povoleny: chybějící hodnoty použijí
