@@ -179,8 +179,7 @@ Cela va dépendre de la cause du problème :
 
 ## Utilisation d'un groupe de personnes comme capteur de présence
 
-Malheureusement, les groupes de personnes ne sont pas reconnus comme des capteurs de présence. On ne peut donc pas les utiliser directement dans _VTherm_.
-Le contournement est de créer un template de binary_sensor avec le code suivant :
+_VTherm_ peut agréger directement plusieurs entités `person` ; un capteur template auxiliaire n'est donc pas nécessaire pour regrouper les membres du foyer. Les entités Home Assistant des domaines `group` et `zone` ne sont pas sélectionnables directement dans la liste. Vous pouvez exposer un agrégat tel que `zone.home` comme capteur binaire template, ou saisir une condition complète dans `presence_template` ; voir la [configuration de présence](feature-presence.md). Si la liste et le template sont tous deux configurés, ils sont combinés par OU. Un résultat de template `false` confirme l'absence : renvoyez explicitement `unknown` si une dépendance indisponible doit rester incertaine.
 
 Fichier `template.yaml` :
 
@@ -188,11 +187,11 @@ Fichier `template.yaml` :
 - binary_sensor:
     - name: maison_occupee
       unique_id: maison_occupee
-      state: "{{is_state('person.person1', 'home') or is_state('person.person2', 'home') or is_state('input_boolean.force_presence', 'on')}}"
+      state: "{{ states('zone.home') | int(0) > 0 }}"
       device_class: occupancy
 ```
 
-Vous noterez dans cet exemple, l'utilisation d'un input_boolean nommé force_presence qui permet de forcer le capteur à `True` et ainsi de forcer les _VTherm_ qui l'utilise avec présence active. Ca permet par exemple, de forcer un pré-chauffage du logement lors du départ du travail, ou lorsqu'une personne non reconnue nativement dans HA est présente.
+Ici, `zone.home` fournit le nombre de personnes présentes dans la zone de la maison ; le capteur template indique `on` dès qu'au moins une personne est présente. L'expression traite un état de zone inconnu comme zéro ; utilisez un template qui renvoie explicitement `unknown` si cet état ne doit pas confirmer l'absence. Pour ajouter une présence forcée manuellement ou par automatisation, sélectionnez directement un `input_boolean` dans la configuration de présence au lieu de l'ajouter au template.
 
 Fichier `configuration.yaml`:
 

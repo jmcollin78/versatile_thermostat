@@ -1176,8 +1176,15 @@ async def test_update_central_boiler_state_simple_climate(
     climate1.set_hvac_mode(VThermHvacMode_HEAT)
     climate1.set_hvac_action(HVACAction.HEATING)
     climate1.async_write_ha_state()
-    # Wait for state event propagation
-    await asyncio.sleep(0.5)
+    await wait_for_local_condition(
+        lambda: entity.hvac_action == HVACAction.HEATING
+        and entity.device_actives == [climate1.entity_id]
+        and api.central_boiler_manager.nb_active_device_for_boiler == 1
+        and boiler_binary_sensor.state == STATE_ON
+        and nb_device_active_sensor.state == 1
+        and nb_device_active_sensor.active_device_ids == [climate1.entity_id],
+        hass=hass,
+    )
 
     assert entity.hvac_action == HVACAction.HEATING
     assert entity.device_actives == ["climate.climate1"]
@@ -1199,8 +1206,16 @@ async def test_update_central_boiler_state_simple_climate(
     climate1.set_hvac_mode(VThermHvacMode_HEAT)
     climate1.set_hvac_action(HVACAction.IDLE)
     climate1.async_write_ha_state()
-    # Wait for state event propagation
-    await asyncio.sleep(0.5)
+    await wait_for_local_condition(
+        lambda: entity.hvac_action == HVACAction.IDLE
+        and entity.device_actives == []
+        and api.central_boiler_manager.nb_active_device_for_boiler == 0
+        and boiler_binary_sensor.state == STATE_OFF
+        and nb_device_active_sensor.state == 0
+        and nb_device_active_sensor.active_device_ids == [],
+        timeout=5.0,
+        hass=hass,
+    )
 
     assert entity.hvac_action == HVACAction.IDLE
     assert entity.device_actives == []
@@ -1312,8 +1327,18 @@ async def test_update_central_boiler_state_simple_climate_power(
     climate1.set_hvac_mode(VThermHvacMode_HEAT)
     climate1.set_hvac_action(HVACAction.HEATING)
     climate1.async_write_ha_state()
-    # Wait for state event propagation
-    await asyncio.sleep(0.5)
+    await wait_for_local_condition(
+        lambda: entity.hvac_action == HVACAction.HEATING
+        and entity.device_actives == [climate1.entity_id]
+        and api.central_boiler_manager.nb_active_device_for_boiler == 1
+        and api.central_boiler_manager.total_power_active_for_boiler == 1001
+        and boiler_binary_sensor.state == STATE_ON
+        and nb_device_active_sensor.state == 1
+        and nb_device_active_sensor.active_device_ids == [climate1.entity_id]
+        and total_power_active_sensor.state == 1001
+        and total_power_active_sensor.active_device_ids == [climate1.entity_id],
+        hass=hass,
+    )
 
     assert entity.hvac_action == HVACAction.HEATING
     assert entity.device_actives == ["climate.climate1"]
@@ -1336,8 +1361,19 @@ async def test_update_central_boiler_state_simple_climate_power(
     climate1.set_hvac_mode(VThermHvacMode_HEAT)
     climate1.set_hvac_action(HVACAction.IDLE)
     climate1.async_write_ha_state()
-    # Wait for state event propagation
-    await asyncio.sleep(0.5)
+    await wait_for_local_condition(
+        lambda: entity.hvac_action == HVACAction.IDLE
+        and entity.device_actives == []
+        and api.central_boiler_manager.nb_active_device_for_boiler == 0
+        and api.central_boiler_manager.total_power_active_for_boiler == 0
+        and boiler_binary_sensor.state == STATE_OFF
+        and nb_device_active_sensor.state == 0
+        and nb_device_active_sensor.active_device_ids == []
+        and total_power_active_sensor.state == 0
+        and total_power_active_sensor.active_device_ids == [],
+        timeout=5.0,
+        hass=hass,
+    )
 
     assert entity.hvac_action == HVACAction.IDLE
     assert entity.device_actives == []

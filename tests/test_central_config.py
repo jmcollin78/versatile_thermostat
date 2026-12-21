@@ -318,7 +318,12 @@ async def test_full_over_switch_with_central_config(hass: HomeAssistant, skip_ha
     central_config = VersatileThermostatAPI.get_vtherm_api().find_central_configuration()
     hass.config_entries.async_update_entry(
         central_config,
-        data={**central_config.data, CONF_POWER_UNIT: POWER_UNIT_AUTO},
+        data={
+            **central_config.data,
+            CONF_POWER_UNIT: POWER_UNIT_AUTO,
+            CONF_PRESENCE_SENSOR: ["person.alex", "person.sam"],
+            CONF_PRESENCE_TEMPLATE: "{{ true }}",
+        },
     )
 
     # Add a Switch VTherm
@@ -435,10 +440,12 @@ async def test_full_over_switch_with_central_config(hass: HomeAssistant, skip_ha
             == "sensor.the_max_power_sensor"
         )
 
-        assert (
-            entity._presence_manager.presence_sensor_entity_id
-            == "binary_sensor.mock_presence_sensor"
-        )
+        assert entity._presence_manager.presence_sensor_entity_id is None
+        assert entity._presence_manager.presence_sensor_entity_ids == [
+            "person.alex",
+            "person.sam",
+        ]
+        assert entity._presence_manager._presence_template.template == "{{ true }}"
 
     entity.remove_thermostat()
 

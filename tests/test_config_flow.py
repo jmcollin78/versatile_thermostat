@@ -8,6 +8,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import SOURCE_USER, ConfigEntry
 
 from custom_components.versatile_thermostat.const import DOMAIN
+from custom_components.versatile_thermostat.config_flow import (
+    VersatileThermostatBaseConfigFlow,
+)
+from custom_components.versatile_thermostat.config_schema import (
+    STEP_CENTRAL_PRESENCE_DATA_SCHEMA,
+)
 
 from .commons import *  # pylint: disable=wildcard-import, unused-wildcard-import
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
@@ -23,6 +29,157 @@ async def test_show_form(hass: HomeAssistant, init_vtherm_api) -> None:
 
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == SOURCE_USER
+
+
+async def test_central_presence_selector_accepts_multiple_entities(
+    hass: HomeAssistant, init_vtherm_api
+) -> None:
+    """The central presence selector offers multi-entity selection."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": SOURCE_USER},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CENTRAL_CONFIG},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={"next_step_id": "features"},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={CONF_USE_PRESENCE_FEATURE: True},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={"next_step_id": "presence"},
+    )
+
+    presence_selector = result["data_schema"].schema[CONF_PRESENCE_SENSOR]
+    assert presence_selector.config["multiple"] is True
+    assert CONF_PRESENCE_TEMPLATE in result["data_schema"].schema
+    selected_entities = ["person.alex", "person.sam"]
+    assert result["data_schema"](
+        {CONF_PRESENCE_SENSOR: selected_entities}
+    )[CONF_PRESENCE_SENSOR] == selected_entities
+    template_only = result["data_schema"](
+        {CONF_PRESENCE_TEMPLATE: "{{ true }}"}
+    )
+    assert template_only[CONF_PRESENCE_TEMPLATE] == "{{ true }}"
+    combined = result["data_schema"](
+        {
+            CONF_PRESENCE_SENSOR: selected_entities,
+            CONF_PRESENCE_TEMPLATE: "{{ true }}",
+        }
+    )
+    assert combined[CONF_PRESENCE_SENSOR] == selected_entities
+    assert combined[CONF_PRESENCE_TEMPLATE] == "{{ true }}"
+
+
+async def _open_central_presence_form(hass: HomeAssistant) -> dict[str, Any]:
+    """Open the presence form of a central configuration flow."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CENTRAL_CONFIG},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "features"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={CONF_USE_PRESENCE_FEATURE: True}
+    )
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "presence"}
+    )
+
+
+async def test_central_presence_requires_a_non_empty_source(
+    hass: HomeAssistant, init_vtherm_api
+) -> None:
+    """Presence cannot be enabled without an entity list or template."""
+    result = await _open_central_presence_form(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={}
+    )
+
+    assert result["step_id"] == "presence"
+    assert result["errors"]["base"] == "configuration_not_complete"
+
+
+async def test_presence_template_syntax_is_validated(
+    hass: HomeAssistant, init_vtherm_api
+) -> None:
+    """An invalid presence template is returned as a field-level form error."""
+    result = await _open_central_presence_form(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={CONF_PRESENCE_TEMPLATE: "{{ invalid"},
+    )
+
+    assert result["step_id"] == "presence"
+    assert result["errors"][CONF_PRESENCE_TEMPLATE] == "presence_template_invalid"
+
+
+async def test_presence_template_only_source_is_accepted(
+    hass: HomeAssistant, init_vtherm_api
+) -> None:
+    """A template can configure presence without an entity selection."""
+    result = await _open_central_presence_form(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={CONF_PRESENCE_TEMPLATE: "{{ true }}"},
+    )
+
+    assert result["step_id"] == "menu"
+
+
+async def test_presence_entity_list_and_template_can_be_combined(
+    hass: HomeAssistant, init_vtherm_api
+) -> None:
+    """The presence form accepts both independent sources together."""
+    hass.states.async_set("person.alex", STATE_HOME)
+    result = await _open_central_presence_form(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_PRESENCE_SENSOR: ["person.alex"],
+            CONF_PRESENCE_TEMPLATE: "{{ true }}",
+        },
+    )
+
+    assert result["step_id"] == "menu"
+
+
+async def test_legacy_presence_entity_is_prefilled_as_a_list(
+    hass: HomeAssistant, init_vtherm_api
+) -> None:
+    """A legacy single presence entity is suggested to the multi-entity selector."""
+    flow = VersatileThermostatBaseConfigFlow(
+        {
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_SWITCH,
+            CONF_PRESENCE_SENSOR: "person.alex",
+        }
+    )
+    with patch.object(flow, "async_show_form", return_value={"type": "form"}) as show_form:
+        result = await flow.generic_step(
+            "presence",
+            STEP_CENTRAL_PRESENCE_DATA_SCHEMA,
+            None,
+            MagicMock(),
+        )
+
+    assert result == {"type": "form"}
+    schema = show_form.call_args.kwargs["data_schema"]
+    presence_marker = next(
+        key for key in schema.schema if key == CONF_PRESENCE_SENSOR
+    )
+    assert presence_marker.description == {
+        "suggested_value": ["person.alex"]
+    }
 
 
 @pytest.mark.parametrize(
@@ -1876,7 +2033,10 @@ async def test_config_flow_finalize_cleans_disabled_features_and_keeps_enabled(
         (
             "presence",
             {
-                CONF_PRESENCE_SENSOR: "person.presence_sensor",
+                CONF_PRESENCE_SENSOR: [
+                    "person.presence_sensor",
+                    "person.other_person",
+                ],
             },
         ),
         # Now disable window, power, and presence while keeping motion enabled
@@ -1960,7 +2120,15 @@ async def test_config_flow_finalize_cleans_disabled_features_and_keeps_enabled(
             },
         ),
         ("presence", {CONF_USE_PRESENCE_CENTRAL_CONFIG: False}),
-        ("presence", {CONF_PRESENCE_SENSOR: "person.presence_sensor"}),
+        (
+            "presence",
+            {
+                CONF_PRESENCE_SENSOR: [
+                    "person.presence_sensor",
+                    "person.other_person",
+                ]
+            },
+        ),
         (
             "features",
             {
@@ -1990,7 +2158,10 @@ async def test_config_flow_finalize_cleans_disabled_features_and_keeps_enabled(
     assert data2[CONF_USE_WINDOW_FEATURE] is True
     assert data2[CONF_WINDOW_SENSOR] == "binary_sensor.window_sensor"
     assert data2[CONF_USE_PRESENCE_FEATURE] is True
-    assert data2[CONF_PRESENCE_SENSOR] == "person.presence_sensor"
+    assert data2[CONF_PRESENCE_SENSOR] == [
+        "person.presence_sensor",
+        "person.other_person",
+    ]
 
 
 async def test_config_flow_finalize_cleans_disabled_motion_and_central_boiler(

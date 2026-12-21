@@ -231,11 +231,13 @@
                 "title": "在室の管理",
                 "description": "在室管理の属性です。\n自宅の在室センサー（誰かが在室していれば true）を指定し、対応する温度のプリセット設定を指定します",
                 "data": {
-                    "presence_sensor_entity_id": "在室センサー",
+                    "presence_sensor_entity_id": "在室エンティティ",
+                    "presence_template": "在室状態テンプレート",
                     "use_presence_central_config": "一括在室温度設定を使用します。専用の温度エンティティを使用する場合は選択を外してください"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在室センサーのエンティティ ID です"
+                    "presence_sensor_entity_id": "在室検出に使用する1つ以上のエンティティです",
+                    "presence_template": "完全な Jinja 条件を入力します。boolean の true またはテキストの \"true\"、\"on\"、\"home\" は Home、boolean の false またはテキストの \"false\"、\"off\"、\"not_home\" は Away を意味します。テキストは大文字と小文字を区別せず、前後の空白を無視します。その他の結果やレンダリングエラーは Unknown になります。両方のソースを設定した場合は OR で結合され、テンプレートはエンティティリストを絞り込みません。"
                 }
             },
             "advanced": {
@@ -341,6 +343,7 @@
             "window_open_detection_method": "窓の開放検知の方法は 1 つだけ使用してください。窓センサーか、温度しきい値による自動検知のどちらか一方を使用し、両方は使用しないでください",
             "no_central_config": "一括設定が見つからないため、「一括設定を使用」はチェックできません。使用するには、タイプが「一括設定」の Versatile Thermostat を作成する必要があります。",
             "service_configuration_format": "サービス設定の形式が正しくありません",
+            "presence_template_invalid": "在室状態テンプレートの構文が正しくありません",
             "valve_regulation_nb_entities_incorrect": "バルブ調整のバルブエンティティの数は、配下の機器の数と同じにする必要があります",
             "sync_device_internal_temp_nb_entities_incorrect": "デバイス内部温度の同期のエンティティの数は、配下の機器の数と同じにする必要があります",
             "min_opening_degrees_format": "正の整数をカンマ区切りで指定してください。例：20, 25, 30",
@@ -579,11 +582,13 @@
                 "title": "在室 - {name}",
                 "description": "在室管理の属性です。\n自宅の在室センサー（誰かが在室していれば true）を指定し、対応する温度のプリセット設定を指定します",
                 "data": {
-                    "presence_sensor_entity_id": "在室センサー",
+                    "presence_sensor_entity_id": "在室エンティティ",
+                    "presence_template": "在室状態テンプレート",
                     "use_presence_central_config": "一括在室温度設定を使用します。専用の温度エンティティを使用する場合はチェックを外してください"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在室センサーのエンティティ ID です"
+                    "presence_sensor_entity_id": "在室検出に使用する1つ以上のエンティティです",
+                    "presence_template": "完全な Jinja 条件を入力します。boolean の true またはテキストの \"true\"、\"on\"、\"home\" は Home、boolean の false またはテキストの \"false\"、\"off\"、\"not_home\" は Away を意味します。テキストは大文字と小文字を区別せず、前後の空白を無視します。その他の結果やレンダリングエラーは Unknown になります。両方のソースを設定した場合は OR で結合され、テンプレートはエンティティリストを絞り込みません。"
                 }
             },
             "advanced": {
@@ -693,6 +698,7 @@
             "window_open_detection_method": "窓の開放検知の方法は 1 つだけ使用してください。窓センサーか、温度しきい値による自動検知のどちらか一方を使用し、両方は使用しないでください",
             "no_central_config": "一括設定が見つからないため、「一括設定を使用」はチェックできません。使用するには、タイプが「一括設定」の Versatile Thermostat を作成する必要があります。",
             "service_configuration_format": "サービス設定の形式が正しくありません",
+            "presence_template_invalid": "在室状態テンプレートの構文が正しくありません",
             "valve_regulation_nb_entities_incorrect": "バルブ調整のバルブエンティティの数は、配下の機器の数と同じにする必要があります",
             "sync_device_internal_temp_nb_entities_incorrect": "デバイス内部温度の同期のエンティティの数は、配下の機器の数と同じにする必要があります",
             "min_opening_degrees_format": "正の整数をカンマ区切りで指定してください。例：20, 25, 30",

@@ -100,9 +100,13 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
             or self._infos.get(CONF_USE_POWER_FEATURE, False)
             or (is_central_config and self._infos.get(CONF_POWER_SENSOR) is not None and self._infos.get(CONF_MAX_POWER_SENSOR) is not None)
         )
-        self._infos[CONF_USE_PRESENCE_FEATURE] = (
+        central_presence_configured = (
             self._infos.get(CONF_USE_PRESENCE_CENTRAL_CONFIG, False)
-            or self._infos.get(CONF_PRESENCE_SENSOR) is not None
+            and self._central_config is not None
+            and self._has_presence_source(self._central_config.data)
+        )
+        self._infos[CONF_USE_PRESENCE_FEATURE] = (
+            central_presence_configured or self._has_presence_source(self._infos)
         )
 
         self._infos[CONF_USE_CENTRAL_BOILER_FEATURE] = (
@@ -302,6 +306,36 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
             if not re.match(r"^\d{4}$", str(data.get(CONF_LOCK_CODE))):
                 raise LockCodeIncorrect()
 
+        presence_template = data.get(CONF_PRESENCE_TEMPLATE)
+        if step_id == "presence" and self._has_presence_template(data):
+            try:
+                Template(presence_template, self.hass).ensure_valid()
+            except TemplateError as err:
+                raise PresenceTemplateInvalid(CONF_PRESENCE_TEMPLATE) from err
+
+        if (
+            step_id == "presence"
+            and (
+                self._infos.get(CONF_THERMOSTAT_TYPE)
+                == CONF_THERMOSTAT_CENTRAL_CONFIG
+                or self._infos.get(COMES_FROM) == "async_step_spec_presence"
+            )
+            and self._infos.get(CONF_USE_PRESENCE_FEATURE, False)
+            and not self._has_presence_source(data)
+        ):
+            raise ConfigurationNotCompleteError()
+
+    @staticmethod
+    def _has_presence_template(infos: Mapping[str, Any]) -> bool:
+        """Return whether a non-empty presence template is configured."""
+        template = infos.get(CONF_PRESENCE_TEMPLATE)
+        return isinstance(template, str) and bool(template.strip())
+
+    @classmethod
+    def _has_presence_source(cls, infos: Mapping[str, Any]) -> bool:
+        """Return whether either supported presence source is configured."""
+        return bool(infos.get(CONF_PRESENCE_SENSOR)) or cls._has_presence_template(infos)
+
     def _validate_valve_control_parameters(
         self, data: dict, valve_entities: list
     ) -> None:
@@ -421,7 +455,7 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
 
             if (
                 infos.get(CONF_USE_PRESENCE_FEATURE, False) is True
-                and infos.get(CONF_PRESENCE_SENSOR, None) is None
+                and not self._has_presence_source(infos)
             ):
                 return False
 
@@ -459,12 +493,14 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
             if infos.get(CONF_USE_POWER_FEATURE, False) is True and infos.get(CONF_USE_POWER_CENTRAL_CONFIG, False) is False and infos.get(CONF_PRESET_POWER, None) is None:
                 return False
 
-            if (
-                infos.get(CONF_USE_PRESENCE_FEATURE, False) is True
-                and infos.get(CONF_USE_PRESENCE_CENTRAL_CONFIG, False) is False
-                and infos.get(CONF_PRESENCE_SENSOR, None) is None
-            ):
-                return False
+            if infos.get(CONF_USE_PRESENCE_FEATURE, False) is True:
+                presence_infos = infos
+                if infos.get(CONF_USE_PRESENCE_CENTRAL_CONFIG, False):
+                    if self._central_config is None:
+                        return False
+                    presence_infos = self._central_config.data
+                if not self._has_presence_source(presence_infos):
+                    return False
 
             if infos.get(CONF_USE_ADVANCED_CENTRAL_CONFIG, False) is False and (
                 infos.get(CONF_SAFETY_DELAY_MIN, -1) == -1 or infos.get(CONF_SAFETY_MIN_ON_PERCENT, -1) == -1 or infos.get(CONF_SAFETY_DEFAULT_ON_PERCENT, -1) == -1
@@ -517,6 +553,12 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         )
 
         defaults = self._infos.copy()
+        if step_id == "presence" and isinstance(
+            defaults.get(CONF_PRESENCE_SENSOR), str
+        ):
+            defaults[CONF_PRESENCE_SENSOR] = [
+                defaults[CONF_PRESENCE_SENSOR]
+            ]
         errors = {}
 
         if user_input is not None:
@@ -549,6 +591,8 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
                 errors["base"] = "vswitch_configuration_incorrect"
             except LockCodeIncorrect:
                 errors["base"] = "lock_code_incorrect"
+            except PresenceTemplateInvalid as err:
+                errors[str(err)] = "presence_template_invalid"
             except Exception:  # pylint: disable=broad-except
                 _LOGGER.exception("Unexpected exception")
                 errors["base"] = "unknown"
@@ -1179,8 +1223,8 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
                 del self._infos[CONF_MAX_POWER_SENSOR]
         if not self._infos[CONF_USE_PRESENCE_FEATURE]:
             self._infos[CONF_USE_PRESENCE_CENTRAL_CONFIG] = False
-            if CONF_PRESENCE_SENSOR in self._infos:
-                del self._infos[CONF_PRESENCE_SENSOR]
+            self._infos.pop(CONF_PRESENCE_SENSOR, None)
+            self._infos.pop(CONF_PRESENCE_TEMPLATE, None)
         if not self._infos[CONF_USE_CENTRAL_BOILER_FEATURE]:
             if CONF_CENTRAL_BOILER_ACTIVATION_SRV in self._infos:
                 del self._infos[CONF_CENTRAL_BOILER_ACTIVATION_SRV]

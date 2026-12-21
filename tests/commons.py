@@ -43,6 +43,7 @@ from homeassistant.components.switch import (
 from homeassistant.components.number import NumberEntity, DOMAIN as NUMBER_DOMAIN
 from homeassistant.components.sensor import SensorEntity, DOMAIN as SENSOR_DOMAIN
 from homeassistant.components.binary_sensor import BinarySensorEntity, DOMAIN as BINARY_SENSOR_DOMAIN
+from homeassistant.components.person import DOMAIN as PERSON_DOMAIN
 
 from homeassistant.helpers.entity_component import DATA_INSTANCES, EntityComponent
 from homeassistant.setup import async_setup_component
@@ -1256,7 +1257,7 @@ async def send_motion_change_event(
 async def send_presence_change_event(
     vtherm: BaseThermostat, new_state: bool, old_state: bool, date, sleep=True
 ):
-    """Sending a new presence event simulating a change on the window state"""
+    """Change one configured presence entity and refresh aggregate state."""
     _LOGGER.info(
         "------- Testu: sending send_temperature_change_event, new_state=%s old_state=%s date=%s on %s",
         new_state,
@@ -1264,24 +1265,20 @@ async def send_presence_change_event(
         date,
         vtherm,
     )
-    presence_event = Event(
-        EVENT_STATE_CHANGED,
-        {
-            "new_state": State(
-                entity_id=vtherm.entity_id,
-                state=STATE_ON if new_state else STATE_OFF,
-                last_changed=date,
-                last_updated=date,
-            ),
-            "old_state": State(
-                entity_id=vtherm.entity_id,
-                state=STATE_ON if old_state else STATE_OFF,
-                last_changed=date,
-                last_updated=date,
-            ),
-        },
-    )
-    ret = await vtherm._presence_manager._presence_sensor_changed(presence_event)
+    presence_manager = vtherm._presence_manager
+    entity_ids = presence_manager.presence_sensor_entity_ids
+    if entity_ids:
+        entity_id = entity_ids[0]
+        if entity_id.startswith(f"{PERSON_DOMAIN}."):
+            presence_state = STATE_HOME if new_state else STATE_NOT_HOME
+        else:
+            presence_state = STATE_ON if new_state else STATE_OFF
+        vtherm.hass.states.async_set(entity_id, presence_state)
+        ret = await presence_manager.refresh_state()
+    else:
+        ret = await presence_manager.update_presence(
+            STATE_ON if new_state else STATE_OFF
+        )
     if sleep:
         await vtherm.hass.async_block_till_done()
         await asyncio.sleep(0.1)

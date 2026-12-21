@@ -275,19 +275,22 @@ class PresenceBinarySensor(VersatileThermostatBaseEntity, BinarySensorEntity):
         """Initialize the PresenceState Binary sensor"""
         super().__init__(hass, unique_id, entry_infos.get(CONF_NAME))
         self._attr_unique_id = f"{self._device_name}_presence_state"
-        self._attr_is_on = False
+        self._attr_is_on: bool | None = None
 
     @callback
     async def async_my_climate_changed(self, event: Event = None):
         """Called when my climate have change"""
 
-        # _LOGGER.debug("%s - climate state change", self._attr_unique_id)
         old_state = self._attr_is_on
-        # Issue 120 - only take defined presence value
-        if self.my_climate.presence_state in [STATE_ON, STATE_OFF]:
-            self._attr_is_on = self.my_climate.presence_state == STATE_ON
-            if old_state != self._attr_is_on:
-                self.async_write_ha_state()
+        presence_state = self.my_climate.presence_state
+        if presence_state == STATE_ON:
+            self._attr_is_on = True
+        elif presence_state == STATE_OFF:
+            self._attr_is_on = False
+        else:
+            self._attr_is_on = None
+        if old_state != self._attr_is_on:
+            self.async_write_ha_state()
         return
 
     @property
@@ -296,6 +299,8 @@ class PresenceBinarySensor(VersatileThermostatBaseEntity, BinarySensorEntity):
 
     @property
     def icon(self) -> str | None:
+        if self._attr_is_on is None:
+            return "mdi:account-question-outline"
         if self._attr_is_on:
             return "mdi:home-account"
         else:

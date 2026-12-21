@@ -189,8 +189,7 @@ It depends on the cause of the problem:
 
 ## Using a Group of People as a Presence Sensor
 
-Unfortunately, groups of people are not recognized as presence sensors. Therefore, you cannot use them directly in VTherm.
-A workaround is to create a binary sensor template with the following code:
+VTherm can combine multiple individual `person` entities directly, so a helper template is not needed just to combine household members. Home Assistant `group` and `zone` entities cannot be selected directly in the entity list. You can either expose an aggregate such as `zone.home` as a binary sensor template or enter a complete condition in `presence_template`; see [presence configuration](feature-presence.md). If both the entity list and template are configured, they combine with OR. A template result of `false` confirms Away, so return `unknown` explicitly when an unavailable dependency must remain uncertain.
 
 File `template.yaml`:
 
@@ -198,11 +197,11 @@ File `template.yaml`:
 - binary_sensor:
     - name: maison_occupee
       unique_id: maison_occupee
-      state: "{{states('zone.home') | int(0) > 0 }}"
+      state: "{{ states('zone.home') | int(0) > 0 }}"
       device_class: occupancy
 ```
 
-In this example, zone.home is default HomeAssistant home sensor showing number of people in zone, thereby once 1 person is home, sensor is true. This can be used, for example, to trigger a pre-heating of the house when leaving work or when an unrecognized person is present in HA.
+Here, `zone.home` provides the number of people in the home zone, and the template sensor reports `on` when at least one person is home. The expression shown treats an unknown zone state as zero; use a template that explicitly returns `unknown` if that state must not confirm Away. To add a manual or automation-controlled override, select an `input_boolean` directly in the presence configuration instead of adding it to the template.
 
 File `configuration.yaml`:
 

@@ -122,11 +122,21 @@ async def invoke(setup, name):
 
 @pytest.mark.parametrize("tool", ["list", "status", "diagnose"])
 async def test_central_present_and_inherited_values(central_setup, tool):
+    central_setup.central.data["presence_sensor_entity_id"] = [
+        "person.alex",
+        "person.sam",
+    ]
+    central_setup.central.data["presence_template"] = "{{ states('sensor.SECRET') }}"
     data = await invoke(central_setup, tool)
     central = data["central_configuration"]
     assert central["configured"] is True
     assert central["active"] is True
     assert central["settings"]["tpi"]["tpi_coef_int"] == 0.6
+    assert central["settings"]["presence"]["presence_sensor_entity_id"] == [
+        "person.alex",
+        "person.sam",
+    ]
+    assert "presence_template" not in central["settings"]["presence"]
     usage = (
         data["thermostats"][0]["central_configuration"]
         if tool == "list"

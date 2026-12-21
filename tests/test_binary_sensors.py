@@ -457,6 +457,7 @@ async def test_presence_binary_sensors(
         hass, "binary_sensor.theoverswitchmockname_presence_state", "binary_sensor"
     )
     assert presence_binary_sensor
+    assert presence_binary_sensor.icon == "mdi:account-question-outline"
 
     now: datetime = datetime.now(tz=get_tz(hass))
 
@@ -465,13 +466,16 @@ async def test_presence_binary_sensors(
     await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
     await send_temperature_change_event(entity, 15, now)
     assert entity.presence_state is STATE_UNKNOWN
+    assert entity.target_temperature == 18
 
     await presence_binary_sensor.async_my_climate_changed()
-    assert presence_binary_sensor.state is STATE_OFF
+    assert hass.states.get(presence_binary_sensor.entity_id).state is STATE_UNKNOWN
+    assert presence_binary_sensor.icon == "mdi:account-question-outline"
     assert presence_binary_sensor.device_class == BinarySensorDeviceClass.PRESENCE
 
-    # Detect motion
-    await send_presence_change_event(entity, True, False, now)
+    # Detect presence
+    hass.states.async_set("binary_sensor.mock_presence_sensor", STATE_ON)
+    await hass.async_block_till_done()
 
     assert entity.presence_state is STATE_ON
 
@@ -479,14 +483,20 @@ async def test_presence_binary_sensors(
     await presence_binary_sensor.async_my_climate_changed()
     assert presence_binary_sensor.state == STATE_ON
 
-    # Undetect motion
-    await send_presence_change_event(entity, False, True, now)
+    # Clear presence
+    hass.states.async_set("binary_sensor.mock_presence_sensor", STATE_OFF)
+    await hass.async_block_till_done()
 
     assert entity.presence_state is STATE_OFF
 
     # Simulate the event reception
     await presence_binary_sensor.async_my_climate_changed()
     assert presence_binary_sensor.state == STATE_OFF
+
+    await entity._presence_manager.update_presence(STATE_UNKNOWN)
+    await presence_binary_sensor.async_my_climate_changed()
+    assert hass.states.get(presence_binary_sensor.entity_id).state is STATE_UNKNOWN
+    assert entity.target_temperature == 18
 
 
 @pytest.mark.parametrize("expected_lingering_tasks", [True])

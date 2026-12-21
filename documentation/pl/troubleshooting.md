@@ -219,8 +219,7 @@ Zależy to od przyczyny problemu:
 
 ## Grupa osób jako sensor obecności
 
-Niestety, grupy osób nie są rozpoznawane jako czujniki obecności. Dlatego nie można ich używać bezpośrednio w _VTherm_.
-Rozwiązaniem jest utworzenie szablonu czujnika binarnego za pomocą poniższego kodu:
+_VTherm_ może bezpośrednio agregować kilka pojedynczych encji `person`, więc do połączenia statusów domowników nie jest potrzebny dodatkowy czujnik szablonowy. Encji Home Assistant z domen `group` i `zone` nie można wybrać bezpośrednio na liście. Stan zbiorczy, taki jak `zone.home`, można udostępnić jako szablonowy czujnik binarny lub wpisać kompletny warunek w `presence_template`; zobacz [konfigurację obecności](feature-presence.md). Jeśli skonfigurowano listę i szablon, są łączone operatorem OR. Wynik szablonu `false` potwierdza nieobecność; jeśli niedostępna zależność ma pozostać niepewna, jawnie zwróć `unknown`.
 
 Plik `template.yaml`:
 
@@ -228,11 +227,11 @@ Plik `template.yaml`:
 - binary_sensor:
     - name: Obecność w domu
       unique_id: maison_occupee
-      state: "{{is_state('person.person1', 'home') or is_state('person.person2', 'home') or is_state('input_boolean.force_presence', 'on')}}"
+      state: "{{ states('zone.home') | int(0) > 0 }}"
       device_class: occupancy
 ```
 
-W tym przykładzie zwróć uwagę na użycie `input_boolean` o nazwie `force_presence`, która wymusza na czujniku stan `True`, wymuszając w ten sposób na każdym termostacie, który go używa, aktywację detekcji obecności. Można tego użyć na przykład do uruchomienia ogrzewania domu po wyjściu z pracy lub gdy w strefie zdefiniewanej w _Home Assistant_ znajduje się nierozpoznana osoba.
+Tutaj `zone.home` udostępnia liczbę osób w strefie domowej, a czujnik template zgłasza `on`, gdy w domu jest co najmniej jedna osoba. To wyrażenie traktuje nieznany stan strefy jako zero; użyj szablonu, który jawnie zwraca `unknown`, jeśli taki stan nie ma potwierdzać nieobecności. Aby ręcznie lub automatycznie wymusić obecność, wybierz encję `input_boolean` bezpośrednio w konfiguracji obecności zamiast dodawać ją do szablonu.
 
 Plik `configuration.yaml`:
 

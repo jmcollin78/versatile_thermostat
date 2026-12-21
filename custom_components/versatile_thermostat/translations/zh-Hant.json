@@ -231,11 +231,13 @@
                 "title": "在場管理",
                 "description": "在場管理屬性。\n指定您家中的在場感測器（true 表示有人在家），並設定對應的預設模式溫度",
                 "data": {
-                    "presence_sensor_entity_id": "在場感測器",
+                    "presence_sensor_entity_id": "在場實體",
+                    "presence_template": "在場狀態範本",
                     "use_presence_central_config": "使用中央在場溫度設定。取消選擇則使用專屬的溫度實體"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在場感測器實體 ID"
+                    "presence_sensor_entity_id": "用於在場偵測的一個或多個實體",
+                    "presence_template": "完整的 Jinja 條件。布林值 true 或文字 \"true\"、\"on\"、\"home\" 表示 Home；布林值 false 或文字 \"false\"、\"off\"、\"not_home\" 表示 Away。文字比對不區分大小寫並忽略前後空白。其他結果和算繪錯誤表示 Unknown。兩個來源同時設定時以 OR 組合；範本不會篩選實體清單。"
                 }
             },
             "advanced": {
@@ -341,6 +343,7 @@
             "window_open_detection_method": "只能使用一種開窗偵測方式。請擇一使用窗戶感測器，或透過溫度閾值進行自動偵測，不可同時使用",
             "no_central_config": "您無法勾選「使用中央設定」，因為找不到中央設定。您需要先建立類型為「中央設定」的 Versatile Thermostat 才能使用。",
             "service_configuration_format": "服務設定的格式錯誤",
+            "presence_template_invalid": "在場狀態範本語法無效",
             "valve_regulation_nb_entities_incorrect": "閥門調節的閥門實體數量必須等於底層裝置的數量",
             "sync_device_internal_temp_nb_entities_incorrect": "同步裝置內部溫度的實體數量必須等於底層裝置的數量",
             "min_opening_degrees_format": "需要以逗號分隔的正整數清單。範例：20, 25, 30",
@@ -579,11 +582,13 @@
                 "title": "在場 - {name}",
                 "description": "在場管理屬性。\n指定您家中的在場感測器（true 表示有人在家），並設定對應的預設模式溫度",
                 "data": {
-                    "presence_sensor_entity_id": "在場感測器",
+                    "presence_sensor_entity_id": "在場實體",
+                    "presence_template": "在場狀態範本",
                     "use_presence_central_config": "使用中央在場溫度設定。取消勾選則使用專屬的溫度實體"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在場感測器實體 ID"
+                    "presence_sensor_entity_id": "用於在場偵測的一個或多個實體",
+                    "presence_template": "完整的 Jinja 條件。布林值 true 或文字 \"true\"、\"on\"、\"home\" 表示 Home；布林值 false 或文字 \"false\"、\"off\"、\"not_home\" 表示 Away。文字比對不區分大小寫並忽略前後空白。其他結果和算繪錯誤表示 Unknown。兩個來源同時設定時以 OR 組合；範本不會篩選實體清單。"
                 }
             },
             "advanced": {
@@ -693,6 +698,7 @@
             "window_open_detection_method": "只能使用一種開窗偵測方式。請擇一使用窗戶感測器，或透過溫度閾值進行自動偵測，不可同時使用",
             "no_central_config": "您無法勾選「使用中央設定」，因為找不到中央設定。您需要先建立類型為「中央設定」的 Versatile Thermostat 才能使用。",
             "service_configuration_format": "服務設定的格式錯誤",
+            "presence_template_invalid": "在場狀態範本語法無效",
             "valve_regulation_nb_entities_incorrect": "閥門調節的閥門實體數量必須等於底層裝置的數量",
             "sync_device_internal_temp_nb_entities_incorrect": "同步裝置內部溫度的實體數量必須等於底層裝置的數量",
             "min_opening_degrees_format": "需要以逗號分隔的正整數清單。範例：20, 25, 30",

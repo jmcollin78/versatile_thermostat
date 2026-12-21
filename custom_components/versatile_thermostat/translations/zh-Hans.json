@@ -231,11 +231,13 @@
                 "title": "在家状态管理",
                 "description": "在家状态管理属性。\n提供家中的在家状态传感器（true 表示有人在家），并设置对应的温度预设",
                 "data": {
-                    "presence_sensor_entity_id": "在家状态传感器",
+                    "presence_sensor_entity_id": "在家状态实体",
+                    "presence_template": "在家状态模板",
                     "use_presence_central_config": "使用中央在家状态温度配置。取消选择则使用特定温度实体"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在家状态传感器实体 ID"
+                    "presence_sensor_entity_id": "用于在家状态检测的一个或多个实体",
+                    "presence_template": "完整的 Jinja 条件。布尔值 true 或文本 \"true\"、\"on\"、\"home\" 表示 Home；布尔值 false 或文本 \"false\"、\"off\"、\"not_home\" 表示 Away。文本匹配不区分大小写并忽略首尾空格。其他结果和渲染错误表示 Unknown。两个来源同时配置时按 OR 组合；模板不会筛选实体列表。"
                 }
             },
             "advanced": {
@@ -341,6 +343,7 @@
             "window_open_detection_method": "只能使用一种开窗检测方法：使用窗户传感器，或通过温度阈值自动检测，不能同时使用。",
             "no_central_config": "您无法选中“使用中央配置”，因为未找到中央配置。您需要创建一个“中央配置”类型的多功能恒温器才能使用它。",
             "service_configuration_format": "服务配置格式错误",
+            "presence_template_invalid": "在家状态模板语法无效",
             "valve_regulation_nb_entities_incorrect": "阀门调节的阀门实体数量应等于底层设备数量",
             "sync_device_internal_temp_nb_entities_incorrect": "同步设备内部温度的实体数量应等于底层数量",
             "min_opening_degrees_format": "需要逗号分隔的正整数列表。示例：20,25,30",
@@ -581,11 +584,13 @@
                 "title": "在家状态 - {name}",
                 "description": "在家状态管理属性。\n提供家中的在家状态传感器（true 表示有人在家），并设置对应的温度预设",
                 "data": {
-                    "presence_sensor_entity_id": "在家状态传感器",
+                    "presence_sensor_entity_id": "在家状态实体",
+                    "presence_template": "在家状态模板",
                     "use_presence_central_config": "使用中央在家状态温度配置。取消选择则使用特定温度实体"
                 },
                 "data_description": {
-                    "presence_sensor_entity_id": "在家状态传感器实体 ID"
+                    "presence_sensor_entity_id": "用于在家状态检测的一个或多个实体",
+                    "presence_template": "完整的 Jinja 条件。布尔值 true 或文本 \"true\"、\"on\"、\"home\" 表示 Home；布尔值 false 或文本 \"false\"、\"off\"、\"not_home\" 表示 Away。文本匹配不区分大小写并忽略首尾空格。其他结果和渲染错误表示 Unknown。两个来源同时配置时按 OR 组合；模板不会筛选实体列表。"
                 }
             },
             "advanced": {
@@ -695,6 +700,7 @@
             "window_open_detection_method": "只能使用一种开窗检测方法：使用窗户传感器，或通过温度阈值自动检测，不能同时使用。",
             "no_central_config": "您无法选中“使用中央配置”，因为未找到中央配置。您需要创建一个“中央配置”类型的多功能恒温器才能使用它。",
             "service_configuration_format": "服务配置格式错误",
+            "presence_template_invalid": "在家状态模板语法无效",
             "valve_regulation_nb_entities_incorrect": "阀门调节的阀门实体数量应等于底层设备数量",
             "sync_device_internal_temp_nb_entities_incorrect": "同步设备内部温度的实体数量应等于底层数量",
             "min_opening_degrees_format": "需要逗号分隔的正整数列表。示例：20,25,30",

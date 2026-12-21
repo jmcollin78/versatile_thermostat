@@ -100,6 +100,7 @@ CONF_TPI_COEF_EXT = "tpi_coef_ext"
 CONF_TPI_THRESHOLD_LOW = "tpi_threshold_low"
 CONF_TPI_THRESHOLD_HIGH = "tpi_threshold_high"
 CONF_PRESENCE_SENSOR = "presence_sensor_entity_id"
+CONF_PRESENCE_TEMPLATE = "presence_template"
 CONF_PRESET_POWER = "power_temp"
 CONF_MINIMAL_ACTIVATION_DELAY = "minimal_activation_delay"
 CONF_MINIMAL_DEACTIVATION_DELAY = "minimal_deactivation_delay"
@@ -718,6 +719,10 @@ class VirtualSwitchConfigurationIncorrect(HomeAssistantError):
 
 class LockCodeIncorrect(HomeAssistantError):
     """Error when a lock code is not configured correctly"""
+
+
+class PresenceTemplateInvalid(HomeAssistantError):
+    """Error when the presence template cannot be parsed."""
 
 
 class overrides:  # pylint: disable=invalid-name

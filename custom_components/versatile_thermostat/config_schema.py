@@ -459,15 +459,19 @@ STEP_POWER_DATA_SCHEMA = vol.Schema(  # pylint: disable=invalid-name
 
 STEP_CENTRAL_PRESENCE_DATA_SCHEMA = vol.Schema(  # pylint: disable=invalid-name
     {
-        vol.Required(CONF_PRESENCE_SENSOR): selector.EntitySelector(
+        vol.Optional(CONF_PRESENCE_SENSOR): selector.EntitySelector(
             selector.EntitySelectorConfig(
                 domain=[
                     PERSON_DOMAIN,
                     BINARY_SENSOR_DOMAIN,
                     INPUT_BOOLEAN_DOMAIN,
-                ]
+                ],
+                multiple=True,
             ),
-        )
+        ),
+        vol.Optional(CONF_PRESENCE_TEMPLATE): selector.TextSelector(
+            selector.TextSelectorConfig(multiline=True)
+        ),
     },
 )
 
