@@ -181,6 +181,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.config_entries.async_update_entry(entry, data=data)
 
     _remove_core_heating_failure_entity(hass, entry)
+    _remove_core_follow_underlying_entity(hass, entry)
     if any(key in entry.data for key in OBSOLETE_HEATING_FAILURE_DETECTION_KEYS):
         was_enabled = entry.data.get("use_heating_failure_detection_feature") is True
         data = {key: value for key, value in entry.data.items() if key not in OBSOLETE_HEATING_FAILURE_DETECTION_KEYS}
@@ -440,6 +441,19 @@ def _remove_core_heating_failure_entity(hass: HomeAssistant, entry: ConfigEntry)
         ):
             registry.async_remove(entity.entity_id)
             _LOGGER.info("%s - removed legacy heating failure sensor %s", entry.data.get(CONF_NAME), entity.entity_id)
+
+
+def _remove_core_follow_underlying_entity(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove the legacy core follow-underlying switch belonging to this entry.
+
+    The switch moved to the vtherm_follow_device_changes plugin, so the core never
+    creates it again and its registry entry would otherwise stay unavailable.
+    """
+    registry = async_get_entity_registry(hass)
+    for entity in async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.platform == DOMAIN and entity.domain == "switch" and entity.unique_id.endswith("_follow_underlying_temp_change"):
+            registry.async_remove(entity.entity_id)
+            _LOGGER.info("%s - removed legacy follow underlying switch %s", entry.data.get(CONF_NAME), entity.entity_id)
 
 
 # Unique-id suffixes of the legacy core auto-start/stop entities cleaned up on migration.
