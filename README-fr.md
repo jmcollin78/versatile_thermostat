@@ -30,8 +30,9 @@ Le composant Versatile Thermostat UI Card (Disponible sur [Github](https://githu
 
 ![Nouveau](images/new-icon.png)
 
-## Release 13.0
+## Release 13.0.1
 
+- **Nettoyage de l'ancien interrupteur de suivi de température** : lors de l'initialisation, les entrées obsolètes du registre pour l'interrupteur du cœur `switch.<thermostat>_follow_underlying_temp_change` sont supprimées ; les interrupteurs du plugin restent inchangés.
 - **Le démarrage/extinction automatique quitte le cœur** : la fonctionnalité intégrée est supprimée — son étape de configuration et son entrée de menu, son algorithme, ainsi que l'interrupteur d'activation et le sélecteur de mode d'arrêt qu'elle publiait. Le démarrage/extinction automatique est assuré par le plugin [vtherm_auto_start_stop](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_auto_start_stop), qui devient le seul moyen de l'utiliser.
 - **L'auto-ventilation quitte le cœur** : la fonctionnalité intégrée d'auto-ventilation, sa configuration et l'action `versatile_thermostat.set_auto_fan_mode` sont supprimées. L'auto-ventilation est assurée par le plugin [vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended).
 - **La détection de panne de chauffage quitte le cœur** : la fonctionnalité intégrée, sa configuration et son capteur sont supprimés. Elle est assurée par le plugin [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_heating_failure_detection). L'identifiant d'entité de l'ancien capteur, y compris un nom personnalisé, peut changer.

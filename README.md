@@ -27,8 +27,9 @@ Versatile Thermostat UI Card (Available on [Github](https://github.com/jmcollin7
 # What's New?
 ![New](images/new-icon.png)
 
-## Release 13.0
+## Release 13.0.1
 
+- **Orphaned follow-underlying switch cleanup**: obsolete core `switch.<thermostat>_follow_underlying_temp_change` entries are removed from the entity registry on setup; plugin-owned switches are left unchanged.
 - **Auto-start/stop leaves the core**: the built-in auto-start/stop feature is removed — its configuration step and menu entry, its algorithm, and the enable switch and stop-mode selector it published. Auto-start/stop is provided by the [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop) plugin, which becomes the only way to use it.
 - **Auto-fan leaves the core**: the built-in auto-fan feature, its configuration and the `versatile_thermostat.set_auto_fan_mode` action are removed. Auto-fan is provided by the [vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended) plugin.
 - **Heating failure detection leaves the core**: the built-in feature, its configuration and its sensor are removed. It is provided by the [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection) plugin. The entity ID of the former sensor, including any custom name, may change.

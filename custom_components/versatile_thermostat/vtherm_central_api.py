@@ -66,6 +66,7 @@ class VersatileThermostatAPI(VThermAPI):
         # A dict that will store all Number entities which holds the temperature
         self._number_temperatures = dict()
         self._max_on_percent = None
+        self._has_global_config = False
         self._central_power_manager = FeatureCentralPowerManager(hass, self)
         self._central_boiler_manager = FeatureCentralBoilerManager(hass, self)
 
@@ -124,6 +125,7 @@ class VersatileThermostatAPI(VThermAPI):
         """Read the global configuration from configuration.yaml file"""
         _LOGGER.info("Read global config from configuration.yaml")
 
+        self._has_global_config = True
         self._expert_params = config.get(CONF_AUTO_REGULATION_EXPERT)
         if self._expert_params:
             _LOGGER.debug("We have found expert params %s", self._expert_params)
@@ -247,6 +249,8 @@ class VersatileThermostatAPI(VThermAPI):
             registrations = len(self.list_feature_managers()) + len(self.list_prop_algorithms()) + (1 if self.get_central_boiler_decider() is not None else 0)
             if registrations > 0:
                 _LOGGER.debug("No more entries but %d plugin registration(s) -> Keep the API in DOMAIN", registrations)
+            elif self._has_global_config:
+                _LOGGER.debug("No more entries but a global config is set -> Keep the API in DOMAIN")
             else:
                 _LOGGER.debug("No more entries-> Remove the API from DOMAIN")
                 if DOMAIN in self.hass.data:

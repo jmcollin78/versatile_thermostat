@@ -361,6 +361,50 @@ async def test_reload_only_entry_keeps_prop_algorithm(hass: HomeAssistant, skip_
         api.unregister_prop_algorithm("fake_external_prop")
 
 
+async def test_update_only_entry_keeps_global_config(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event):
+    """Updating the only entry must keep the parameters read from configuration.yaml."""
+
+    expert_params = {
+        "kp": 0.4,
+        "ki": 0.08,
+        "k_ext": 0.1,
+        "offset_max": 5.0,
+        "accumulated_error_threshold": 50.0,
+        "overheat_protection": True,
+    }
+    short_ema_params = {"max_alpha": 0.6, "halflife_sec": 301.0, "precision": 3}
+    safety_mode = {"check_outdoor_sensor": False}
+    assert await async_setup_component(
+        hass,
+        DOMAIN,
+        {
+            DOMAIN: {
+                "auto_regulation_expert": expert_params,
+                "short_ema_params": short_ema_params,
+                "safety_mode": safety_mode,
+                "max_on_percent": 0.8,
+            }
+        },
+    )
+
+    entry = await _setup_only_entry(hass)
+
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_EXPERT})
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    assert api.self_regulation_expert == expert_params
+    assert api.short_ema_params == short_ema_params
+    assert api.safety_mode == safety_mode
+    assert api.max_on_percent == 0.8
+
+    entity: ThermostatOverClimate = search_entity(hass, "climate.theoverclimatemockname", "climate")
+    assert entity
+    assert entity._regulation_algo.kp == 0.4
+    assert entity._regulation_algo.ki == 0.08
+
+
 async def test_unload_last_entry_without_plugin_removes_api(hass: HomeAssistant, skip_hass_states_is_state, skip_send_event):
     """Without any plugin registration, unloading the last entry still removes the API."""
 

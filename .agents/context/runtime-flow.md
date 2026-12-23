@@ -9,7 +9,7 @@ Paths without a folder are in `custom_components/versatile_thermostat/`. Static 
 2. If HA is not running yet, `_async_startup_internal` waits for `EVENT_HOMEASSISTANT_STARTED`; else it runs immediately: `api.init_vtherm_links()`, `api.notify_central_mode_change()`.
 3. `async_setup_entry` (once per config entry, central config included): re-attaches the running log collector when `hass.data[DOMAIN]` lost it (see step 1), `api.add_entry` (stores the entry in `hass.data[DOMAIN]`), registers `update_listener`, forwards `PLATFORMS` (climate, sensor, number, binary_sensor, select), then `api.init_vtherm_links(entry_id)` if HA is running.
 4. `update_listener`: skipped when `api.skip_reload_on_config_update` is set; central entry change -> `reload_all_vtherm`; other entry -> reload the entry, `reload_central_boiler_entities_list`, `init_vtherm_links(entry_id)`.
-5. `async_unload_entry`: unload platforms; central entry also `api.reset_central_config`, `central_boiler_manager.stop_listening` and `decision.central_configuration_changed(loaded=False)` (see `plugin-api.md`); `api.remove_entry` drops the API from `hass.data` only when no entry and no plugin registration remain.
+5. `async_unload_entry`: unload platforms; central entry also `api.reset_central_config` and `central_boiler_manager.stop_listening`; `api.remove_entry` drops the API from `hass.data` only when no entry and no plugin registration remain and no YAML global config was read.
 6. `async_migrate_entry`: cumulative `version <= N` blocks (see `config-flow.md`).
 7. A central config entry creates no thermostat: `climate.py::async_setup_entry` only calls `central_power_manager.post_init`; `binary_sensor.py` calls `central_boiler_manager.post_init`.
 
