@@ -34,8 +34,9 @@ Karta integracji VTherm UI (dostępna na [Github](https://github.com/jmcollin78/
 # Co nowego?
 ![New](images/new-icon.png)
 
-## Wydanie 13.0
+## Wydanie 13.0.1
 
+- **Usuwanie osieroconego przełącznika śledzenia temperatury urządzenia podrzędnego**: podczas inicjalizacji termostatu usuwane są przestarzałe wpisy rejestru przełącznika rdzenia `switch.<thermostat>_follow_underlying_temp_change`; przełączniki należące do wtyczki pozostają bez zmian.
 - **Automatyczne włączanie/wyłączanie opuszcza rdzeń**: wbudowana funkcja jest usuwana — jej krok konfiguracji i pozycja w menu, jej algorytm oraz publikowany przez nią przełącznik włączenia i selektor trybu zatrzymania. Automatyczne włączanie/wyłączanie zapewnia wtyczka [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop), która staje się jedynym sposobem jej używania.
 - **Automatyczny wentylator opuszcza rdzeń**: wbudowana funkcja automatycznego wentylatora, jej konfiguracja oraz akcja `versatile_thermostat.set_auto_fan_mode` są usuwane. Automatyczny wentylator zapewnia wtyczka [vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended).
 - **Wykrywanie awarii ogrzewania opuszcza rdzeń**: wbudowana funkcja, jej konfiguracja i czujnik są usuwane. Zapewnia je wtyczka [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection). Identyfikator encji dawnego czujnika, również z własną nazwą, może ulec zmianie.

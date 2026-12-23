@@ -31,8 +31,9 @@ Versatile Thermostat UI Card (K dispozici na [Github](https://github.com/jmcolli
 # Co je nového?
 ![Nové](images/new-icon.png)
 
-## Verze 13.0
+## Verze 13.0.1
 
+- **Odstranění osiřelého přepínače sledování teploty podřízeného zařízení**: při nastavení termostatu se odstraní zastaralé položky registru přepínače jádra `switch.<thermostat>_follow_underlying_temp_change`; přepínače pluginu zůstanou beze změny.
 - **Automatické spouštění/zastavení opouští jádro**: vestavěná funkce se odstraňuje — její konfigurační krok a položka menu, její algoritmus a přepínač povolení a volič režimu zastavení, které publikovala. Automatické spouštění/zastavení zajišťuje plugin [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop), který se tak stává jediným způsobem, jak ji používat.
 - **Automatický ventilátor opouští jádro**: vestavěná funkce automatického ventilátoru, její konfigurace a akce `versatile_thermostat.set_auto_fan_mode` se odstraňují. Automatický ventilátor zajišťuje plugin [vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended).
 - **Detekce selhání topení opouští jádro**: vestavěná funkce, její konfigurace a senzor se odstraňují. Zajišťuje ji plugin [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection). Identifikátor entity bývalého senzoru, včetně vlastního názvu, se může změnit.

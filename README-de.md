@@ -27,8 +27,9 @@ Versatile Thermostat UI Card (Verfügbar auf [Github](https://github.com/jmcolli
 # Was ist neu?
 ![Neu](images/new-icon.png)
 
-## Release 13.0
+## Release 13.0.1
 
+- **Bereinigung des verwaisten Schalters für Änderungen der zugrunde liegenden Temperatur**: Beim Einrichten werden veraltete Registry-Einträge des Core-Schalters `switch.<thermostat>_follow_underlying_temp_change` entfernt; Plugin-eigene Schalter bleiben unverändert.
 - **Automatisches Starten/Stoppen verlässt den Kern**: Die integrierte Funktion entfällt — ihr Konfigurationsschritt und ihr Menüeintrag, ihr Algorithmus sowie der Freigabeschalter und die Auswahl des Stoppmodus, die sie bereitstellte. Automatisches Starten/Stoppen übernimmt das Plugin [vtherm_auto_start_stop](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_auto_start_stop), das damit der einzige Weg zu dieser Funktion ist.
 - **Automatische Lüftung verlässt den Kern**: Die integrierte Funktion für die automatische Lüftung, ihre Konfiguration und die Aktion `versatile_thermostat.set_auto_fan_mode` entfallen. Die automatische Lüftung übernimmt das Plugin [vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended).
 - **Erkennung von Heizungsausfällen verlässt den Kern**: Die integrierte Funktion, ihre Konfiguration und ihr Sensor entfallen. Sie übernimmt das Plugin [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_heating_failure_detection). Die Entitätskennung des früheren Sensors, einschließlich eines benutzerdefinierten Namens, kann sich ändern.
