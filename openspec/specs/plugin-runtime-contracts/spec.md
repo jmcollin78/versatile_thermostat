@@ -20,7 +20,7 @@ The integration SHALL maintain shared registries for proportional algorithms, fe
 - **THEN** the external manager is returned
 
 ### Requirement: Fault-isolated and timeout-guarded plugin hooks
-The core SHALL invoke optional plugin hooks only on configured managers in registration order, enforcing a 10-second timeout on async hooks and isolating all exceptions so that core commands always proceed; hooks SHALL include synchronous setpoint and calibration-offset modifiers, before-HVAC-mode notifications, before-valve-write interception, after-valve-command notifications, and per-underlying power command notifications.
+The core SHALL invoke optional plugin hooks only on configured managers in registration order, enforcing a 10-second timeout on async hooks and isolating all exceptions so that core commands always proceed; hooks SHALL include synchronous setpoint, underlying-target and calibration-offset modifiers, before-HVAC-mode notifications, before-valve-write interception, after-valve-command notifications, and per-underlying power command notifications.
 
 #### Scenario: Slow or failing async plugin hook does not block core command
 - **GIVEN** a configured external manager whose before-HVAC-mode hook raises an error or exceeds 10 seconds
@@ -31,6 +31,11 @@ The core SHALL invoke optional plugin hooks only on configured managers in regis
 - **GIVEN** a configured setpoint modifier returning `None`, a boolean, or `NaN`
 - **WHEN** an `over_climate` thermostat adjusts a regulated temperature
 - **THEN** the invalid return value is ignored and the previous regulated temperature is preserved
+
+#### Scenario: Underlying-target modifier adjusts each underlying target after the device offset
+- **GIVEN** an `over_climate` thermostat in heat or cool mode regulating with the device temperature, and configured managers implementing `adjust_underlying_target`
+- **WHEN** the thermostat sends the regulated temperature to an underlying climate
+- **THEN** each manager, in registration order, receives the target left by the previous one, the first one receiving the regulated temperature plus the device offset; the core rounds the final value to the regulation step, clamps it to the limits of the underlying and applies the delta filter; a failing manager or an invalid value is ignored, and no manager is called while the stopped thermostat only computes the regulation
 
 #### Scenario: Before-valve-write plugin takes over write
 - **GIVEN** a configured before-valve-write hook that returns `handled: true` during normal valve regulation (not inhibited and not recalibrating)

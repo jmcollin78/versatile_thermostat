@@ -42,6 +42,7 @@ STALE_TASK_DAYS = 30
 EXTERNAL_PREFIXES = ("vtherm_api/", "src/vtherm_api/", "vtherm_api.py", "interfaces.py", "plugin_climate.py",
                      "setpoint_modifier.py", "underlying_hooks.py", "command_receipt.py", "inhibition.py",
                      "log_collector.py", "calibration_modifier.py", "valve_write.py", "ui_plugin.py",
+                     "underlying_target_modifier.py",
                      "factory.py", "handler.py")
 # A line stating that a file does not exist is not a broken reference.
 ABSENCE = re.compile(r"(\bno `|does not exist|not exist|is absent)", re.I)
