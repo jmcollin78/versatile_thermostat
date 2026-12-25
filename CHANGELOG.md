@@ -4,6 +4,10 @@ All notable changes to Versatile Thermostat are recorded in this file. It is the
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow `MAJOR.MINOR.PATCH`. Versions are listed newest first. The published releases, their assets, the complete list of merged pull requests and the comparison links between versions are on the [GitHub releases page](https://github.com/jmcollin78/versatile_thermostat/releases/).
 
+## [13.0.2] - 2026-12-25
+
+- **Power shedding and auto-start/stop interaction on `over_climate`**: fixed an infinite loop and premature shedding cancellation when power shedding (`overpowering`) is active alongside `vtherm_auto_start_stop`. Overpowering is cleared only when power returns within limits or when the requested mode becomes `off`/`sleep`, auto-start/stop is suspended while shedding is active, hidden presets (`power`, `safety`) do not reset the auto-start/stop switch delay, shed climate underlyings do not receive stale `set_temperature` commands while off and restart once shedding ends, and `update_states()` coalesces same-task re-entrant refreshes (#2413, fixes #2412).
+
 ## [13.0.1] - 2026-12-22
 
 - **Orphaned follow-underlying switch cleanup**: obsolete core switch entries are removed from the entity registry during setup, while plugin-owned switches remain untouched (#2402, fixes #2396).
