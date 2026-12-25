@@ -395,15 +395,10 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
 
     @property
     def is_device_active(self) -> bool:
-        """Returns true if one underlying is active"""
+        """Returns true if one regulated valve is open and its climate is on"""
         if self.is_sleeping:
             return False
-        if ThermostatOverClimate.is_device_active.fget(self) is not True:
-            return False
-        for under in self._underlyings_valve_regulation:
-            if under.is_device_active:
-                return True
-        return False
+        return any(under.is_opening_applied for under in self._underlyings_valve_regulation)
 
     @property
     def activable_underlying_entities(self) -> list | None:
