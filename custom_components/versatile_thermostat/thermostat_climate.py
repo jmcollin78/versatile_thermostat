@@ -330,6 +330,14 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
                 )
                 continue
 
+            if self.power_manager.is_overpowering_detected and under.hvac_mode == VThermHvacMode_OFF:
+                _LOGGER.debug(
+                    "%s - Underlying %s is off while overpowering is active; skipping set_temperature",
+                    self,
+                    under.entity_id,
+                )
+                continue
+
             if not force and target_temp == under.last_sent_temperature:
                 continue
 
@@ -710,14 +718,18 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         if self.has_sync_entities and (last_sync is None or (self.now - last_sync).total_seconds() >= SYNC_DEVICE_TEMP_REFRESH_SEC):
             await self.synchronize_device_temperature()
 
-        # Check if an external auto-start/stop manager requests a state change
-        if self.auto_start_stop_manager is not None:
+        # Check if an external auto-start/stop manager requests a state change.
+        # Suspended while overpowering is active so auto_start_stop never evaluates power_temp.
+        if self.auto_start_stop_manager is not None and not self.power_manager.is_overpowering_detected:
             old_stop = self.auto_start_stop_manager.is_auto_stop_detected
+            update_counter_before = self._update_states_counter
             new_stop = await self.auto_start_stop_manager.refresh_state()
             if old_stop != new_stop:
                 _LOGGER.info("%s - Auto stop state changed from %s to %s", self, old_stop, new_stop)
-                self.requested_state.force_changed()
-                await self.update_states(force=True, _command_cause=_command_cause)
+                # Avoid a redundant second update_states when refresh_state() already triggered one.
+                if self._update_states_counter == update_counter_before and not any(self._updating_states_tasks.values()):
+                    self.requested_state.force_changed()
+                    await self.update_states(force=True, _command_cause=_command_cause)
                 return True
 
         # Continue the normal async_control_heating
