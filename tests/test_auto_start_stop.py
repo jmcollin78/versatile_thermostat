@@ -3,7 +3,7 @@
 """Core state-arbitration regression tests for the external auto_start_stop plugin slot."""
 
 from datetime import datetime, timedelta
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 import pytest
 
@@ -684,6 +684,284 @@ async def test_auto_start_stop_stop_mode_transitions(
         assert vtherm.hvac_mode == VThermHvacMode_HEAT
         assert vtherm.hvac_off_reason is None
         assert vtherm.hvac_mode_reason is None
+
+        vtherm.remove_thermostat()
+    finally:
+        api.unregister_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
+
+
+class _TargetReactiveAutoStartStopManager(FakeAutoStartStopManager):
+    """Test double mirroring vtherm_auto_start_stop: reacts to effective target_temperature
+    and triggers async_request_state_refresh() inside refresh_state() on every transition."""
+
+    def __init__(self, thermostat, stop_below_target: float = 15.0) -> None:
+        super().__init__(thermostat)
+        self.stop_below_target = stop_below_target
+        self.refresh_calls = 0
+        self.transitions = 0
+        self.force_decision: bool | None = None
+
+    async def refresh_state(self) -> bool:
+        self.refresh_calls += 1
+        if self.force_decision is not None:
+            detected = self.force_decision
+        else:
+            target = self._vtherm.target_temperature
+            detected = target is not None and target <= self.stop_below_target
+        changed = detected != self._stopped
+        self._stopped = detected
+        if changed:
+            self.transitions += 1
+            await self._vtherm.async_request_state_refresh()
+        return detected
+
+
+class _TargetReactiveAutoStartStopFactory:
+    """Factory registering _TargetReactiveAutoStartStopManager under the auto_start_stop slot."""
+
+    name = CONF_AUTO_START_STOP_STABLE_NAME
+
+    def __init__(self, stop_below_target: float = 15.0) -> None:
+        self._stop_below_target = stop_below_target
+
+    def supports(self, thermostat) -> bool:
+        return getattr(thermostat, "is_over_climate", False)
+
+    def create(self, thermostat) -> _TargetReactiveAutoStartStopManager:
+        return _TargetReactiveAutoStartStopManager(thermostat, stop_below_target=self._stop_below_target)
+
+
+def _build_over_climate_power_entry() -> MockConfigEntry:
+    """Build an over_climate entry with power management enabled (central power config)."""
+    return MockConfigEntry(
+        domain=DOMAIN,
+        title="TheOverClimatePowerMockName",
+        unique_id="uniqueIdOverClimatePower",
+        data={
+            CONF_NAME: "overClimate",
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CLIMATE,
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_USE_WINDOW_FEATURE: False,
+            CONF_USE_MOTION_FEATURE: False,
+            CONF_USE_POWER_FEATURE: True,
+            CONF_USE_PRESENCE_FEATURE: False,
+            CONF_USE_CENTRAL_BOILER_FEATURE: False,
+            CONF_USE_MAIN_CENTRAL_CONFIG: True,
+            CONF_USE_POWER_CENTRAL_CONFIG: True,
+            CONF_UNDERLYING_LIST: ["climate.mock_climate"],
+            CONF_AC_MODE: False,
+            CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_STRONG,
+            CONF_AUTO_REGULATION_DTEMP: 0.5,
+            CONF_AUTO_REGULATION_PERIOD_MIN: 1,
+            CONF_DEVICE_POWER: 1000,
+            CONF_POWER_UNIT: POWER_UNIT_WATT,
+            CONF_PRESET_POWER: 13.0,
+        },
+    )
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_overpowering_does_not_trigger_auto_stop_or_clear_shedding(
+    hass: HomeAssistant,
+    skip_hass_states_is_state,
+    init_central_config,
+    expected_lingering_tasks,
+    expected_lingering_timers,
+):
+    """During overpowering, auto_start_stop must not evaluate power_temp, reset its delay,
+    or turn the VTherm off and cancel shedding; only explicit requested OFF clears overpowering."""
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    api.register_feature_manager(_TargetReactiveAutoStartStopFactory(stop_below_target=15.0))
+    try:
+        mock_climate = await create_and_register_mock_climate(
+            hass,
+            "mock_climate",
+            "mock_climate",
+            {},
+            hvac_modes=[VThermHvacMode_OFF, VThermHvacMode_HEAT],
+            hvac_action=HVACAction.HEATING,
+            hvac_mode=VThermHvacMode_HEAT,
+        )
+        vtherm: ThermostatOverClimate = await create_thermostat(hass, _build_over_climate_power_entry(), "climate.overclimate")
+        base_temps = {k: v for k, v in TEMPS.items() if not k.endswith("_away") and not k.endswith("_ac")}
+        await set_all_climate_preset_temp(hass, vtherm, base_temps, "overclimate")
+        manager: _TargetReactiveAutoStartStopManager = vtherm.auto_start_stop_manager
+        assert isinstance(manager, _TargetReactiveAutoStartStopManager)
+
+        now = datetime.now(tz=get_tz(hass))
+        api._set_now(now)
+        await send_temperature_change_event(vtherm, 20.0, now, False)
+        await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
+        await vtherm.async_set_preset_mode(VThermPreset.BOOST)
+        await hass.async_block_till_done()
+
+        assert vtherm.hvac_mode == VThermHvacMode_HEAT
+        assert vtherm.preset_mode == VThermPreset.BOOST
+        assert vtherm.target_temperature == 21.0
+
+        side_effects = SideEffects(
+            {
+                "sensor.mock_power_sensor": State("sensor.mock_power_sensor", 16856),
+                "sensor.mock_max_power_sensor": State("sensor.mock_max_power_sensor", 16000),
+            },
+            State("unknown.entity_id", "unknown"),
+        )
+        resets_before = manager.reset_switch_delay_calls
+
+        with patch("homeassistant.core.StateMachine.get", side_effect=side_effects.get_side_effects()), patch.object(
+            ThermostatOverClimate, "is_device_active", new_callable=PropertyMock, return_value=True
+        ):
+            now += timedelta(seconds=30)
+            api._set_now(now)
+            await send_power_change_event(vtherm, 16856, now)
+            await send_max_power_change_event(vtherm, 16000, now)
+            await api.central_power_manager._do_immediate_shedding()
+            await hass.async_block_till_done()
+
+            assert vtherm.power_manager.is_overpowering_detected is True
+            assert vtherm.hvac_mode == VThermHvacMode_HEAT
+            assert vtherm.preset_mode == VThermPreset.POWER
+            assert vtherm.target_temperature == 14.0
+            assert manager.is_auto_stop_detected is False
+            # Entering POWER preset must not reset auto_start_stop switch delay
+            assert manager.reset_switch_delay_calls == resets_before
+
+            # Subsequent temperature update & control cycle while shed must not invoke auto_start_stop
+            refreshes_after_shed = manager.refresh_calls
+            now += timedelta(minutes=2)
+            api._set_now(now)
+            await send_temperature_change_event(vtherm, 21.8, now, False)
+            await vtherm.async_control_heating(timestamp=now)
+            await hass.async_block_till_done()
+
+            assert manager.refresh_calls == refreshes_after_shed
+            assert vtherm.power_manager.is_overpowering_detected is True
+            assert vtherm.hvac_mode == VThermHvacMode_HEAT
+            assert vtherm.preset_mode == VThermPreset.POWER
+            assert vtherm.target_temperature == 14.0
+            assert mock_climate.hvac_mode == VThermHvacMode_HEAT
+
+            # Explicit user turn-off (requested_state -> OFF) must still clear overpowering
+            await vtherm.async_set_hvac_mode(VThermHvacMode_OFF)
+            await hass.async_block_till_done()
+            assert vtherm.hvac_mode == VThermHvacMode_OFF
+            assert vtherm.power_manager.is_overpowering_detected is False
+            assert vtherm.preset_mode == VThermPreset.BOOST
+
+        vtherm.remove_thermostat()
+    finally:
+        api.unregister_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_auto_start_shed_by_overpowering_does_not_loop_or_send_stale_temperature(
+    hass: HomeAssistant,
+    skip_hass_states_is_state,
+    init_central_config,
+    expected_lingering_tasks,
+    expected_lingering_timers,
+):
+    """When auto_start_stop restarts an off over_climate VTherm and check_overpowering()
+    refuses startup (SHED), VTherm must reconcile into POWER without looping or sending
+    set_temperature to the off underlying, and must restart it once power returns."""
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    api.register_feature_manager(_TargetReactiveAutoStartStopFactory(stop_below_target=15.0))
+    try:
+        mock_climate = await create_and_register_mock_climate(
+            hass,
+            "mock_climate",
+            "mock_climate",
+            {},
+            hvac_modes=[VThermHvacMode_OFF, VThermHvacMode_HEAT],
+            hvac_action=HVACAction.IDLE,
+            hvac_mode=VThermHvacMode_OFF,
+        )
+        vtherm: ThermostatOverClimate = await create_thermostat(hass, _build_over_climate_power_entry(), "climate.overclimate")
+        base_temps = {k: v for k, v in TEMPS.items() if not k.endswith("_away") and not k.endswith("_ac")}
+        await set_all_climate_preset_temp(hass, vtherm, base_temps, "overclimate")
+        manager: _TargetReactiveAutoStartStopManager = vtherm.auto_start_stop_manager
+        assert isinstance(manager, _TargetReactiveAutoStartStopManager)
+
+        now = datetime.now(tz=get_tz(hass))
+        api._set_now(now)
+        await send_temperature_change_event(vtherm, 22.0, now, False)
+
+        # Put VTherm in HEAT + BOOST, then stop it via auto_start_stop
+        manager.force_decision = True
+        await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
+        await vtherm.async_set_preset_mode(VThermPreset.BOOST)
+        await vtherm.async_control_heating(timestamp=now)
+        await hass.async_block_till_done()
+
+        assert vtherm.requested_state.hvac_mode == VThermHvacMode_HEAT
+        assert vtherm.hvac_mode == VThermHvacMode_OFF
+        assert manager.is_auto_stop_detected is True
+        assert mock_climate.hvac_mode == VThermHvacMode_OFF
+
+        # Power budget cannot accommodate starting the 1000 W climate (7615 + 1000 >= 8000)
+        high_power = SideEffects(
+            {
+                "sensor.mock_power_sensor": State("sensor.mock_power_sensor", 7615),
+                "sensor.mock_max_power_sensor": State("sensor.mock_max_power_sensor", 8000),
+            },
+            State("unknown.entity_id", "unknown"),
+        )
+        with patch("homeassistant.core.StateMachine.get", side_effect=high_power.get_side_effects()):
+            await send_power_change_event(vtherm, 7615, now)
+            await send_max_power_change_event(vtherm, 8000, now)
+            await hass.async_block_till_done()
+
+            # Switch manager back to target-reactive mode: at 21.0 it wants START (False),
+            # while at 14.0 it would want STOP (True).
+            manager.force_decision = None
+            manager.transitions = 0
+            update_count_before = vtherm._update_states_counter
+
+            with patch(
+                "custom_components.versatile_thermostat.underlyings.UnderlyingClimate.set_temperature",
+                wraps=vtherm._underlyings[0].set_temperature,
+            ) as spy_set_temp:
+                now += timedelta(minutes=2)
+                api._set_now(now)
+                await vtherm.async_control_heating(timestamp=now)
+                await hass.async_block_till_done()
+
+                # Must terminate cleanly with no loop and no set_temperature to the off underlying
+                assert manager.transitions == 1
+                assert vtherm._update_states_counter - update_count_before <= 2
+                assert spy_set_temp.call_count == 0
+
+            assert vtherm.power_manager.is_overpowering_detected is True
+            assert vtherm.hvac_mode == VThermHvacMode_HEAT
+            assert vtherm.preset_mode == VThermPreset.POWER
+            assert vtherm.target_temperature == 14.0
+            assert mock_climate.hvac_mode == VThermHvacMode_OFF
+
+        # Power drops back within budget -> unshedding restores BOOST and turns underlying HEAT on
+        low_power = SideEffects(
+            {
+                "sensor.mock_power_sensor": State("sensor.mock_power_sensor", 5000),
+                "sensor.mock_max_power_sensor": State("sensor.mock_max_power_sensor", 8000),
+            },
+            State("unknown.entity_id", "unknown"),
+        )
+        with patch("homeassistant.core.StateMachine.get", side_effect=low_power.get_side_effects()):
+            now += timedelta(minutes=2)
+            api._set_now(now)
+            await send_power_change_event(vtherm, 5000, now)
+            await api.central_power_manager._do_immediate_shedding()
+            await hass.async_block_till_done()
+
+            assert vtherm.power_manager.is_overpowering_detected is False
+            assert vtherm.preset_mode == VThermPreset.BOOST
+            assert vtherm.target_temperature == 21.0
+            assert mock_climate.hvac_mode == VThermHvacMode_HEAT
 
         vtherm.remove_thermostat()
     finally:
