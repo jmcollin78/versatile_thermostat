@@ -1036,3 +1036,64 @@ async def test_over_valve_incremente_energy(
     assert energy_sensor.state == pytest.approx(10.0)
 
     vtherm.remove_thermostat()
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_over_valve_safety_power_and_energy(hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_valve: MockNumber):  # pylint: disable=unused-argument
+    """In safety mode, the power percent, mean cycle power and energy follow the
+    safety default on_percent actually applied to the valve, not the calculated one."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="OverValveSafetyEnergy",
+        unique_id="overValveSafetyEnergy",
+        data={
+            CONF_NAME: "OverValveSafetyEnergy",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_VALVE,
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_UNDERLYING_LIST: ["number.mock_valve"],
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_TPI_COEF_INT: 0.5,
+            CONF_TPI_COEF_EXT: 0.0,
+            CONF_AUTO_REGULATION_DTEMP: 0,
+            CONF_AUTO_REGULATION_PERIOD_MIN: 0,
+            CONF_DEVICE_POWER: 120,
+            CONF_USE_WINDOW_FEATURE: False,
+            CONF_USE_MOTION_FEATURE: False,
+            CONF_USE_POWER_FEATURE: False,
+            CONF_USE_PRESENCE_FEATURE: False,
+            CONF_SAFETY_DELAY_MIN: 5,
+            CONF_SAFETY_MIN_ON_PERCENT: 0.3,
+            CONF_SAFETY_DEFAULT_ON_PERCENT: 0.1,
+            CONF_AC_MODE: False,
+        },
+    )
+    vtherm: ThermostatOverValve = await create_thermostat(hass, entry, "climate.overvalvesafetyenergy", temps=default_temperatures)
+    power_percent_sensor = search_entity(hass, "sensor.overvalvesafetyenergy_power_percent", "sensor")
+    assert power_percent_sensor is not None
+    now = datetime.now(tz=get_tz(hass))
+
+    await send_ext_temperature_change_event(vtherm, 10, now)
+    await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
+    await vtherm.async_set_preset_mode(VThermPreset.COMFORT)  # target 19
+
+    # An outdated room temperature with a high demand starts the safety mode
+    await send_temperature_change_event(vtherm, 15, now - timedelta(minutes=6))
+    await wait_for_local_condition(lambda: vtherm.safety_state is STATE_ON)
+    await wait_for_local_condition(lambda: fake_underlying_valve.native_value == 10)
+
+    assert vtherm.proportional_algorithm.calculated_on_percent == 1.0
+    assert vtherm.on_percent == 0.1
+    assert vtherm.power_percent == 10
+    assert vtherm.power_manager.mean_cycle_power == pytest.approx(12.0)
+    await power_percent_sensor.async_my_climate_changed()
+    assert power_percent_sensor.state == pytest.approx(10.0)
+
+    # 12 W during a 5-minute cycle -> 1.0 Wh
+    vtherm._total_energy = 0  # pylint: disable=protected-access
+    vtherm.incremente_energy()
+    assert vtherm.total_energy == pytest.approx(1.0)
+
+    vtherm.remove_thermostat()
