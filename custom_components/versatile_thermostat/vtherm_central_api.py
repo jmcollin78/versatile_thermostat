@@ -2,6 +2,7 @@
 
 import asyncio
 
+from vtherm_api import InterfaceCentralBoilerRuntime
 from vtherm_api.interfaces import InterfaceFeatureManagerFactory
 from vtherm_api.log_collector import get_vtherm_logger
 from vtherm_api.vtherm_api import VThermAPI
@@ -245,7 +246,7 @@ class VersatileThermostatAPI(VThermAPI):
         if len([val for val in self.hass.data[DOMAIN].values() if isinstance(val, ConfigEntry)]) == 0:
             # The plugin registrations live in the API instance: keep it while plugins are registered
             # (else a reload of the last entry would lose them until the next HA restart)
-            registrations = len(self.list_feature_managers()) + len(self.list_prop_algorithms())
+            registrations = len(self.list_feature_managers()) + len(self.list_prop_algorithms()) + (1 if self.get_central_boiler_decider() is not None else 0)
             if registrations > 0:
                 _LOGGER.debug("No more entries but %d plugin registration(s) -> Keep the API in DOMAIN", registrations)
             elif self._has_global_config:
@@ -292,3 +293,7 @@ class VersatileThermostatAPI(VThermAPI):
     def central_boiler_manager(self) -> any:
         """Returns the central boiler manager"""
         return self._central_boiler_manager
+
+    def _get_central_boiler_runtime(self) -> InterfaceCentralBoilerRuntime:
+        """The central boiler as the vtherm_api facade reaches it: a registered decider is asked at each decision"""
+        return self._central_boiler_manager.decision
