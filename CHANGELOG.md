@@ -4,6 +4,13 @@ All notable changes to Versatile Thermostat are recorded in this file. It is the
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow `MAJOR.MINOR.PATCH`. Versions are listed newest first. The published releases, their assets, the complete list of merged pull requests and the comparison links between versions are on the [GitHub releases page](https://github.com/jmcollin78/versatile_thermostat/releases/).
 
+## [13.1.0] - 2026-12-26
+
+- **Reliable restart commands for `over_climate` thermostats**: heat and cool modes sent during restart are carried by the next temperature command instead of racing with a separate HVAC mode command. A delayed 2-second check restores the mode and setpoint sequentially when needed, and a reported `off` state is repaired only when the incorrect-state repair option is enabled and is bounded to avoid repeated repairs (#2325, fixes #2310 and #2336).
+- **Over `over_climate_valve` thermostats**: valve recalibration sends heat before the valve moves, and regulation sends an unchanged setpoint when a pending mode still needs to be applied (#2325).
+- **Redundant setpoint suppression**: the 2-second repair skips a temperature resend when the underlying climate already reports the expected mode and setpoint, while missing or conflicting state is repaired normally (#2325, fixes #2336).
+- **External hooks and bounded repairs**: mode, setpoint and recalibration commands remain observable by plugins, and incorrect-mode repair stops after the configured bounded attempts instead of flapping indefinitely (#2325).
+
 ## [13.0.2] - 2026-12-25
 
 - **Power shedding and auto-start/stop interaction on `over_climate`**: fixed an infinite loop and premature shedding cancellation when power shedding (`overpowering`) is active alongside `vtherm_auto_start_stop`. Overpowering is cleared only when power returns within limits or when the requested mode becomes `off`/`sleep`, auto-start/stop is suspended while shedding is active, hidden presets (`power`, `safety`) do not reset the auto-start/stop switch delay, shed climate underlyings do not receive stale `set_temperature` commands while off and restart once shedding ends, and `update_states()` coalesces same-task re-entrant refreshes (#2413, fixes #2412).
