@@ -1898,11 +1898,12 @@ async def test_over_climate_valve_period_keeps_deferred_recalculate(hass: HomeAs
     await hass.async_block_till_done()
 
 
-def _valve_underlying(last_sent_temperature: float, clamp=None) -> SimpleNamespace:
+def _valve_underlying(last_sent_temperature: float, clamp=None, is_mode_pending: bool = False) -> SimpleNamespace:
     """Build the minimal underlying climate used by the valve setpoint tests"""
     under = SimpleNamespace(
         entity_id="climate.trv",
         is_initialized=True,
+        is_mode_pending=is_mode_pending,
         last_sent_temperature=last_sent_temperature,
         underlying_target_temperature=last_sent_temperature,
         clamp_sent_value=clamp if clamp is not None else (lambda value: value),
@@ -1944,6 +1945,16 @@ async def test_over_climate_valve_sends_a_setpoint_rounded_to_the_device_step():
     await ThermostatOverClimateValve._send_regulated_temperature(vtherm, force=True)
 
     under.set_temperature.assert_not_awaited()
+
+
+async def test_over_climate_valve_sends_an_unchanged_setpoint_when_a_mode_is_pending():
+    """A pending heat/cool travels with the setpoint, so it is sent even when the device already received it"""
+    under = _valve_underlying(last_sent_temperature=19.0, is_mode_pending=True)
+    vtherm = _valve_vtherm(under, target_temperature=19.0)
+
+    await ThermostatOverClimateValve._send_regulated_temperature(vtherm, force=True)
+
+    under.set_temperature.assert_awaited_once_with(19.0, 30, 7, command_cause=None)
 
 
 async def test_over_climate_valve_sends_a_new_setpoint():

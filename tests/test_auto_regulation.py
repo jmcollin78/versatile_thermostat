@@ -1019,14 +1019,15 @@ async def test_over_climate_no_set_temperature_in_fan_only_or_dry(
         assert result is False
         mock_service_call.assert_not_called()
 
-        # Switching back to COOL must send set_hvac_mode and resume sending set_temperature
+        # Switching back to COOL sends no separate set_hvac_mode: the mode travels with the set_temperature that resumes
         now = now + timedelta(minutes=2)
         entity._set_now(now)
         await entity.async_set_hvac_mode(VThermHvacMode_COOL)
         await hass.async_block_till_done()
 
         services_called = [c.args[1] for c in mock_service_call.call_args_list]
-        assert "set_hvac_mode" in services_called
-        assert "set_temperature" in services_called
+        assert "set_hvac_mode" not in services_called
+        set_temperature_data = [c.args[2] for c in mock_service_call.call_args_list if c.args[1] == "set_temperature"]
+        assert [data.get("hvac_mode") for data in set_temperature_data] == [str(VThermHvacMode_COOL)]
 
     entity.remove_thermostat()
