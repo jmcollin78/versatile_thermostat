@@ -81,9 +81,9 @@ async def test_over_climate_set_temperature_with_hvac_mode_turns_on_vtherm(
     assert entity.requested_state.target_temperature == 19
     assert entity.vtherm_preset_mode == VThermPreset.NONE
 
+    # the restart sends the mode and the setpoint in a single set_temperature call
     assert [call.args for call in mock_under_call.call_args_list] == [
-        (CLIMATE_DOMAIN, SERVICE_SET_HVAC_MODE, {ATTR_ENTITY_ID: "climate.mock_climate", "hvac_mode": HVACMode.HEAT}),
-        (CLIMATE_DOMAIN, SERVICE_SET_TEMPERATURE, {ATTR_ENTITY_ID: "climate.mock_climate", ATTR_TEMPERATURE: 19}),
+        (CLIMATE_DOMAIN, SERVICE_SET_TEMPERATURE, {ATTR_ENTITY_ID: "climate.mock_climate", ATTR_TEMPERATURE: 19, "hvac_mode": HVACMode.HEAT}),
     ]
 
     entity.remove_thermostat()
