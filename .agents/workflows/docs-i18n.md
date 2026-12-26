@@ -1,7 +1,7 @@
 # Documentation and translations
 
 ## Documentation layout
-- `documentation/<lang>/`: user documentation, one folder per language: `en`, `fr`, `de`, `cs`, `pl`. Same file names in each (feature pages `feature-*.md`, `over-*.md`, `reference.md`, `troubleshooting.md`, `images/`, ...); some languages lag and lack pages that exist in `en` (compare with `ls documentation/en` against the other folders, or `diff -rq`).
+- `documentation/<lang>/`: user documentation, one folder per language: `en`, `fr`, `de`, `cs`, `pl`. Same file names in each (feature pages `feature-*.md`, `over-*.md`, `reference.md`, `troubleshooting.md`, `images/`, ...); some languages may lag and lack pages that exist in `en` (compare with `ls documentation/en` against the other folders, or `diff -rq`). `feature-llm-mcp.md` is maintained in `en`, `fr`, `de`, `cs` and `pl`.
 - `openspec/specs/`: current behavioural requirements managed by OpenSpec. Planned requirement changes are recorded in `openspec/changes/` and merged into the baseline when archived; these are not user documentation and are not part of translation parity.
 - Source language: no single declared source (unverified). English is the most complete folder and the reference for parity checks. The project authors in French or English and the translation agent profile in `.github/agents/` translates French to English. Write or update English and French together, then propagate to `de`, `cs`, `pl`.
 - `README.md`, `CONTRIBUTING.md` (English) and `README-<lang>.md`, `CONTRIBUTING-<lang>.md` for `fr`, `de`, `cs`, `pl`. Each README carries a language switch line near the top listing all five READMEs; keep it identical in every language.

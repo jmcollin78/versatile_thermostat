@@ -4,6 +4,7 @@
   - [Princip](#princip)
   - [Konfigurace](#konfigurace)
     - [Jak najít správnou akci?](#jak-najít-správnou-akci)
+  - [Rozhodování pluginem](#rozhodování-pluginem)
   - [Události](#události)
   - [Varování](#varování)
 
@@ -83,6 +84,18 @@ V YAML režimu:
 Služba k nakonfigurování bude pak: `climate.sonoff/climate.set_hvac_mode/hvac_mode:heat` (všimněte si odstranění mezer v `hvac_mode:heat`).
 
 Udělejte totéž pro službu vypnutí a jste připraveni.
+
+## Rozhodování pluginem
+
+Plugin postavený na balíčku [`vtherm_api`](https://github.com/jmcollin78/vtherm_api) může o kotli rozhodovat místo obou prahů. Kromě centrálního kotle nastaveného výše, s jeho akcí pro aktivaci nebo deaktivaci, se ve _VTherm_ pro to nic nenastavuje: plugin se zaregistruje sám a zaregistrovat se může jen jeden plugin. Dokud je zaregistrován:
+
+1. _VTherm_ se při každém rozhodnutí ptá pluginu, zda má kotel topit. Plugin odpoví zapnout nebo vypnout, nebo nechá rozhodnutí na prazích,
+2. _VTherm_ dál volá akce pro aktivaci a deaktivaci, používá zpoždění aktivace a keep-alive, aktualizuje `binary_sensor.central_configuration_central_boiler` a posílá níže popsané [události](#události): mění se jen to, kdo rozhoduje,
+3. prahy rozhodují znovu, jakmile jim plugin rozhodnutí ponechá, selže nebo je odebrán. Vypnutí nemá zpoždění, takže opětovné načtení pluginu může kotel vypnout a znovu zapnout,
+4. dokud centrální konfigurace není načtena (například během jejího opětovného načítání), plugin není dotazován a kotel si ponechá svůj stav. Pokud je centrální kotel v centrální konfiguraci vypnut, kotel v tomto stavu zůstane a nastavený keep-alive dál opakuje jeho poslední příkaz, dokud se centrální kotel znovu nezapne nebo se Home Assistant nerestartuje,
+5. v lozích obsahuje řádek `NEW EVENT` ohlašující aktivaci nebo deaktivaci text `decided by` následovaný názvem modulu a třídy rozhodovače pluginu, pokud byla použita odpověď pluginu.
+
+_VTherm_ k rozhodnutí pluginu nepřidává žádné vlastní pravidlo; například nekontroluje, zda nějaký radiátor požaduje topení. Ponechte prahy na hodnotách, které jsou samy o sobě bezpečné: převezmou řízení, kdykoli plugin nerozhoduje. Pluginy jsou uvedeny v [katalogu pluginů](https://www.versatile-thermostat.org/en/plugins/) na webu.
 
 ## Události
 

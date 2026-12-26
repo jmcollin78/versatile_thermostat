@@ -34,7 +34,12 @@ class FeatureTimedPresetManager(BaseFeatureManager):
     """The implementation of the TimedPreset feature.
 
     This feature allows forcing a preset for a given duration.
-    When the duration expires, the original preset (from requested_state) is restored.
+
+    The forced preset is an effective preset only: the desired preset
+    (requested_state.preset) is never changed by this manager, so the preset in force
+    when the timed preset ends is the one the thermostat applies. A preset selected
+    during the timer therefore survives its end, and a manual override reverts to the
+    desired preset it displaced.
     """
 
     unrecorded_attributes = frozenset(
@@ -49,7 +54,10 @@ class FeatureTimedPresetManager(BaseFeatureManager):
 
         self._is_timed_preset_active: bool = False
         self._timed_preset: VThermPreset | None = None
-        self._original_preset: VThermPreset | None = None
+        # The desired preset displaced by a temporary manual change, restored when the
+        # manual override ends. It is only set for a manual-override lineage: its
+        # presence is what tells an override apart from a plain timed preset.
+        self._manual_override_revert_preset: VThermPreset | None = None
         self._timed_preset_end_time: datetime | None = None
         self._cancel_timer: Any | None = None
         self._expiration_paused: bool = False
@@ -99,7 +107,7 @@ class FeatureTimedPresetManager(BaseFeatureManager):
 
         end_time_str = manager_attr.get("end_time")
         preset_str = manager_attr.get("preset")
-        original_preset_str = manager_attr.get("original_preset")
+        legacy_original_preset_str = manager_attr.get("original_preset")
 
         if not end_time_str or not preset_str:
             return
@@ -109,8 +117,12 @@ class FeatureTimedPresetManager(BaseFeatureManager):
             end_time = datetime.fromisoformat(end_time_str)
             now = self._vtherm.now
             timed_preset = VThermPreset(preset_str)
-            original_preset = VThermPreset(original_preset_str) if original_preset_str else None
             is_manual_override = bool(manager_attr.get("is_manual_override", False))
+            # The original_preset attribute only describes the desired preset displaced by
+            # a manual change. For a plain timed preset it was a pre-timer snapshot that no
+            # longer drives anything, so it is ignored and the desired preset restored from
+            # requested_state is authoritative.
+            manual_override_revert_preset = VThermPreset(legacy_original_preset_str) if is_manual_override and legacy_original_preset_str else None
             resume_preset_str = manager_attr.get("resume_preset")
             resume_end_time_str = manager_attr.get("resume_end_time")
             resume_preset = VThermPreset(resume_preset_str) if resume_preset_str else None
@@ -119,7 +131,7 @@ class FeatureTimedPresetManager(BaseFeatureManager):
             # 3. Re-populate internal manager variables
             self._is_timed_preset_active = True
             self._timed_preset = timed_preset
-            self._original_preset = original_preset
+            self._manual_override_revert_preset = manual_override_revert_preset
             self._timed_preset_end_time = end_time
             self._is_manual_override = is_manual_override
             self._resume_preset = resume_preset
@@ -127,9 +139,8 @@ class FeatureTimedPresetManager(BaseFeatureManager):
 
             # 4. Reschedule the expiration task if time remains
             if end_time > now:
-                # While the timed preset is active, requested_state must carry it so
-                # other managers like auto start/stop recalculate from the forced preset.
-                self._vtherm.requested_state.set_preset(self._timed_preset)
+                # The desired preset is not overwritten: the effective preset is derived by
+                # StateManager, which keeps the timed preset in force until its end.
                 _LOGGER.info("%s - Resuming timed preset %s. Reverting at %s", self, preset_str, end_time)
                 self._cancel_timer = async_track_point_in_time(
                     self._hass,
@@ -183,12 +194,12 @@ class FeatureTimedPresetManager(BaseFeatureManager):
         # Cancel any existing timer
         self._cancel_timed_preset_timer()
 
-        # Capture the original preset before overriding it
-        if not self._is_timed_preset_active:
-            self._original_preset = self._vtherm.requested_state.preset
-
-        # A timed preset set during a manual override replaces it
+        # A regular timed preset is only an effective override; the desired preset
+        # remains in requested_state and is applied when this timer ends.
+        # A timed preset set during a manual override replaces it: the displaced desired
+        # preset is dropped, so the end of this timed preset applies the desired preset.
         self._is_manual_override = False
+        self._manual_override_revert_preset = None
         self._resume_preset = None
         self._resume_end_time = None
 
@@ -225,28 +236,29 @@ class FeatureTimedPresetManager(BaseFeatureManager):
         self._cancel_timed_preset_timer()
 
         if not self._is_timed_preset_active:
-            self._original_preset = previous_preset
+            self._manual_override_revert_preset = previous_preset
         elif not self._is_manual_override:
             # A regular timed preset is interrupted: remember it to resume it later
             self._resume_preset = self._timed_preset
             self._resume_end_time = self._timed_preset_end_time
-        # else a manual override is already active: keep the original preset and the resume record
+        # else a manual override is already active: keep the displaced preset and the resume record
 
         self._is_manual_override = True
         await self._activate_timed_preset(VThermPreset.NONE, self._vtherm.now + timedelta(minutes=duration_minutes), duration_minutes, command_cause)
         return True
 
     async def _activate_timed_preset(self, preset: VThermPreset, end_time: datetime, duration_minutes: float, command_cause: str | None = None):
-        """Activate the timed preset until end_time, schedule its end and update the VTherm"""
+        """Activate the timed preset until end_time, schedule its end and update the VTherm.
+
+        The desired preset is not written: the effective preset is derived by StateManager
+        from the active timed preset, and the desired preset stays owned by the user or
+        the caller. Writing it here would overwrite a preset selected during the timer.
+        """
         self._timed_preset = preset
         self._timed_preset_end_time = end_time
         self._is_timed_preset_active = True
         # A new timer is scheduled below: an expiration paused by a pending underlying setpoint no longer applies
         self._expiration_paused = False
-
-        # Keep requested_state aligned with the timed preset while it is active so
-        # state recalculation uses the forced preset even if HVAC is currently off.
-        self._vtherm.requested_state.set_preset(preset)
 
         # Schedule the end of timed preset
         self._cancel_timer = async_track_point_in_time(
@@ -270,7 +282,7 @@ class FeatureTimedPresetManager(BaseFeatureManager):
                 "preset": str(preset),
                 "duration_minutes": duration_minutes,
                 "end_time": self._timed_preset_end_time.isoformat(),
-                "original_preset": str(self._original_preset),
+                "original_preset": str(self._reported_original_preset),
                 "manual_override": self._is_manual_override,
             },
         )
@@ -421,7 +433,7 @@ class FeatureTimedPresetManager(BaseFeatureManager):
             self._hass.async_create_task(self._async_timed_preset_expired(self._timed_preset_end_time))
 
     async def _end_timed_preset(self, cancelled: bool = False):
-        """End the timed preset and restore the original preset.
+        """End the timed preset and apply the desired preset in force.
         At the end of a manual override, the interrupted timed preset is resumed if it is not over."""
         if not self._is_timed_preset_active:
             return
@@ -436,19 +448,21 @@ class FeatureTimedPresetManager(BaseFeatureManager):
 
         old_preset = self._timed_preset
         was_manual_override = self._is_manual_override
-        original_preset = self._original_preset
+        override_revert_preset = self._manual_override_revert_preset
         resume_preset = self._resume_preset
         resume_end_time = self._resume_end_time
 
         # Cancel the timer if still active
         self._cancel_timed_preset_timer()
 
-        # An explicit cancel never resumes: it goes back to the original preset
+        # An explicit cancel never resumes: it goes back to the desired preset
         resume = was_manual_override and not cancelled and resume_preset is not None and resume_end_time is not None and resume_end_time > self._vtherm.now
 
-        # Restore the original preset explicitly (handles the post-restart case)
-        if not resume and original_preset is not None:
-            self._vtherm.requested_state.set_preset(original_preset)
+        # Only a manual-override lineage writes a preset back: it restores the desired
+        # preset the temporary manual change displaced. A plain timed preset writes
+        # nothing, so calculate_current_preset falls back to the desired preset in force.
+        if not resume and override_revert_preset is not None:
+            self._vtherm.requested_state.set_preset(override_revert_preset)
 
         # Reset state
         self._reset_state()
@@ -473,13 +487,14 @@ class FeatureTimedPresetManager(BaseFeatureManager):
         )
 
         if resume:
-            # Resume the interrupted timed preset until its own end time, keeping the original preset
-            self._original_preset = original_preset
+            # Resume the interrupted timed preset until its own end time, keeping the
+            # desired preset its lineage displaced so it is applied when it ends
+            self._manual_override_revert_preset = override_revert_preset
             remaining_minutes = (resume_end_time - self._vtherm.now).total_seconds() / 60
             await self._activate_timed_preset(resume_preset, resume_end_time, remaining_minutes)
             return
 
-        # Force update of the thermostat state to restore original preset
+        # Force update of the thermostat state to apply the desired preset
         self._vtherm.requested_state.force_changed()
         await self._vtherm.update_states(force=True)
 
@@ -549,7 +564,7 @@ class FeatureTimedPresetManager(BaseFeatureManager):
         """Reset the timed preset and manual override state"""
         self._is_timed_preset_active = False
         self._timed_preset = None
-        self._original_preset = None
+        self._manual_override_revert_preset = None
         self._timed_preset_end_time = None
         self._is_manual_override = False
         self._resume_preset = None
@@ -567,7 +582,7 @@ class FeatureTimedPresetManager(BaseFeatureManager):
         return (
             self._is_timed_preset_active,
             self._timed_preset,
-            self._original_preset,
+            self._manual_override_revert_preset,
             self._timed_preset_end_time,
             self._is_manual_override,
             self._resume_preset,
@@ -581,7 +596,7 @@ class FeatureTimedPresetManager(BaseFeatureManager):
         (
             self._is_timed_preset_active,
             self._timed_preset,
-            self._original_preset,
+            self._manual_override_revert_preset,
             self._timed_preset_end_time,
             self._is_manual_override,
             self._resume_preset,
@@ -598,7 +613,7 @@ class FeatureTimedPresetManager(BaseFeatureManager):
                 "timed_preset_manager": {
                     "is_active": self._is_timed_preset_active,
                     "preset": str(self._timed_preset) if self._timed_preset else None,
-                    "original_preset": str(self._original_preset) if self._original_preset else None,
+                    "original_preset": str(self._reported_original_preset) if self._reported_original_preset else None,
                     "end_time": self._timed_preset_end_time.isoformat() if self._timed_preset_end_time else None,
                     "remaining_time_min": self.remaining_time_min,
                     "is_manual_override": self._is_manual_override,
@@ -607,6 +622,18 @@ class FeatureTimedPresetManager(BaseFeatureManager):
                 }
             }
         )
+
+    @property
+    def _reported_original_preset(self) -> VThermPreset | None:
+        """Return the preset the thermostat applies when the timed preset ends.
+
+        It is a live prediction in the start event and a fact in the attributes: the
+        displaced desired preset of a manual-override lineage, else the current desired
+        preset, which a selection during the timer updates.
+        """
+        if self._manual_override_revert_preset is not None:
+            return self._manual_override_revert_preset
+        return self._vtherm.requested_state.preset
 
     @property
     def remaining_time_min(self) -> int:

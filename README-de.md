@@ -27,12 +27,18 @@ Versatile Thermostat UI Card (Verfügbar auf [Github](https://github.com/jmcolli
 # Was ist neu?
 ![Neu](images/new-icon.png)
 
-## Release 13.0
+## Release 13.0.1
 
+- **Bereinigung des verwaisten Schalters für Änderungen der zugrunde liegenden Temperatur**: Beim Einrichten werden veraltete Registry-Einträge des Core-Schalters `switch.<thermostat>_follow_underlying_temp_change` entfernt; Plugin-eigene Schalter bleiben unverändert.
 - **Automatisches Starten/Stoppen verlässt den Kern**: Die integrierte Funktion entfällt — ihr Konfigurationsschritt und ihr Menüeintrag, ihr Algorithmus sowie der Freigabeschalter und die Auswahl des Stoppmodus, die sie bereitstellte. Automatisches Starten/Stoppen übernimmt das Plugin [vtherm_auto_start_stop](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_auto_start_stop), das damit der einzige Weg zu dieser Funktion ist.
-- **Bestehende Installationen werden migriert**: Die veralteten Konfigurationsschlüssel werden entfernt und die verwaisten Kern-Entitäten aus der Entitätsregistrierung gelöscht, sodass das Plugin seine Steuerelemente unter denselben Entitätskennungen neu anlegt. Karten, Automatisierungen und Skripte, die sie verwenden, bleiben unverändert.
+- **Automatische Lüftung verlässt den Kern**: Die integrierte Funktion für die automatische Lüftung, ihre Konfiguration und die Aktion `versatile_thermostat.set_auto_fan_mode` entfallen. Die automatische Lüftung übernimmt das Plugin [vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended).
+- **Erkennung von Heizungsausfällen verlässt den Kern**: Die integrierte Funktion, ihre Konfiguration und ihr Sensor entfallen. Sie übernimmt das Plugin [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/de/plugins/#jmcollin78/vtherm_heating_failure_detection). Die Entitätskennung des früheren Sensors, einschließlich eines benutzerdefinierten Namens, kann sich ändern.
+- **Plugins installieren und konfigurieren**: Jedes Plugin wird separat installiert und anschließend für die Thermostate konfiguriert, die es abdeckt.
+- **Bestehende Installationen werden migriert**: Bestehende Installationen des automatischen Starten/Stoppens werden automatisch migriert: Die veralteten Konfigurationsschlüssel werden entfernt und die verwaisten Kern-Entitäten aus der Entitätsregistrierung gelöscht, sodass das Plugin seine Steuerelemente unter denselben Entitätskennungen neu anlegt. Karten, Automatisierungen und Skripte, die sie verwenden, bleiben unverändert.
+- **Migration und Datenverlust**: Die Einstellungen für die automatische Lüftung und die Erkennung von Heizungsausfällen werden gelöscht und **nicht** in die Plugins übernommen: Konfigurieren Sie die Plugins erneut und aktualisieren Sie Automatisierungen, die auf die entfernten Entitäten oder die entfernte Aktion verweisen.
 - **Der Kern behält, was Plugin, Karten und Diagnosen lesen**: Ein gestoppter Thermostat meldet weiterhin seinen Grund für das automatische Starten/Stoppen, und die Attribute `is_auto_start_stop_configured` und `auto_start_stop_manager` sowie das Ereignis `versatile_thermostat_auto_start_stop_event` werden weiterhin bereitgestellt.
-- **Erkennungsstufe**: Die vom Kern gespeicherte Stufe wird nicht übernommen. Ein Thermostat, den das Plugin noch nicht abdeckt, startet mit der Standardstufe des Plugins; stellen Sie sie im Plugin ein.
+- **Erkennungsstufe**: Die von der Kern-Funktion gespeicherte Stufe wird nicht übernommen. Ein Thermostat, den das Plugin noch nicht abdeckt, startet mit der Standardstufe des Plugins; stellen Sie sie im Plugin ein.
+- **Kompatibilität mit `vtherm_dashboard`**: VTherm 13.0 ist für die Zusammenarbeit mit `vtherm_dashboard` v0.5.0 ausgelegt. Frühere Versionen von `vtherm_dashboard` können inkompatibel sein.
 
 Das vollständige Changelog ist [hier](CHANGELOG.md) verfügbar
 

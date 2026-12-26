@@ -11,7 +11,7 @@ import pytest
 from homeassistant.components.climate import DOMAIN as CLIMATE_DOMAIN
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, UnitOfPower
-from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.core import CoreState, Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
@@ -46,7 +46,7 @@ def _build_manager(
     deactivate: str = DEACTIVATE,
 ) -> FeatureCentralBoilerManager:
     """Build a ready manager whose demand comes from mocked sensors. The power threshold is 1500 W, the number threshold is disabled"""
-    manager = FeatureCentralBoilerManager(hass, MagicMock())
+    manager = FeatureCentralBoilerManager(hass, MagicMock(**{"get_central_boiler_decider.return_value": None}))
     manager._central_boiler_entity = MagicMock(entity_id="binary_sensor.central_boiler")
     manager.post_init(
         {
@@ -453,7 +453,12 @@ async def test_counter_listener_rearmed_for_current_participants(
             assert counter.native_value == 1
 
             published = []
-            cancel_tracking = async_track_state_change_event(hass, [added.entity_id], published.append)
+
+            @callback
+            def capture_event(event: Event) -> None:
+                published.append(event)
+
+            cancel_tracking = async_track_state_change_event(hass, [added.entity_id], capture_event)
             try:
                 with patch.object(counter, "async_write_ha_state", wraps=counter.async_write_ha_state) as writes:
                     _publish_boiler_climate(hass, "climate.added", action=HVACAction.IDLE)

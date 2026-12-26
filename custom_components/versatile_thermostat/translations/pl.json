@@ -650,6 +650,18 @@
           "max_closing_degree": "Maksymalna wartość stopnia zamknięcia zaworu. Powyżej tej wartości zawór nigdy nie zostanie zamknięty. Ustaw wartość tego parametru na `100`, aby całkowicie zamknąć zawór, jeśli ogrzewanie jest już niepotrzebne"
         }
       },
+      "sync_device_internal_temp": {
+        "title": "Synchronizuj wewnętrzną temperaturę urządzenia",
+        "description": "Konfiguracja umożliwiająca synchronizację temperatury wewnętrznej urządzeń bazowych z wybranymi encjami",
+        "data": {
+          "sync_with_calibration": "Zastosuj kalibrację offsetu",
+          "sync_entity_ids": "Identyfikatory encji używanych w synchronizacji"
+        },
+        "data_description": {
+          "sync_with_calibration": "Zaznacz, aby zastosować kalibrację offsetu podczas synchronizacji temperatury wewnętrznej. Odznacz, aby skopiować temperaturę bezpośrednio z wybranych encji.",
+          "sync_entity_ids": "Lista encji używanych do synchronizacji temperatury wewnętrznej urządzeń bazowych. Każde urządzenie bazowe musi mieć jedną taką encję. Jeśli pole wyboru jest zaznaczone, powinna to być encja kalibracji. W przeciwnym razie powinna to być encja temperatury. Obie encje mają typ numeryczny `number`."
+        }
+      },
       "humidity": {
         "title": "Wilgotność - {name}",
         "description": "Użyj zewnętrznego czujnika wilgotności. Wykryty czujnik: {humidity_detected}",
@@ -682,6 +694,7 @@
       "no_central_config": "Nie możesz wybrać konfiguracji centralnej z powodu jej braku. Aby jej użyć, najpierw musisz utworzyć termostat VTherm typu `Konfiguracja Centralna`.",
       "service_configuration_format": "Błędny format konfiguracji polecenia lub usługi",
       "valve_regulation_nb_entities_incorrect": "Liczba encji zaworu wymagana do jego regulacji powinna być równa ilości zaworów",
+      "sync_device_internal_temp_nb_entities_incorrect": "Liczba encji do synchronizacji temperatury wewnętrznej urządzenia powinna być równa liczbie urządzeń bazowych",
       "min_opening_degrees_format": "Oczekiwany separator przecinkowy listy lub dodatnia liczba całkowita. Przykład: 20, 25, 30",
       "max_opening_degrees_format": "Oczekiwana jest lista dodatnich liczb całkowitych między 0 a 100 oddzielonych przecinkami. Przykład: 80, 85, 90",
       "min_max_opening_degrees_inconsistent": "Dla każdego urządzenia bazowego max_opening_degrees musi być ściśle większy niż min_opening_degrees. Sprawdź swoją konfigurację.",
@@ -753,8 +766,63 @@
               "none": "Ręczny",
               "frost": "Ochrona przed mrozem"
             }
+          },
+          "fan_mode": {
+            "state": {
+              "auto": "Auto",
+              "one": "Wentylator 1",
+              "two": "Wentylator 2",
+              "three": "Wentylator 3",
+              "four": "Wentylator 4",
+              "five": "Wentylator 5"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "auto": "Automatyczny",
+              "swing": "Oscylacja",
+              "one": "Oscylacja 1",
+              "two": "Oscylacja 2",
+              "three": "Oscylacja 3",
+              "four": "Oscylacja 4",
+              "five": "Oscylacja 5"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "auto": "Automatyczny",
+              "swing": "Oscylacja",
+              "left": "Lewo",
+              "leftcentre": "Lewy środek",
+              "centre": "Środek",
+              "rightcentre": "Prawy środek",
+              "right": "Prawo"
+            }
           }
         }
+      }
+    },
+    "binary_sensor": {
+      "safety_state": {
+        "name": "Stan zabezpieczenia"
+      },
+      "overpowering_state": {
+        "name": "Stan przeciążenia"
+      },
+      "window_state": {
+        "name": "Stan okna"
+      },
+      "motion_state": {
+        "name": "Stan ruchu"
+      },
+      "presence_state": {
+        "name": "Stan obecności"
+      },
+      "window_bypass_state": {
+        "name": "Obejście okna"
+      },
+      "central_boiler_state": {
+        "name": "Kocioł centralny"
       }
     },
     "sensor": {
@@ -912,6 +980,24 @@
         "code": {
           "name": "Kod blokady",
           "description": "Opcjonalny kod blokady"
+        }
+      }
+    },
+    "download_logs": {
+      "name": "Pobierz logi",
+      "description": "Zbiera i pobiera przefiltrowane logi dla encji VTherm.",
+      "fields": {
+        "log_level": {
+          "name": "Poziom logów",
+          "description": "Minimalny poziom logów, który ma zostać uwzględniony"
+        },
+        "period_start": {
+          "name": "Początek okresu",
+          "description": "Początek okresu wyodrębniania logów"
+        },
+        "period_end": {
+          "name": "Koniec okresu",
+          "description": "Koniec okresu wyodrębniania logów"
         }
       }
     }

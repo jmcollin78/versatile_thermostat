@@ -5,6 +5,7 @@
     "step": {
       "user": {
         "title": "Тип универсального термостата",
+        "description": "Выберите тип термостата, который хотите создать",
         "data": {
           "thermostat_type": "Тип термостата"
         },
@@ -30,6 +31,7 @@
           "valve_regulation": "Конфигурация регулировки клапана",
           "sync_device_internal_temp": "Синхронизация температуры устройства",
           "lock": "Управление блокировкой",
+          "humidity": "Влажность",
           "finalize": "Все готово",
           "configuration_not_complete": "Конфигурация не завершена",
           "auto_tpi_configuration": "Auto TPI - Настройки"
@@ -40,12 +42,15 @@
         "description": "Функция блокировки предотвращает изменения в конфигурации термостата из пользовательского интерфейса или автоматизаций, сохраняя при этом работоспособность термостата.",
         "data": {
           "use_lock_central_config": "Использовать центральную конфигурацию блокировки",
+          "lock_code": "Необязательный PIN-код (4 цифры)",
           "lock_users": "Блокировка будет предотвращать команды от пользователей",
-          "lock_automations": "Блокировка будет предотвращать команды от автоматизаций и интеграций (например, планировщика)"
+          "lock_automations": "Блокировка будет предотвращать команды от автоматизаций и интеграций (например, планировщика)",
+          "auto_relock_sec": "Задержка автоматической блокировки"
         },
         "data_description": {
           "use_lock_central_config": "Отметьте, чтобы использовать центральную конфигурацию блокировки. Снимите флажок, чтобы использовать специальную конфигурацию блокировки для этого VTherm",
-          "lock_code": "Пин-код для разблокировки термостата (4 цифры)"
+          "lock_code": "Пин-код для разблокировки термостата (4 цифры)",
+          "auto_relock_sec": "Задержка в секундах перед автоматической повторной блокировкой после разблокировки. Установите 0, чтобы отключить. По умолчанию 30 секунд."
         }
       },
       "main": {
@@ -306,6 +311,18 @@
           "sync_entity_ids": "The list of the entities used to synchronize the internal temperature of the underlying devices. There should be one per underlying device. Should be a calibration entity if checkbox is selected or a temperature entity otherwise. Both are `number` entities."
         }
       },
+      "humidity": {
+        "title": "Влажность",
+        "description": "Использовать внешний датчик влажности. Обнаруженный датчик: {humidity_detected}",
+        "data": {
+          "use_humidity_feature": "Использовать датчик влажности",
+          "humidity_sensor_entity_id": "Датчик влажности"
+        },
+        "data_description": {
+          "use_humidity_feature": "Отключите эту опцию, чтобы использовать только влажность базового климатического устройства.",
+          "humidity_sensor_entity_id": "Оставьте пустым, чтобы автоматически использовать обнаруженный датчик."
+        }
+      },
       "auto_tpi_configuration": {
         "title": "Auto TPI - Настройки",
         "description": "Общие настройки обучения Auto TPI.",
@@ -342,6 +359,7 @@
     "step": {
       "user": {
         "title": "Тип - {name}",
+        "description": "Выберите тип термостата, который хотите создать",
         "data": {
           "thermostat_type": "Тип термостата"
         },
@@ -367,6 +385,7 @@
           "valve_regulation": "Конфигурация регулировки клапана",
           "sync_device_internal_temp": "Синхронизация температуры устройства",
           "lock": "Управление блокировкой",
+          "humidity": "Влажность",
           "finalize": "Все готово",
           "configuration_not_complete": "Конфигурация не завершена"
         }
@@ -376,12 +395,15 @@
         "description": "Функция блокировки предотвращает изменения в конфигурации термостата из пользовательского интерфейса или автоматизаций, сохраняя при этом работоспособность термостата.",
         "data": {
           "use_lock_central_config": "Использовать центральную конфигурацию блокировки",
+          "lock_code": "Необязательный PIN-код (4 цифры)",
           "lock_users": "Блокировка будет предотвращать команды от пользователей",
-          "lock_automations": "Блокировка будет предотвращать команды от автоматизаций и интеграций (например, планировщика)"
+          "lock_automations": "Блокировка будет предотвращать команды от автоматизаций и интеграций (например, планировщика)",
+          "auto_relock_sec": "Задержка автоматической блокировки"
         },
         "data_description": {
           "use_lock_central_config": "Отметьте, чтобы использовать центральную конфигурацию блокировки. Снимите флажок, чтобы использовать специальную конфигурацию блокировки для этого VTherm",
-          "lock_code": "Пин-код для разблокировки термостата (4 цифры)"
+          "lock_code": "Пин-код для разблокировки термостата (4 цифры)",
+          "auto_relock_sec": "Задержка в секундах перед автоматической повторной блокировкой после разблокировки. Установите 0, чтобы отключить. По умолчанию 30 секунд."
         }
       },
       "main": {
@@ -515,6 +537,7 @@
           "window_auto_close_threshold": "Рекомендуемое значение: 0. Оставьте пустым, если автоматическое обнаружение не используется",
           "window_auto_max_duration": "Рекомендуемое значение: 60 (один час). Оставьте пустым, если автоматическое обнаружение не используется",
           "use_window_central_config": "Отметьте для использования центральной конфигурации окон. Снимите для использования специфичной конфигурации окон для этого VTherm",
+          "window_auto_open_threshold": "Рекомендуемое значение: между 3 и 10. Оставьте пустым, если автоматическое обнаружение не используется",
           "window_action": "Действие при обнаружении открытого окна"
         }
       },
@@ -641,6 +664,18 @@
           "sync_entity_ids": "The list of the entities used to synchronize the internal temperature of the underlying devices. There should be one per underlying device. Should be a calibration entity if checkbox is selected or a temperature entity otherwise. Both are `number` entities."
         }
       },
+      "humidity": {
+        "title": "Влажность - {name}",
+        "description": "Использовать внешний датчик влажности. Обнаруженный датчик: {humidity_detected}",
+        "data": {
+          "use_humidity_feature": "Использовать датчик влажности",
+          "humidity_sensor_entity_id": "Датчик влажности"
+        },
+        "data_description": {
+          "use_humidity_feature": "Отключите эту опцию, чтобы использовать только влажность базового климатического устройства.",
+          "humidity_sensor_entity_id": "Оставьте пустым, чтобы автоматически использовать обнаруженный датчик."
+        }
+      },
       "auto_tpi_configuration": {
         "title": "Auto TPI - Настройки - {name}",
         "description": "Общие настройки обучения Auto TPI.",
@@ -733,8 +768,63 @@
               "none": "Ручной",
               "frost": "Защита от замерзания"
             }
+          },
+          "fan_mode": {
+            "state": {
+              "auto": "Авто",
+              "one": "Вентилятор 1",
+              "two": "Вентилятор 2",
+              "three": "Вентилятор 3",
+              "four": "Вентилятор 4",
+              "five": "Вентилятор 5"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "auto": "Авто",
+              "swing": "Качание",
+              "one": "Качание 1",
+              "two": "Качание 2",
+              "three": "Качание 3",
+              "four": "Качание 4",
+              "five": "Качание 5"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "auto": "Авто",
+              "swing": "Качание",
+              "left": "Слева",
+              "leftcentre": "Слева по центру",
+              "centre": "По центру",
+              "rightcentre": "Справа по центру",
+              "right": "Справа"
+            }
           }
         }
+      }
+    },
+    "binary_sensor": {
+      "safety_state": {
+        "name": "Состояние безопасности"
+      },
+      "overpowering_state": {
+        "name": "Состояние перегрузки"
+      },
+      "window_state": {
+        "name": "Состояние окна"
+      },
+      "motion_state": {
+        "name": "Состояние движения"
+      },
+      "presence_state": {
+        "name": "Состояние присутствия"
+      },
+      "window_bypass_state": {
+        "name": "Обход окна"
+      },
+      "central_boiler_state": {
+        "name": "Центральный котел"
       }
     },
     "sensor": {
@@ -850,6 +940,66 @@
         "reinitialise": {
           "name": "Сбросить данные обучения",
           "description": "Сбросить все данные обучения при включении режима Auto TPI (по умолчанию true)"
+        }
+      }
+    },
+    "set_tpi_parameters": {
+      "name": "Set TPI parameters",
+      "description": "Change the TPI parameters",
+      "fields": {
+        "minimal_activation_delay": {
+          "name": "Minimal Activation delay",
+          "description": "Delay in seconds under which the equipment will not be activated"
+        },
+        "minimal_deactivation_delay": {
+          "name": "Minimal Deactivation delay",
+          "description": "Delay in seconds under which the equipment will be kept active"
+        },
+        "tpi_threshold_low": {
+          "name": "Low TPI threshold",
+          "description": "Threshold in ° under which the TPI algorithm will be on. 0 means no threshold"
+        },
+        "tpi_threshold_high": {
+          "name": "High TPI threshold",
+          "description": "Threshold in ° above which the TPI algorithm will be off. 0 means no threshold"
+        }
+      }
+    },
+    "lock": {
+      "name": "Блокировка",
+      "description": "Locks the thermostat, preventing any changes to its configuration from UI or automations.",
+      "fields": {
+        "code": {
+          "name": "Lock code",
+          "description": "The optional lock code"
+        }
+      }
+    },
+    "unlock": {
+      "name": "Разблокировка",
+      "description": "Unlocks the thermostat, allowing changes to its configuration.",
+      "fields": {
+        "code": {
+          "name": "Lock code",
+          "description": "The optional lock code"
+        }
+      }
+    },
+    "download_logs": {
+      "name": "Download logs",
+      "description": "Collect and download filtered logs for a VTherm entity.",
+      "fields": {
+        "log_level": {
+          "name": "Log level",
+          "description": "Minimum log level to include"
+        },
+        "period_start": {
+          "name": "Period start",
+          "description": "Start of the extraction period"
+        },
+        "period_end": {
+          "name": "Period end",
+          "description": "End of the extraction period"
         }
       }
     }

@@ -27,12 +27,18 @@ Versatile Thermostat UI Card (Available on [Github](https://github.com/jmcollin7
 # What's New?
 ![New](images/new-icon.png)
 
-## Release 13.0
+## Release 13.0.1
 
+- **Orphaned follow-underlying switch cleanup**: obsolete core `switch.<thermostat>_follow_underlying_temp_change` entries are removed from the entity registry on setup; plugin-owned switches are left unchanged.
 - **Auto-start/stop leaves the core**: the built-in auto-start/stop feature is removed — its configuration step and menu entry, its algorithm, and the enable switch and stop-mode selector it published. Auto-start/stop is provided by the [vtherm_auto_start_stop](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_auto_start_stop) plugin, which becomes the only way to use it.
-- **Existing installations are migrated**: the obsolete configuration keys are dropped and the orphaned core entities are removed from the entity registry, so the plugin recreates its controls under the same entity identifiers. Cards, automations and scripts that use them need no change.
+- **Auto-fan leaves the core**: the built-in auto-fan feature, its configuration and the `versatile_thermostat.set_auto_fan_mode` action are removed. Auto-fan is provided by the [vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended) plugin.
+- **Heating failure detection leaves the core**: the built-in feature, its configuration and its sensor are removed. It is provided by the [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/en/plugins/#jmcollin78/vtherm_heating_failure_detection) plugin. The entity ID of the former sensor, including any custom name, may change.
+- **Install and configure the plugins**: each plugin is installed separately, then configured for the thermostats it covers.
+- **Existing installations are migrated**: existing auto-start/stop installations migrate automatically: obsolete configuration keys are dropped and orphaned core entities are removed from the entity registry, so the plugin recreates its controls under the same entity identifiers. Cards, automations and scripts that use them need no change.
+- **Migration and data loss**: auto-fan and heating failure detection settings are deleted and **not** migrated to the plugins: configure the plugins again, and update automations that reference the removed entities or the removed action.
 - **The core keeps what the plugin, the cards and the diagnostics read**: a stopped thermostat still reports its auto-start/stop reason, and the `is_auto_start_stop_configured` and `auto_start_stop_manager` attributes and the `versatile_thermostat_auto_start_stop_event` event are still published.
 - **Detection level**: the level stored by the core feature is not handed over. A thermostat that the plugin does not cover yet starts at the plugin's default level; set it in the plugin.
+- **`vtherm_dashboard` compatibility**: VTherm 13.0 is designed to work with `vtherm_dashboard` v0.5.0. Earlier versions of `vtherm_dashboard` may be incompatible.
 
 The complete changelog is available [here](CHANGELOG.md)
 

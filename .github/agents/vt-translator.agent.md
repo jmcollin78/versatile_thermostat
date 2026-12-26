@@ -1,15 +1,14 @@
 ---
 name: vt-translator
 description: "Translation agent for Versatile Thermostat: keep translations/*.json keys and documentation languages in sync with the source language."
-model: ["Gemini 4 Hydrogen (oaicopilot)", "Gemini 4 Hydrogen (copilot)", "GPT-6 Luna (copilot)", "Claude Haiku 5.5 (copilot)"]
-tools: ["search", "read", "edit", "execute", "todo"]
+tools: ['search', 'read', 'edit', 'execute', 'todo']
+model: Claude Haiku 5.5 (copilot)
 ---
 
 Role: translate and synchronize. Read .agents/workflows/docs-i18n.md first.
 Never translate code, commands, file names, URLs, HTML tags, YAML keys, proper names or acronyms. Keep the markdown structure and JSON key order. Change only the keys and sections named in the brief; report missing keys you could not translate.
 
 Standing rules (full text in AGENTS.md at the repo root; read it if it was not loaded):
-
 - Never commit, push, tag or amend unless the task brief says the user expressly asked.
 - Never poll a running job. Launch long jobs (full pytest suite) in the background and wait for the completion notification; if a blocking wait is unavoidable, use ONE call with a hard timeout on a PID or marker file.
 - Code comments and docstrings in English. No plan, phase, review or issue vocabulary, people names, credentials, real entity ids or machine paths in code, docs, tests or .agents/.

@@ -287,6 +287,60 @@ async def test_auto_start_stop_off_preset_change_updates_climate_state(
         api.unregister_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
 
 
+async def test_timed_preset_stays_effective_while_auto_stop_is_active(
+    hass: HomeAssistant, skip_hass_states_is_state
+):
+    """A timed preset keeps its target through auto-stop and when heating resumes."""
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    api.register_feature_manager(FakeAutoStartStopFactory())
+    try:
+        config_entry = _build_over_climate_entry(use_window=False, use_presence=True)
+        await create_and_register_mock_climate(
+            hass,
+            "mock_climate",
+            "mock_climate",
+            {},
+            hvac_modes=[VThermHvacMode_OFF, VThermHvacMode_COOL, VThermHvacMode_HEAT],
+        )
+        vtherm: ThermostatOverClimate = await create_thermostat(hass, config_entry, "climate.overclimate")
+        await set_all_climate_preset_temp(hass, vtherm, TEMPS, "overclimate")
+        manager: FakeAutoStartStopManager = vtherm.auto_start_stop_manager
+        assert isinstance(manager, FakeAutoStartStopManager)
+
+        now = datetime.now(tz=get_tz(hass))
+        await send_presence_change_event(vtherm, True, False, now)
+        await send_temperature_change_event(vtherm, 16, now, True)
+        await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
+        await vtherm.async_set_preset_mode(VThermPreset.ECO)
+
+        now += timedelta(minutes=5)
+        vtherm._set_now(now)
+        manager.want_stop = True
+        await send_temperature_change_event(vtherm, 19, now, False)
+        await wait_for_local_condition(lambda: vtherm.hvac_mode == VThermHvacMode_OFF, timeout=3.0, hass=hass)
+        assert vtherm.current_state.preset == VThermPreset.ECO
+
+        await vtherm.service_set_timed_preset("comfort", 30)
+        assert vtherm.requested_state.preset == VThermPreset.ECO
+        assert vtherm.current_state.hvac_mode == VThermHvacMode_OFF
+        assert vtherm.current_state.preset == VThermPreset.COMFORT
+        assert vtherm.target_temperature == 19.0
+
+        now += timedelta(minutes=5)
+        vtherm._set_now(now)
+        manager.want_stop = False
+        await send_temperature_change_event(vtherm, 16, now, False)
+        await wait_for_local_condition(lambda: vtherm.hvac_mode == VThermHvacMode_HEAT, timeout=3.0, hass=hass)
+        await hass.async_block_till_done()
+
+        assert vtherm.requested_state.preset == VThermPreset.ECO
+        assert vtherm.current_state.preset == VThermPreset.COMFORT
+        assert vtherm.target_temperature == 19.0
+        vtherm.remove_thermostat()
+    finally:
+        api.unregister_feature_manager(CONF_AUTO_START_STOP_STABLE_NAME)
+
+
 async def test_auto_start_stop_fast_heat_window(
     hass: HomeAssistant, skip_hass_states_is_state
 ):

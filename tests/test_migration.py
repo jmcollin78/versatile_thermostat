@@ -497,3 +497,37 @@ async def test_auto_fan_cleanup_for_old_and_current_entries(hass: HomeAssistant,
     assert entry.data[CONF_THERMOSTAT_TYPE] == CONF_THERMOSTAT_CLIMATE
     notices = [record for record in caplog.records if "removed legacy auto fan settings" in record.message]
     assert len(notices) == int(mode == "auto_fan_high")
+
+
+async def test_follow_underlying_switch_removed_at_setup(hass: HomeAssistant):
+    """The orphaned core follow-underlying switch is removed, other entities are kept."""
+    from homeassistant.helpers import entity_registry as er
+
+    entry = MockConfigEntry(
+        version=2,
+        minor_version=6,
+        domain=DOMAIN,
+        title="Migration",
+        data={CONF_NAME: "Migration", CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CLIMATE},
+    )
+    other = MockConfigEntry(domain=DOMAIN, title="Other", data={CONF_NAME: "Other"})
+    entry.add_to_hass(hass)
+    other.add_to_hass(hass)
+    registry = er.async_get(hass)
+    legacy = _register_feature_entity(registry, entry, "switch.renamed_follow", "Old Name_follow_underlying_temp_change")
+    other_legacy = _register_feature_entity(registry, other, "switch.other_follow", "Other_follow_underlying_temp_change")
+    plugin = registry.async_get_or_create("switch", "vtherm_follow_device_changes", "plugin_follow_underlying_temp_change", config_entry=entry)
+    unrelated = _register_feature_entity(registry, entry, "switch.migration_other", "Migration_other_switch")
+
+    with patch("custom_components.versatile_thermostat.VersatileThermostatAPI.get_vtherm_api") as get_api, patch.object(
+        hass.config_entries, "async_forward_entry_setups", new_callable=AsyncMock
+    ):
+        get_api.return_value.init_vtherm_links = AsyncMock()
+        assert await async_setup_entry(hass, entry)
+        # A second setup (reload) is a no-op.
+        assert await async_setup_entry(hass, entry)
+
+    assert registry.async_get(legacy.entity_id) is None
+    assert registry.async_get(other_legacy.entity_id) == other_legacy
+    assert registry.async_get(plugin.entity_id) == plugin
+    assert registry.async_get(unrelated.entity_id) == unrelated

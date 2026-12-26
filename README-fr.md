@@ -7,7 +7,7 @@
 # Versatile Thermostat
 
 Ce fichier README est disponible en
-[Anglais](README.md) | [Français](README-fr.md) | [Allemand](README-de.md) | [Czech](README-cs.md) | [Polski](README-pl.md)
+[Anglais](README.md) | [Français](README-fr.md) | [Allemand](README-de.md) | [Tchèque](README-cs.md) | [Polski](README-pl.md)
 
 <p align="center">
 <img src="images/icon.png" />
@@ -30,12 +30,18 @@ Le composant Versatile Thermostat UI Card (Disponible sur [Github](https://githu
 
 ![Nouveau](images/new-icon.png)
 
-## Release 13.0
+## Release 13.0.1
 
+- **Nettoyage de l'ancien interrupteur de suivi de température** : lors de l'initialisation, les entrées obsolètes du registre pour l'interrupteur du cœur `switch.<thermostat>_follow_underlying_temp_change` sont supprimées ; les interrupteurs du plugin restent inchangés.
 - **Le démarrage/extinction automatique quitte le cœur** : la fonctionnalité intégrée est supprimée — son étape de configuration et son entrée de menu, son algorithme, ainsi que l'interrupteur d'activation et le sélecteur de mode d'arrêt qu'elle publiait. Le démarrage/extinction automatique est assuré par le plugin [vtherm_auto_start_stop](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_auto_start_stop), qui devient le seul moyen de l'utiliser.
-- **Les installations existantes sont migrées** : les clés de configuration obsolètes sont retirées et les entités orphelines du cœur sont supprimées du registre d'entités, afin que le plugin recrée ses contrôles sous les mêmes identifiants d'entité. Les cartes, les automatisations et les scripts qui les utilisent n'ont pas à être modifiés.
+- **L'auto-ventilation quitte le cœur** : la fonctionnalité intégrée d'auto-ventilation, sa configuration et l'action `versatile_thermostat.set_auto_fan_mode` sont supprimées. L'auto-ventilation est assurée par le plugin [vtherm_auto_fan_extended](https://github.com/jmcollin78/vtherm_auto_fan_extended).
+- **La détection de panne de chauffage quitte le cœur** : la fonctionnalité intégrée, sa configuration et son capteur sont supprimés. Elle est assurée par le plugin [vtherm_heating_failure_detection](https://www.versatile-thermostat.org/fr/plugins/#jmcollin78/vtherm_heating_failure_detection). L'identifiant d'entité de l'ancien capteur, y compris un nom personnalisé, peut changer.
+- **Installation et configuration des plugins** : chaque plugin s'installe séparément, puis se configure pour les thermostats qu'il couvre.
+- **Les installations existantes sont migrées** : les installations existantes de démarrage/extinction automatique sont migrées automatiquement : les clés de configuration obsolètes sont retirées et les entités orphelines du cœur sont supprimées du registre d'entités, afin que le plugin recrée ses contrôles sous les mêmes identifiants d'entité. Les cartes, les automatisations et les scripts qui les utilisent n'ont pas à être modifiés.
+- **Migration et perte de données** : les réglages de l'auto-ventilation et de la détection de panne de chauffage sont supprimés et **ne sont pas** repris par les plugins : configurez à nouveau les plugins, et mettez à jour les automatisations qui font référence aux entités ou à l'action supprimées.
 - **Le cœur conserve ce que lisent le plugin, les cartes et les diagnostics** : un thermostat arrêté continue d'indiquer sa raison de démarrage/extinction automatique, et les attributs `is_auto_start_stop_configured` et `auto_start_stop_manager` ainsi que l'événement `versatile_thermostat_auto_start_stop_event` restent publiés.
 - **Niveau de détection** : le niveau enregistré par la fonctionnalité du cœur n'est pas repris. Un thermostat que le plugin ne couvre pas encore démarre sur le niveau par défaut du plugin ; réglez-le dans le plugin.
+- **Compatibilité avec `vtherm_dashboard`** : VTherm 13.0 est conçu pour fonctionner avec `vtherm_dashboard` v0.5.0. Les versions antérieures de `vtherm_dashboard` peuvent être incompatibles.
 
 Le journal des modifications complet est accessible [ici](CHANGELOG.md)
 

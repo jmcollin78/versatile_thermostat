@@ -124,9 +124,11 @@ async def test_start_manual_override_from_preset(hass: HomeAssistant):
     assert manager.is_timed_preset_active is True
     assert manager.is_manual_override is True
     assert manager.timed_preset == VThermPreset.NONE
-    assert manager._original_preset == VThermPreset.COMFORT
+    assert manager._manual_override_revert_preset == VThermPreset.COMFORT
     assert manager.timed_preset_end_time == NOW + timedelta(minutes=60)
-    assert vtherm.requested_state.preset == VThermPreset.NONE
+    # The desired preset is not overwritten by the override
+    assert vtherm.requested_state.preset == VThermPreset.COMFORT
+    vtherm.requested_state.set_preset.assert_not_called()
     assert mock_track.call_args[0][2] == NOW + timedelta(minutes=60)
     vtherm.update_states.assert_called_with(force=True, _command_cause=None)
 
@@ -155,7 +157,7 @@ async def test_manual_override_restart_timer(hass: HomeAssistant):
         assert await manager.start_manual_override(VThermPreset.NONE) is True
 
     assert manager.timed_preset_end_time == NOW + timedelta(minutes=70)
-    assert manager._original_preset == VThermPreset.COMFORT
+    assert manager._manual_override_revert_preset == VThermPreset.COMFORT
     assert manager.is_manual_override is True
 
 
@@ -180,7 +182,11 @@ async def test_manual_override_expiry_restores_original(hass: HomeAssistant):
 
 
 async def test_manual_override_over_timed_preset_resumes(hass: HomeAssistant):
-    """Case 3a: the interrupted timed preset is resumed until its own end time"""
+    """Case 3a: the interrupted timed preset is resumed until its own end time.
+
+    The override captures no displaced preset here: the desired preset is not written by
+    the timed preset, so it stays in requested_state and the resumed preset ends on it.
+    """
     vtherm, manager = build_manager(hass, preset=VThermPreset.ECO)
     with patch("custom_components.versatile_thermostat.feature_timed_preset_manager.async_track_point_in_time") as mock_track:
         await manager.set_timed_preset(VThermPreset.BOOST, 120)
@@ -190,7 +196,8 @@ async def test_manual_override_over_timed_preset_resumes(hass: HomeAssistant):
         assert await manager.start_manual_override(VThermPreset.BOOST) is True
         assert manager._resume_preset == VThermPreset.BOOST
         assert manager._resume_end_time == boost_end
-        assert manager._original_preset == VThermPreset.ECO
+        assert manager._manual_override_revert_preset is None
+        assert vtherm.requested_state.preset == VThermPreset.ECO
         assert manager.timed_preset == VThermPreset.NONE
 
         vtherm.now = NOW + timedelta(minutes=91)
@@ -199,17 +206,27 @@ async def test_manual_override_over_timed_preset_resumes(hass: HomeAssistant):
         assert manager.is_timed_preset_active is True
         assert manager.timed_preset == VThermPreset.BOOST
         assert manager.timed_preset_end_time == boost_end
-        assert manager._original_preset == VThermPreset.ECO
+        assert manager._manual_override_revert_preset is None
         assert manager.is_manual_override is False
         assert manager._resume_preset is None
-        assert vtherm.requested_state.preset == VThermPreset.BOOST
+        # The resume does not write the desired preset: it stays the one in force
+        assert vtherm.requested_state.preset == VThermPreset.ECO
         assert mock_track.call_args[0][2] == boost_end
+        vtherm.requested_state.set_preset.assert_not_called()
+
+        vtherm.now = boost_end + timedelta(seconds=1)
+        assert await manager.refresh_state() is False
+        assert vtherm.requested_state.preset == VThermPreset.ECO
+        vtherm.requested_state.set_preset.assert_not_called()
 
     data = events_data(vtherm)
-    assert data[-2]["type"] == "end" and data[-2]["manual_override"] is True
-    assert data[-2]["restored_preset"] == str(VThermPreset.BOOST)
-    assert data[-1]["type"] == "start" and data[-1]["manual_override"] is False
-    assert data[-1]["preset"] == str(VThermPreset.BOOST)
+    assert data[-3]["type"] == "end" and data[-3]["manual_override"] is True
+    assert data[-3]["restored_preset"] == str(VThermPreset.BOOST)
+    assert data[-2]["type"] == "start" and data[-2]["manual_override"] is False
+    assert data[-2]["preset"] == str(VThermPreset.BOOST)
+    assert data[-2]["original_preset"] == str(VThermPreset.ECO)
+    assert data[-1]["type"] == "end"
+    assert data[-1]["restored_preset"] == str(VThermPreset.ECO)
 
 
 async def test_manual_override_over_timed_preset_expired_resume(hass: HomeAssistant):
@@ -237,7 +254,9 @@ async def test_set_timed_preset_replaces_manual_override(hass: HomeAssistant):
     assert manager.is_manual_override is False
     assert manager._resume_preset is None
     assert manager.timed_preset == VThermPreset.BOOST
-    assert manager._original_preset == VThermPreset.COMFORT
+    # A timed preset set during the override replaces it and drops the lineage:
+    # the end applies the desired preset, not the preset displaced by the override
+    assert manager._manual_override_revert_preset is None
 
 
 async def test_cancel_timed_preset_during_manual_override(hass: HomeAssistant):
@@ -384,6 +403,163 @@ async def test_set_temperature_duration_zero_unchanged(hass: HomeAssistant, skip
 
 @pytest.mark.parametrize("expected_lingering_tasks", [True])
 @pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_timed_preset_expiry_keeps_preset_selected_during_timer(
+    hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch
+):
+    """A preset selected during a timed preset is the desired preset applied at expiry."""
+    entity = await setup_vtherm_in_comfort(hass)
+    await entity.async_set_preset_mode(VThermPreset.ECO)
+
+    with patch.object(entity, "send_event", wraps=entity.send_event) as send_event:
+        await entity.service_set_timed_preset("comfort", 30)
+        assert entity.preset_mode == VThermPreset.COMFORT
+
+        await entity.async_set_preset_mode(VThermPreset.BOOST)
+        assert entity.requested_state.preset == VThermPreset.BOOST
+        assert entity.preset_mode == VThermPreset.COMFORT
+
+        await expire_override(entity, 31)
+
+        assert entity.requested_state.preset == VThermPreset.BOOST
+        assert entity.preset_mode == VThermPreset.BOOST
+        assert entity.target_temperature == 21
+        assert entity.extra_state_attributes["timed_preset_manager"]["original_preset"] == str(VThermPreset.BOOST)
+
+    timed_events = [call.kwargs["data"] for call in send_event.call_args_list if call.kwargs.get("data", {}).get("type") in ("start", "end")]
+    assert timed_events[0]["type"] == "start"
+    assert timed_events[0]["original_preset"] == str(VThermPreset.ECO)
+    assert timed_events[-1]["type"] == "end"
+    assert timed_events[-1]["cause"] == "expired"
+    assert timed_events[-1]["restored_preset"] == str(VThermPreset.BOOST)
+    entity.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_timed_preset_cancel_keeps_preset_selected_during_timer(
+    hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch
+):
+    """Cancelling a timed preset applies the desired preset selected while it ran."""
+    entity = await setup_vtherm_in_comfort(hass)
+    await entity.async_set_preset_mode(VThermPreset.ECO)
+
+    with patch.object(entity, "send_event", wraps=entity.send_event) as send_event:
+        await entity.service_set_timed_preset("comfort", 30)
+        await entity.async_set_preset_mode(VThermPreset.BOOST)
+        assert entity.requested_state.preset == VThermPreset.BOOST
+        assert entity.preset_mode == VThermPreset.COMFORT
+
+        await entity.service_cancel_timed_preset()
+
+        assert entity.requested_state.preset == VThermPreset.BOOST
+        assert entity.preset_mode == VThermPreset.BOOST
+        assert entity.target_temperature == 21
+
+    timed_events = [call.kwargs["data"] for call in send_event.call_args_list if call.kwargs.get("data", {}).get("type") in ("start", "end")]
+    assert timed_events[0]["original_preset"] == str(VThermPreset.ECO)
+    assert timed_events[-1]["type"] == "end"
+    assert timed_events[-1]["cause"] == "cancelled"
+    assert timed_events[-1]["restored_preset"] == str(VThermPreset.BOOST)
+    entity.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_timed_preset_without_selection_preserves_desired_preset(
+    hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch
+):
+    """An ordinary timed preset does not overwrite the desired preset on activation."""
+    entity = await setup_vtherm_in_comfort(hass)
+    await entity.async_set_preset_mode(VThermPreset.ECO)
+
+    await entity.service_set_timed_preset("comfort", 30)
+    assert entity.requested_state.preset == VThermPreset.ECO
+    assert entity.preset_mode == VThermPreset.COMFORT
+    assert entity.target_temperature == 19
+
+    await expire_override(entity, 31)
+    assert entity.requested_state.preset == VThermPreset.ECO
+    assert entity.preset_mode == VThermPreset.ECO
+    assert entity.target_temperature == 17
+    entity.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_timed_preset_equal_selection_survives_expiry(
+    hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch
+):
+    """Selecting the active timed preset makes it the desired preset."""
+    entity = await setup_vtherm_in_comfort(hass)
+    await entity.async_set_preset_mode(VThermPreset.ECO)
+    await entity.service_set_timed_preset("comfort", 30)
+
+    await entity.async_set_preset_mode(VThermPreset.COMFORT)
+    assert entity.requested_state.preset == VThermPreset.COMFORT
+    assert entity.preset_mode == VThermPreset.COMFORT
+
+    await expire_override(entity, 31)
+    assert entity.requested_state.preset == VThermPreset.COMFORT
+    assert entity.preset_mode == VThermPreset.COMFORT
+    assert entity.target_temperature == 19
+    entity.remove_thermostat()
+
+
+@pytest.mark.parametrize(
+    ("selected_preset", "expected_preset"),
+    [(None, VThermPreset.ECO), (VThermPreset.COMFORT, VThermPreset.COMFORT)],
+    ids=["desired-preset-unchanged", "selection-during-first-timer"],
+)
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_repeated_timed_preset_applies_latest_desired_preset(
+    hass: HomeAssistant,
+    skip_hass_states_is_state,
+    fake_underlying_switch,
+    selected_preset: VThermPreset | None,
+    expected_preset: VThermPreset,
+):
+    """Replacing a timed preset preserves the desired preset, including a timer selection."""
+    entity = await setup_vtherm_in_comfort(hass)
+    await entity.async_set_preset_mode(VThermPreset.ECO)
+    await entity.service_set_timed_preset("boost", 60)
+    if selected_preset is not None:
+        await entity.async_set_preset_mode(selected_preset)
+
+    await entity.service_set_timed_preset("comfort", 30)
+    assert entity.requested_state.preset == expected_preset
+    assert entity.preset_mode == VThermPreset.COMFORT
+
+    await expire_override(entity, 31)
+    assert entity.requested_state.preset == expected_preset
+    assert entity.preset_mode == expected_preset
+    entity.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_manual_temperature_without_override_during_timed_preset_applies_none(
+    hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch
+):
+    """With override duration zero, a manual target change makes NONE the desired preset."""
+    entity = await setup_vtherm_in_comfort(hass)
+    await entity.async_set_preset_mode(VThermPreset.ECO)
+    await entity.service_set_timed_preset("comfort", 30)
+
+    await entity.async_set_temperature(temperature=22)
+    assert entity.requested_state.preset == VThermPreset.NONE
+    assert entity.timed_preset_manager.is_manual_override is False
+    assert entity.preset_mode == VThermPreset.COMFORT
+
+    await expire_override(entity, 31)
+    assert entity.requested_state.preset == VThermPreset.NONE
+    assert entity.preset_mode == VThermPreset.NONE
+    assert entity.target_temperature == 22
+    entity.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
 async def test_set_temperature_starts_override_and_reverts(hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch):
     """Case 1: the manual temperature applies, then the comfort preset comes back"""
     entity = await setup_vtherm_in_comfort(hass, OVERRIDE_60)
@@ -468,7 +644,7 @@ async def test_repeated_set_temperature_keeps_original(hass: HomeAssistant, skip
         await entity.async_set_temperature(temperature=temp)
 
     tpm = entity.timed_preset_manager
-    assert tpm._original_preset == VThermPreset.COMFORT
+    assert tpm._manual_override_revert_preset == VThermPreset.COMFORT
     assert tpm.timed_preset_end_time == NOW_TZ + timedelta(minutes=70)
     assert entity.target_temperature == 24
 
@@ -593,7 +769,7 @@ async def test_restore_manual_override_invalid_resume_end_time(hass: HomeAssista
     assert manager.is_timed_preset_active is False
     assert manager.is_manual_override is False
     assert manager._timed_preset is None
-    assert manager._original_preset is None
+    assert manager._manual_override_revert_preset is None
     assert manager._timed_preset_end_time is None
     assert manager._resume_preset is None
 
@@ -617,7 +793,12 @@ async def test_cancel_manual_override_event_reports_selected_preset(hass: HomeAs
 @pytest.mark.parametrize("expected_lingering_tasks", [True])
 @pytest.mark.parametrize("expected_lingering_timers", [True])
 async def test_restart_during_override_keeps_manual_target_and_reverts(hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch):
-    """Gap 5: after a restart with time remaining, the manual target is kept and the revert happens at the stored end time"""
+    """Gap 5: after a restart with time remaining, the manual target is kept and the revert happens at the stored end time.
+
+    The override does not blank the desired preset anymore: the desired preset restored from
+    requested_state is the one the override displaced (`comfort`), and the manual target is the
+    effective one until the override ends.
+    """
     entity = await setup_vtherm_in_comfort(hass, OVERRIDE_60)
     await entity.async_set_temperature(temperature=23)
     stored_attributes = dict(entity.extra_state_attributes)
@@ -640,11 +821,49 @@ async def test_restart_during_override_keeps_manual_target_and_reverts(hass: Hom
     manager = entity.timed_preset_manager
     assert manager.is_manual_override is True
     assert manager.timed_preset_end_time.isoformat() == stored_end_time
-    assert entity.requested_state.preset == VThermPreset.NONE
+    assert entity.requested_state.preset == VThermPreset.COMFORT
     assert entity.target_temperature == 23
 
     await expire_override(entity, 61)
     assert entity.preset_mode == VThermPreset.COMFORT
     assert entity.target_temperature == 19
     assert manager.is_timed_preset_active is False
+    entity.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_restart_during_plain_timed_preset_ignores_legacy_snapshot(
+    hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch
+):
+    """A legacy pre-timer snapshot cannot replace the desired preset after restart."""
+    entity = await setup_vtherm_in_comfort(hass)
+    await entity.async_set_preset_mode(VThermPreset.ECO)
+    await entity.service_set_timed_preset("comfort", 30)
+    await entity.async_set_preset_mode(VThermPreset.BOOST)
+    stored_attributes = dict(entity.extra_state_attributes)
+    stored_attributes["timed_preset_manager"] = dict(stored_attributes["timed_preset_manager"])
+    stored_attributes["timed_preset_manager"]["original_preset"] = str(VThermPreset.ECO)
+    entity.remove_thermostat()
+    await hass.config_entries.async_remove(hass.config_entries.async_entries(DOMAIN)[0].entry_id)
+    await hass.async_block_till_done()
+
+    old_state = MagicMock()
+    old_state.state = HVACMode.HEAT
+    old_state.attributes = stored_attributes
+    with patch("homeassistant.helpers.restore_state.RestoreEntity.async_get_last_state", return_value=old_state):
+        entity = await create_thermostat(
+            hass,
+            build_over_switch_entry(unique_id="timedPresetRestart"),
+            "climate.theoverswitchmockname",
+        )
+        await wait_for_local_condition(lambda: entity.is_ready is True)
+    await hass.async_block_till_done()
+
+    assert entity.requested_state.preset == VThermPreset.BOOST
+    assert entity.preset_mode == VThermPreset.COMFORT
+    await expire_override(entity, 31)
+    assert entity.requested_state.preset == VThermPreset.BOOST
+    assert entity.preset_mode == VThermPreset.BOOST
+    assert entity.target_temperature == 21
     entity.remove_thermostat()
