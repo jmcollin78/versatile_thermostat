@@ -24,7 +24,7 @@ from .const import *
 from custom_components.versatile_thermostat.base_manager import BaseFeatureManager
 from custom_components.versatile_thermostat.vtherm_central_api import VersatileThermostatAPI
 from custom_components.versatile_thermostat.underlyings import MAX_MODE_REPAIR_ATTEMPTS, MODE_REPAIR_STABLE_SEC, UnderlyingClimate, resend_delay_sec
-from custom_components.versatile_thermostat.operation_context import OperationContext, restore_operation_context
+from custom_components.versatile_thermostat.operation_context import OperationContext, operation_scope, restore_operation_context
 from custom_components.versatile_thermostat.vtherm_hvac_mode import to_legacy_ha_hvac_mode
 from vtherm_api import UnderlyingCommandKind, UnderlyingCommandOutcome
 from .test_inhibition import CLIMATE, PRESETS, advance, climate_entry, climate_valve_entry
@@ -931,3 +931,21 @@ def test_is_setpoint_reported(features, attributes, expected):
         UnderlyingClimate, "get_underlying_attribute", lambda _self, name: attributes.get(name)
     ):
         assert under.is_setpoint_reported(21.0) is expected
+
+
+@lingering
+@pytest.mark.parametrize("mode", MODES)
+async def test_demand_setpoint_already_reported_still_delivers_the_pending_mode(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls, mode):
+    """An external demand that sets heat/cool and a setpoint the device already reports must not leave the mode pending"""
+    vtherm, _ = await started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, mode)
+    under = vtherm.underlying_entity(0)
+    operation = OperationContext("external", "demand-1")
+    with patch.object(UnderlyingClimate, "underlying_target_temperature", new_callable=PropertyMock, return_value=20):
+        await under.set_hvac_mode(mode)
+        climate_calls.clear()
+        with operation_scope(vtherm, operation):
+            await under.set_temperature(20, None, None)
+
+    assert not under._mode_not_sent
+    assert [call for call in climate_calls.summary if call[1].get("hvac_mode") == str(mode)]
+    vtherm.remove_thermostat()
