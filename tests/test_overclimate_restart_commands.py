@@ -947,5 +947,115 @@ async def test_demand_setpoint_already_reported_still_delivers_the_pending_mode(
             await under.set_temperature(20, None, None)
 
     assert not under._mode_not_sent
-    assert [call for call in climate_calls.summary if call[1].get("hvac_mode") == str(mode)]
+    assert [(service, data.get("hvac_mode"), data.get("temperature")) for service, data, _ in climate_calls.summary] == [("set_temperature", str(mode), 20)]
+
+    # nothing waits for the repair: it finds the mode delivered and sends nothing
+    climate_calls.clear()
+    await fire_delay(hass, vtherm, resend_delay_sec + 1)
+    assert climate_calls.summary == []
+    vtherm.remove_thermostat()
+
+
+@lingering
+async def test_demand_setpoint_already_reported_without_pending_mode_sends_nothing(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, climate_calls):
+    """Without a pending mode, an external demand with a setpoint the device already reports sends no command"""
+    vtherm, _ = await started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, VThermHvacMode_HEAT)
+    under = vtherm.underlying_entity(0)
+    assert not under._mode_not_sent
+    climate_calls.clear()
+    with patch.object(UnderlyingClimate, "underlying_target_temperature", new_callable=PropertyMock, return_value=20):
+        with operation_scope(vtherm, OperationContext("external", "demand-1")):
+            assert await under.set_temperature(20, None, None) is False
+
+    assert climate_calls.summary == []
+    assert under.last_sent_temperature == 20
+    vtherm.remove_thermostat()
+
+
+RESET_SETPOINT = 17
+
+
+@pytest.fixture
+def resetting_device():
+    """Apply the climate.* calls to the mocked device like Home Assistant does (hvac_mode first, then the temperature).
+    The device sets its setpoint to RESET_SETPOINT each time it goes from off to heat/cool. Records the calls."""
+    recorder = ClimateCalls()
+    holder = {}
+
+    async def fake_async_call(registry, domain, service, service_data=None, blocking=False, context=None, target=None, return_response=False):
+        if domain != "climate" or (service_data or {}).get("entity_id") != CLIMATE:
+            return
+        device = holder.get("device")
+        if device is None:
+            return
+        recorder.calls.append((service, dict(service_data), blocking))
+        mode = service_data.get("hvac_mode")
+        if mode is not None:
+            if device._attr_hvac_mode == VThermHvacMode_OFF and mode != VThermHvacMode_OFF:
+                device._attr_native_target_temperature = RESET_SETPOINT
+            device._attr_hvac_mode = mode
+        if service == "set_temperature" and service_data.get("temperature") is not None:
+            device._attr_native_target_temperature = service_data["temperature"]
+        device._calculate_hvac_action()
+        device._write_ha_state()
+
+    recorder.holder = holder
+    with patch.object(ServiceRegistry, "async_call", fake_async_call):
+        yield recorder
+
+
+def sequence(recorder) -> list[tuple[str, str | None, float | None]]:
+    """(service, hvac_mode, temperature) of the recorded calls"""
+    return [(service, data.get("hvac_mode"), data.get("temperature")) for service, data, _ in recorder.calls]
+
+
+@lingering
+async def test_device_resetting_its_setpoint_ends_at_the_target_with_a_demand(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, resetting_device):
+    """Path (a): external demand, the device reports the cached setpoint while off, then turns on and resets to 17"""
+    vtherm, fake_climate = await started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, VThermHvacMode_HEAT)
+    resetting_device.holder["device"] = fake_climate
+    await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
+    await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
+    await hass.async_block_till_done()
+    await fire_delay(hass, vtherm, resend_delay_sec + 1)
+    target = vtherm.target_temperature
+    under = vtherm.underlying_entity(0)
+    # the device went off by itself and still reports the setpoint it had
+    fake_climate._attr_hvac_mode = VThermHvacMode_OFF
+    fake_climate._attr_native_target_temperature = target
+    fake_climate._write_ha_state()
+    await hass.async_block_till_done()
+    resetting_device.clear()
+
+    await under.set_hvac_mode(VThermHvacMode_HEAT)
+    with operation_scope(vtherm, OperationContext("external", "demand-1")):
+        await under.set_temperature(target, None, None)
+    await fire_delay(hass, vtherm, resend_delay_sec + 1)
+
+    print("COMMANDS (a):", sequence(resetting_device))
+    assert fake_climate._attr_hvac_mode == VThermHvacMode_HEAT
+    assert fake_climate._attr_native_target_temperature == target
+    vtherm.remove_thermostat()
+
+
+@lingering
+async def test_device_resetting_its_setpoint_ends_at_the_target_with_regulation(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, resetting_device):
+    """Path (b): regulation and the 2 s repair, the device reports the cached setpoint while off, then turns on and resets to 17"""
+    vtherm, fake_climate = await started_vtherm(hass, fake_temp_sensor, fake_ext_temp_sensor, VThermHvacMode_HEAT)
+    resetting_device.holder["device"] = fake_climate
+    await vtherm.async_set_preset_mode(VThermPreset.COMFORT)
+    await hass.async_block_till_done()
+    target = vtherm.target_temperature
+    fake_climate._attr_native_target_temperature = target
+    fake_climate._write_ha_state()
+    await hass.async_block_till_done()
+    resetting_device.clear()
+
+    await vtherm.async_set_hvac_mode(VThermHvacMode_HEAT)
+    await hass.async_block_till_done()
+    await fire_delay(hass, vtherm, resend_delay_sec + 1)
+
+    print("COMMANDS (b):", sequence(resetting_device))
+    assert fake_climate._attr_hvac_mode == VThermHvacMode_HEAT
+    assert fake_climate._attr_native_target_temperature == vtherm.underlying_entity(0).last_sent_temperature
     vtherm.remove_thermostat()

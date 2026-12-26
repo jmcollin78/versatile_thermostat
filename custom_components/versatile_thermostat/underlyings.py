@@ -1143,7 +1143,8 @@ class UnderlyingClimate(UnderlyingEntity):
 
         # Issue 508 we have to take care of service set_temperature or set_range
         target_temp = self.clamp_sent_value(temperature)
-        if operation is not None and operation.demand_id is not None and not operation.is_deferred and self.underlying_target_temperature == target_temp:
+        # A pending mode can only leave with a set_temperature: it must not be skipped with an echoed setpoint
+        if operation is not None and operation.demand_id is not None and not operation.is_deferred and not self._mode_not_sent and self.underlying_target_temperature == target_temp:
             self._last_sent_temperature = target_temp
             await async_report_climate_command(self, UnderlyingCommandKind.TARGET_TEMPERATURE, target_temp, UnderlyingCommandOutcome.ALREADY_IN_PLACE, operation)
             return False

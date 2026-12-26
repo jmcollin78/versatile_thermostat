@@ -62,6 +62,11 @@ Whenever an underlying climate's HVAC mode is switched to `heat` or `cool`, the 
 - **WHEN** the check runs 2 seconds later, the underlying is in `heat` and reports a setpoint of 21 °C
 - **THEN** no climate command is sent and the plugins are told the setpoint was already in place
 
+#### Scenario: Pending mode is delivered with a setpoint the device already reports
+- **GIVEN** an `over_climate` thermostat whose heat or cool decision has not been sent yet, and whose underlying already reports the setpoint of an external demand
+- **WHEN** the external demand sets that setpoint
+- **THEN** the thermostat sends one `set_temperature` command carrying the mode and the setpoint, and nothing is left for the check
+
 #### Scenario: Setpoint not reported is sent
 - **GIVEN** an `over_climate` thermostat whose underlying climate reports no target temperature
 - **WHEN** the check runs 2 seconds after a switch to `heat`
