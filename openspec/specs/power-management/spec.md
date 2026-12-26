@@ -31,7 +31,7 @@ When available power is non-negative, the central power manager SHALL restore sh
 - **THEN** Room B exits overpowering state first while Room A remains shed until sufficient budget is free
 
 ### Requirement: Pre-activation power check and overpowering state
-Before turning on an underlying switch or setting an underlying climate to `heat` or `cool`, a power-managed thermostat SHALL verify that current power, pending startup reservations, and startup power stay below max power; on refusal it SHALL enter overpowering state (`power` preset, `power_temp`, underlying turn-off, `versatile_thermostat_power_event`) without altering HVAC mode, clearing overpowering when turned `off` or `sleep`.
+Before turning on an underlying switch or setting an underlying climate to `heat` or `cool`, a power-managed thermostat SHALL verify that current power, pending startup reservations, and startup power stay below max power; on refusal it SHALL enter overpowering state (`power` preset, `power_temp`, underlying turn-off, `versatile_thermostat_power_event`) without altering HVAC mode, skipping redundant `set_temperature` commands to climate underlyings that remain `off`, restarting those underlyings when overpowering ends, and clearing overpowering only when power budget returns or when the requested HVAC mode becomes `off` or `sleep`.
 
 #### Scenario: Underlying activation refused when budget exceeded
 - **GIVEN** a power-managed over-switch thermostat whose `device_power` would push current power plus active reservations above `max_power`
@@ -43,7 +43,12 @@ Before turning on an underlying switch or setting an underlying climate to `heat
 - **WHEN** startup power is checked for each identified underlying
 - **THEN** each known-active switch contributes `0 W` of marginal startup power and a switch not known to be active contributes `250 W`
 
-#### Scenario: Turning thermostat off clears overpowering state
+#### Scenario: Turning thermostat off via requested mode clears overpowering state
 - **GIVEN** a thermostat currently in overpowering state
-- **WHEN** the thermostat's effective HVAC mode becomes `off` or `sleep`
+- **WHEN** the thermostat's requested HVAC mode becomes `off` or `sleep`
 - **THEN** its overpowering state is cleared
+
+#### Scenario: Temporary feature override off does not clear overpowering state
+- **GIVEN** a thermostat requested to heat and currently in overpowering state
+- **WHEN** a temporary feature override forces the effective HVAC mode to `off` while the requested HVAC mode remains `heat`
+- **THEN** overpowering state stays active until power budget returns or the requested HVAC mode becomes `off` or `sleep`

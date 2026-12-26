@@ -30,7 +30,12 @@ When resolving the effective HVAC mode, the thermostat SHALL apply overrides in 
 #### Scenario: Overpowering does not alter HVAC mode
 - **GIVEN** a thermostat requested to heat while overpowering load shedding is active
 - **WHEN** the effective HVAC mode is calculated
-- **THEN** the effective HVAC mode remains `heat` while the preset switches to `power`
+- **THEN** the effective HVAC mode remains `heat` while the preset switches to `power`, and external auto-start/stop detection is suspended and ignored until overpowering ends
+
+#### Scenario: Hidden preset overrides do not reset auto-start/stop delay
+- **GIVEN** a thermostat with an external auto-start/stop manager
+- **WHEN** overpowering or safety switches the effective preset to or from a hidden preset (`power` or `safety`)
+- **THEN** the auto-start/stop switch delay is not reset
 
 #### Scenario: Unsupported central or window mode falls back to off
 - **GIVEN** a heat-only thermostat with central mode set to `Cool only` or window action set to `fan_only`
