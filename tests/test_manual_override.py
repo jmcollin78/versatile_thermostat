@@ -606,6 +606,19 @@ async def test_select_preset_cancels_manual_override(hass: HomeAssistant, skip_h
 
 @pytest.mark.parametrize("expected_lingering_tasks", [True])
 @pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_select_displaced_preset_cancels_manual_override(hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch):
+    """Selecting the preset the override displaced applies it again, although the desired preset does not change"""
+    entity = await setup_vtherm_in_comfort(hass, OVERRIDE_60)
+    await entity.async_set_temperature(temperature=23)
+    await entity.async_set_preset_mode(VThermPreset.COMFORT)
+    assert entity.preset_mode == VThermPreset.COMFORT
+    assert entity.target_temperature == 19
+    assert entity.timed_preset_manager.is_timed_preset_active is False
+    entity.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
 async def test_set_temperature_locked_no_override(hass: HomeAssistant, skip_hass_states_is_state, fake_underlying_switch):
     """A locked VTherm ignores the manual change and starts no override"""
     entity = await setup_vtherm_in_comfort(hass, OVERRIDE_60 | {CONF_LOCK_USERS: True, CONF_LOCK_AUTOMATIONS: True})
