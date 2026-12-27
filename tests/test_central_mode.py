@@ -252,6 +252,7 @@ async def test_switch_change_central_mode_true(hass: HomeAssistant, skip_hass_st
     # 2 change central_mode to STOPPED
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_STOPPED)
+        await hass.async_block_till_done()
 
         assert entity.last_central_mode is CENTRAL_MODE_STOPPED
         assert entity.hvac_mode == VThermHvacMode_OFF
@@ -264,6 +265,8 @@ async def test_switch_change_central_mode_true(hass: HomeAssistant, skip_hass_st
 
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
 
+        await hass.async_block_till_done()
+
         # hvac_mode should be restored as before the STOP and preset should be restored with the last choosen preset (COMFORT here)
         assert entity.last_central_mode is CENTRAL_MODE_AUTO
         assert entity.hvac_mode == VThermHvacMode_HEAT
@@ -272,6 +275,7 @@ async def test_switch_change_central_mode_true(hass: HomeAssistant, skip_hass_st
     # 4 change central_mode to COOL_ONLY
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_COOL_ONLY)
+        await hass.async_block_till_done()
 
         # hvac_mode should be set to OFF because there is no COOL mode for this VTherm
         assert entity.last_central_mode is CENTRAL_MODE_COOL_ONLY
@@ -281,6 +285,7 @@ async def test_switch_change_central_mode_true(hass: HomeAssistant, skip_hass_st
     # 5 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # hvac_mode should be restored to HEAT
         assert entity.last_central_mode is CENTRAL_MODE_AUTO
@@ -290,6 +295,7 @@ async def test_switch_change_central_mode_true(hass: HomeAssistant, skip_hass_st
     # 6 change central_mode to HEAT_ONLY
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_HEAT_ONLY)
+        await hass.async_block_till_done()
 
         # hvac_mode should stay in HEAT mode
         assert entity.last_central_mode is CENTRAL_MODE_HEAT_ONLY
@@ -300,6 +306,7 @@ async def test_switch_change_central_mode_true(hass: HomeAssistant, skip_hass_st
     # 7 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # hvac_mode should be restored to HEAT
         assert entity.last_central_mode is CENTRAL_MODE_AUTO
@@ -309,6 +316,7 @@ async def test_switch_change_central_mode_true(hass: HomeAssistant, skip_hass_st
     # 8 change central_mode to FROST_PROTECTION
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_FROST_PROTECTION)
+        await hass.async_block_till_done()
 
         # hvac_mode should stay in HEAT mode
         assert entity.last_central_mode is CENTRAL_MODE_FROST_PROTECTION
@@ -319,6 +327,7 @@ async def test_switch_change_central_mode_true(hass: HomeAssistant, skip_hass_st
     # 9 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # hvac_mode should be restored to HEAT
         assert entity.last_central_mode is CENTRAL_MODE_AUTO
@@ -398,6 +407,7 @@ async def test_switch_ac_change_central_mode_true(hass: HomeAssistant, skip_hass
     # 2 change central_mode to STOPPED
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_STOPPED)
+        await hass.async_block_till_done()
 
         assert entity.hvac_mode == VThermHvacMode_OFF
         assert entity.preset_mode == VThermPreset.BOOST
@@ -409,6 +419,8 @@ async def test_switch_ac_change_central_mode_true(hass: HomeAssistant, skip_hass
 
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
 
+        await hass.async_block_till_done()
+
         # hvac_mode should be restored as before the STOP and preset should be restored with the last choosen preset (COMFORT here)
         assert entity.hvac_mode == VThermHvacMode_COOL
         assert entity.preset_mode == VThermPreset.COMFORT
@@ -416,6 +428,7 @@ async def test_switch_ac_change_central_mode_true(hass: HomeAssistant, skip_hass
     # 4 change central_mode to COOL_ONLY
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_COOL_ONLY)
+        await hass.async_block_till_done()
 
         # hvac_mode should be set to OFF because there is no COOL mode for this VTherm
         assert entity.hvac_mode == VThermHvacMode_COOL
@@ -424,6 +437,7 @@ async def test_switch_ac_change_central_mode_true(hass: HomeAssistant, skip_hass
     # 5 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # hvac_mode should be restored to HEAT
         assert entity.hvac_mode == VThermHvacMode_COOL
@@ -432,6 +446,7 @@ async def test_switch_ac_change_central_mode_true(hass: HomeAssistant, skip_hass
     # 6 change central_mode to HEAT_ONLY
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_HEAT_ONLY)
+        await hass.async_block_till_done()
 
         # hvac_mode should stay in HEAT mode
         assert entity.hvac_mode == VThermHvacMode_HEAT
@@ -441,6 +456,7 @@ async def test_switch_ac_change_central_mode_true(hass: HomeAssistant, skip_hass
     # 7 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # hvac_mode should be restored to COOL
         assert entity.hvac_mode == VThermHvacMode_COOL
@@ -449,6 +465,7 @@ async def test_switch_ac_change_central_mode_true(hass: HomeAssistant, skip_hass
     # 8 change central_mode to FROST_PROTECTION -> no frost exists for Over switch with ac_mode
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_FROST_PROTECTION)
+        await hass.async_block_till_done()
 
         # hvac_mode should stay switch in Heat and preset to FROST
         assert entity.hvac_mode == VThermHvacMode_HEAT
@@ -457,6 +474,7 @@ async def test_switch_ac_change_central_mode_true(hass: HomeAssistant, skip_hass
     # 9 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # hvac_mode should be restored to COOL
         assert entity.hvac_mode == VThermHvacMode_COOL
@@ -532,6 +550,7 @@ async def test_climate_ac_change_central_mode_false(hass: HomeAssistant, skip_ha
     # 2 change central_mode to STOPPED
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_STOPPED)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_HEAT
@@ -544,6 +563,8 @@ async def test_climate_ac_change_central_mode_false(hass: HomeAssistant, skip_ha
 
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
 
+        await hass.async_block_till_done()
+
         # No change
         assert entity.hvac_mode == VThermHvacMode_HEAT
         assert entity.preset_mode == VThermPreset.COMFORT
@@ -551,6 +572,7 @@ async def test_climate_ac_change_central_mode_false(hass: HomeAssistant, skip_ha
     # 4 change central_mode to COOL_ONLY
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_COOL_ONLY)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_HEAT
@@ -559,6 +581,7 @@ async def test_climate_ac_change_central_mode_false(hass: HomeAssistant, skip_ha
     # 5 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_HEAT
@@ -567,6 +590,7 @@ async def test_climate_ac_change_central_mode_false(hass: HomeAssistant, skip_ha
     # 6 change central_mode to HEAT_ONLY
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_HEAT_ONLY)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_HEAT
@@ -575,6 +599,7 @@ async def test_climate_ac_change_central_mode_false(hass: HomeAssistant, skip_ha
     # 7 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_HEAT
@@ -583,6 +608,7 @@ async def test_climate_ac_change_central_mode_false(hass: HomeAssistant, skip_ha
     # 8 change central_mode to FROST_PROTECTION
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_FROST_PROTECTION)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_HEAT
@@ -591,6 +617,7 @@ async def test_climate_ac_change_central_mode_false(hass: HomeAssistant, skip_ha
     # 9 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_HEAT
@@ -668,6 +695,7 @@ async def test_climate_ac_only_change_central_mode_true(hass: HomeAssistant, ski
     # 2 change central_mode to STOPPED
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_STOPPED)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_OFF
@@ -680,6 +708,8 @@ async def test_climate_ac_only_change_central_mode_true(hass: HomeAssistant, ski
 
         await select_entity.async_select_option(CENTRAL_MODE_HEAT_ONLY)
 
+        await hass.async_block_till_done()
+
         # Stay in OFF because HEAT is not permitted
         assert entity.hvac_mode == VThermHvacMode_OFF
         assert entity.preset_mode == VThermPreset.COMFORT
@@ -687,6 +717,7 @@ async def test_climate_ac_only_change_central_mode_true(hass: HomeAssistant, ski
     # 4 change central_mode to COOL_ONLY
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_COOL_ONLY)
+        await hass.async_block_till_done()
 
         # switch back to COOL restoring the preset
         assert entity.hvac_mode == VThermHvacMode_COOL
@@ -695,6 +726,7 @@ async def test_climate_ac_only_change_central_mode_true(hass: HomeAssistant, ski
     # 5 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_COOL
@@ -703,6 +735,7 @@ async def test_climate_ac_only_change_central_mode_true(hass: HomeAssistant, ski
     # 6 change central_mode to FROST_PROTECTION
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_FROST_PROTECTION)
+        await hass.async_block_till_done()
 
         # Switch to off cause was cool before and frost-protection is for heating
         assert entity.hvac_mode == VThermHvacMode_OFF
@@ -711,6 +744,7 @@ async def test_climate_ac_only_change_central_mode_true(hass: HomeAssistant, ski
     # 7 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_COOL
@@ -719,6 +753,7 @@ async def test_climate_ac_only_change_central_mode_true(hass: HomeAssistant, ski
     # 8 change central_mode to FROST_PROTECTION
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_FROST_PROTECTION)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_OFF
@@ -727,6 +762,7 @@ async def test_climate_ac_only_change_central_mode_true(hass: HomeAssistant, ski
     # 9 change back central_mode to COOL_ONLY
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_COOL_ONLY)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_COOL
@@ -736,6 +772,7 @@ async def test_climate_ac_only_change_central_mode_true(hass: HomeAssistant, ski
     # 10 change back central_mode to HEAT_ONLY
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_HEAT_ONLY)
+        await hass.async_block_till_done()
 
         # Shutdown cause no HEAT
         assert entity.hvac_mode == VThermHvacMode_OFF
@@ -744,6 +781,7 @@ async def test_climate_ac_only_change_central_mode_true(hass: HomeAssistant, ski
     # 11 change back central_mode to AUTO
     with patch("homeassistant.core.ServiceRegistry.async_call"):
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+        await hass.async_block_till_done()
 
         # No change
         assert entity.hvac_mode == VThermHvacMode_COOL
@@ -855,6 +893,8 @@ async def test_switch_change_central_mode_true_with_window(hass: HomeAssistant, 
 
         await select_entity.async_select_option(CENTRAL_MODE_STOPPED)
 
+        await hass.async_block_till_done()
+
         assert entity.last_central_mode is CENTRAL_MODE_STOPPED
         # No change
         assert entity.hvac_mode == VThermHvacMode_OFF
@@ -894,6 +934,8 @@ async def test_switch_change_central_mode_true_with_window(hass: HomeAssistant, 
         event_timestamp = event_timestamp + timedelta(minutes=1)
 
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+
+        await hass.async_block_till_done()
 
         assert mock_send_event.call_count == 1
         mock_send_event.assert_has_calls([call.send_event(EventType.HVAC_MODE_EVENT, {"hvac_mode": VThermHvacMode_HEAT})])
@@ -989,6 +1031,8 @@ async def test_switch_change_central_mode_true_with_cool_only_and_window(hass: H
 
         await select_entity.async_select_option(CENTRAL_MODE_COOL_ONLY)
 
+        await hass.async_block_till_done()
+
         assert entity.last_central_mode is CENTRAL_MODE_COOL_ONLY
         assert entity.vtherm_hvac_mode is VThermHvacMode_OFF
         assert entity.hvac_off_reason == HVAC_OFF_REASON_CENTRAL_MODE
@@ -1031,6 +1075,8 @@ async def test_switch_change_central_mode_true_with_cool_only_and_window(hass: H
         entity._set_now(event_timestamp)
 
         await select_entity.async_select_option(CENTRAL_MODE_AUTO)
+
+        await hass.async_block_till_done()
 
         assert entity.last_central_mode is CENTRAL_MODE_AUTO
         # No change
