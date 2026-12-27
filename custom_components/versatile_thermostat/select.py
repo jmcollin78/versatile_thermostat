@@ -109,7 +109,11 @@ class CentralModeSelect(SelectEntity, RestoreEntity):
         if option in CENTRAL_MODES:
             write_event_log(_LOGGER, self, f"Central mode is being changed from {old_option} to {option}")
             self._attr_current_option = option
-            await self.notify_central_mode_change(old_central_mode=old_option)
+            self.async_write_ha_state()
+            self.hass.async_create_task(
+                self.notify_central_mode_change(old_central_mode=old_option),
+                f"central mode propagation to {option}",
+            )
 
     @overrides
     def select_option(self, option: str) -> None:

@@ -63,6 +63,9 @@ class VersatileThermostatAPI(VThermAPI):
         self._safety_mode = None
         self._central_configuration = None
         self._central_mode_select = None
+        self._central_mode_request_generation = 0
+        self._central_mode_latest_request: tuple[str, str | None] | None = None
+        self._central_mode_propagation_task: asyncio.Task | None = None
         # A dict that will store all Number entities which holds the temperature
         self._number_temperatures = dict()
         self._max_on_percent = None
@@ -218,17 +221,65 @@ class VersatileThermostatAPI(VThermAPI):
         if self._central_mode_select is None:
             return
 
-        # Update all VTherm states
-        component: EntityComponent[ClimateEntity] = self.hass.data[CLIMATE_DOMAIN]
-        for entity in list(component.entities):
-            if read_device_model(entity.device_info) == DOMAIN:
-                _LOGGER.debug(
-                    "Changing the central_mode. We have find %s to update",
-                    entity.name,
-                )
-                await entity.check_central_mode(
-                    self._central_mode_select.state, old_central_mode
-                )
+        new_central_mode = self._central_mode_select.state
+        self._central_mode_request_generation += 1
+        self._central_mode_latest_request = (new_central_mode, old_central_mode)
+
+        if (
+            self._central_mode_propagation_task is None
+            or self._central_mode_propagation_task.done()
+        ):
+            self._central_mode_propagation_task = self.hass.async_create_task(
+                self._async_propagate_central_mode(),
+                "central mode propagation",
+                eager_start=True,
+            )
+
+        await asyncio.shield(self._central_mode_propagation_task)
+
+    async def _async_propagate_central_mode(self) -> None:
+        """Propagate central mode changes concurrently, with the latest request winning."""
+        while True:
+            request = self._central_mode_latest_request
+            if request is None:
+                return
+
+            new_central_mode, old_central_mode = request
+            request_generation = self._central_mode_request_generation
+
+            component: EntityComponent[ClimateEntity] = self.hass.data[CLIMATE_DOMAIN]
+            notifications = []
+            for entity in list(component.entities):
+                if read_device_model(entity.device_info) == DOMAIN:
+                    _LOGGER.debug(
+                        "Changing the central_mode. We have find %s to update",
+                        entity.name,
+                    )
+                    notifications.append(
+                        entity.check_central_mode(
+                            new_central_mode,
+                            old_central_mode,
+                        )
+                    )
+
+            results = await asyncio.gather(*notifications, return_exceptions=True)
+            for entity, result in zip(
+                [
+                    entity
+                    for entity in list(component.entities)
+                    if read_device_model(entity.device_info) == DOMAIN
+                ],
+                results,
+            ):
+                if isinstance(result, BaseException):
+                    _LOGGER.error(
+                        "Central mode change failed for VTherm %s: %s",
+                        entity.name,
+                        result,
+                    )
+
+            if request_generation == self._central_mode_request_generation:
+                return
 
     def add_entry(self, entry: ConfigEntry):
         """Add a new entry"""

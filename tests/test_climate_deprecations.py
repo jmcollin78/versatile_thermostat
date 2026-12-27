@@ -9,6 +9,7 @@ without its replacement, so the migration cannot silently regress.
 
 from datetime import datetime, timezone
 import logging
+import asyncio
 from types import MappingProxyType
 from unittest.mock import AsyncMock, MagicMock
 
@@ -22,6 +23,7 @@ from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from custom_components.versatile_thermostat.base_thermostat import BaseThermostat
 from custom_components.versatile_thermostat.commons import read_device_model
+from custom_components.versatile_thermostat.select import CentralModeSelect
 from custom_components.versatile_thermostat.const import (
     CONF_CYCLE_MIN,
     CONF_DEVICE_POWER,
@@ -47,6 +49,7 @@ from custom_components.versatile_thermostat.const import (
     CONF_USE_POWER_FEATURE,
     CONF_USE_PRESENCE_FEATURE,
     CONF_USE_WINDOW_FEATURE,
+    CENTRAL_MODE_FROST_PROTECTION,
     DOMAIN,
     PROPORTIONAL_FUNCTION_TPI,
 )
@@ -258,6 +261,120 @@ async def test_notify_central_mode_change_reaches_the_vtherms_whatever_the_other
 
     vtherm.check_central_mode.assert_awaited_once_with("manual", "auto")
     foreign.check_central_mode.assert_not_awaited()
+
+
+async def test_central_mode_selector_publishes_immediately(hass: HomeAssistant):
+    """A central mode request is published before downstream propagation."""
+    central_mode_select = CentralModeSelect(
+        hass,
+        "central-config",
+        "Central config",
+        {CONF_NAME: "Central config"},
+    )
+    central_mode_select.hass = hass
+    central_mode_select.async_write_ha_state = MagicMock()
+    propagation_started = asyncio.Event()
+    release_propagation = asyncio.Event()
+
+    async def wait_for_propagation(*_args, **_kwargs):
+        propagation_started.set()
+        await release_propagation.wait()
+
+    central_mode_select.notify_central_mode_change = AsyncMock(
+        side_effect=wait_for_propagation
+    )
+
+    await central_mode_select.async_select_option(CENTRAL_MODE_FROST_PROTECTION)
+
+    assert central_mode_select.current_option == CENTRAL_MODE_FROST_PROTECTION
+    central_mode_select.async_write_ha_state.assert_called_once_with()
+    assert propagation_started.is_set()
+
+    release_propagation.set()
+    await hass.async_block_till_done()
+    central_mode_select.notify_central_mode_change.assert_awaited_once()
+
+
+async def test_central_mode_notifications_start_concurrently(hass: HomeAssistant):
+    """VTherms start receiving the same central mode before one finishes."""
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    central_mode_select = MagicMock()
+    central_mode_select.state = "frost"
+    api.register_central_mode_select(central_mode_select)
+
+    started = asyncio.Event()
+    release = asyncio.Event()
+    started_count = 0
+
+    async def wait_for_release(*_args):
+        nonlocal started_count
+        started_count += 1
+        if started_count == 2:
+            started.set()
+        await release.wait()
+
+    first = _climate_stub(DeviceInfo(model=DOMAIN), "first")
+    second = _climate_stub(DeviceInfo(model=DOMAIN), "second")
+    first.check_central_mode.side_effect = wait_for_release
+    second.check_central_mode.side_effect = wait_for_release
+    hass.data["climate"] = _climate_component([first, second])
+
+    propagation = asyncio.create_task(api.notify_central_mode_change("auto"))
+    await asyncio.wait_for(started.wait(), timeout=1)
+    assert started_count == 2
+
+    release.set()
+    await propagation
+
+
+async def test_central_mode_latest_request_wins(hass: HomeAssistant):
+    """A newer central mode replaces an older propagation still in progress."""
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    central_mode_select = MagicMock()
+    central_mode_select.state = "frost"
+    api.register_central_mode_select(central_mode_select)
+
+    received_modes = []
+    old_propagation_started = asyncio.Event()
+    release_old_propagation = asyncio.Event()
+
+    async def record_mode(new_mode, _old_mode):
+        received_modes.append(new_mode)
+        if len(received_modes) == 1:
+            old_propagation_started.set()
+            await release_old_propagation.wait()
+
+    vtherm = _climate_stub(DeviceInfo(model=DOMAIN), "vtherm")
+    vtherm.check_central_mode.side_effect = record_mode
+    hass.data["climate"] = _climate_component([vtherm])
+
+    old_propagation = asyncio.create_task(api.notify_central_mode_change("auto"))
+    await asyncio.wait_for(old_propagation_started.wait(), timeout=1)
+
+    central_mode_select.state = "auto"
+    new_propagation = asyncio.create_task(api.notify_central_mode_change("frost"))
+    release_old_propagation.set()
+
+    await asyncio.gather(old_propagation, new_propagation)
+    assert received_modes == ["frost", "auto"]
+
+
+async def test_central_mode_failure_does_not_stop_other_vtherms(hass: HomeAssistant):
+    """A VTherm failure is isolated from the remaining notifications."""
+    api = VersatileThermostatAPI.get_vtherm_api(hass)
+    central_mode_select = MagicMock()
+    central_mode_select.state = "frost"
+    api.register_central_mode_select(central_mode_select)
+
+    failing = _climate_stub(DeviceInfo(model=DOMAIN), "failing")
+    failing.check_central_mode.side_effect = RuntimeError("device unavailable")
+    succeeding = _climate_stub(DeviceInfo(model=DOMAIN), "succeeding")
+    hass.data["climate"] = _climate_component([failing, succeeding])
+
+    await api.notify_central_mode_change("auto")
+
+    failing.check_central_mode.assert_awaited_once_with("frost", "auto")
+    succeeding.check_central_mode.assert_awaited_once_with("frost", "auto")
 
 
 def _make_over_switch_entry(
