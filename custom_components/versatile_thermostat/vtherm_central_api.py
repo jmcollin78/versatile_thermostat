@@ -189,6 +189,9 @@ class VersatileThermostatAPI(VThermAPI):
                 try:
                     if read_device_model(entity.device_info) == DOMAIN:
                         if entry_id is None or entry_id == entity.unique_id:
+                            # A new entity does not know the selected central mode: set it before the first state calculation
+                            if self._central_mode_select is not None:
+                                await entity.check_central_mode(self._central_mode_select.state, None)  # pyright: ignore[reportAttributeAccessIssue]
                             await entity.async_startup(self.find_central_configuration())  # pyright: ignore[reportAttributeAccessIssue]
                 except Exception as e:  # pylint: disable=broad-except
                     _LOGGER.error("Error searching/initializing entity %s: %s", entity.entity_id, e)

@@ -48,6 +48,11 @@ The central configuration SHALL expose a `central_mode` select entity (restored 
 - **WHEN** one VTherm fails while applying a central mode
 - **THEN** notification SHALL continue for the remaining VTherms
 
+#### Scenario: A reloaded VTherm keeps the selected central mode
+- **GIVEN** `central_mode` is `Heat only` and an opted-in `over_climate` VTherm whose requested mode is `auto`
+- **WHEN** the config entry of this VTherm is reloaded
+- **THEN** its first calculated state SHALL apply `Heat only`, with the requested mode, target temperature and preset preserved
+
 ### Requirement: Central boiler demand aggregation
 When central boiler control is enabled in central configuration, the integration SHALL subscribe to participating thermostats (`used_by_controls_central_boiler: true`) to maintain an active device count sensor (summing active underlyings, excluding sleeping thermostats) and a total active power sensor (summing mean cycle power in watts, converted to central power unit).
 
