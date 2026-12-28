@@ -1,0 +1,29 @@
+## MODIFIED Requirements
+
+### Requirement: Central boiler demand aggregation
+When central boiler control is enabled in central configuration, the integration SHALL subscribe to participating thermostats (`used_by_controls_central_boiler: true`) to maintain an active device count sensor and a total active power sensor. For climate thermostats the count SHALL sum `devices_calling_for_hvac`, not `device_actives`; other thermostat types SHALL retain their existing count behavior. Sleeping thermostats SHALL contribute no count or active power. Power SHALL sum mean cycle power in watts, converted to the central power unit.
+
+#### Scenario: Sleeping valve thermostat excluded from boiler demand
+- **GIVEN** a participating `over_valve` thermostat placed in `sleep` mode
+- **WHEN** boiler demand sensors recalculate
+- **THEN** the sleeping thermostat contributes `0` active devices and `0` active power to central boiler demand
+
+#### Scenario: Startup recount includes already-active underlyings
+- **GIVEN** a participating thermostat whose underlying became active before its state change could be counted by the central boiler sensor
+- **WHEN** all of the thermostat's underlyings finish initialization
+- **THEN** the central boiler sensor recalculates from current participant states and includes the thermostat's eligible underlying count
+
+#### Scenario: Each calling valve is counted
+- **GIVEN** a participating direct-valve thermostat has two climate/valve pairs in `devices_calling_for_hvac`
+- **WHEN** boiler demand sensors recalculate
+- **THEN** the thermostat contributes two devices to the central boiler count
+
+#### Scenario: Open sleeping valve does not call the boiler
+- **GIVEN** a sleeping direct-valve thermostat exposes an open valve in `device_actives`
+- **WHEN** boiler demand sensors recalculate
+- **THEN** that valve contributes zero devices to the central boiler count
+
+#### Scenario: HVAC call changes while observed opening stays the same
+- **GIVEN** a participating thermostat has an observed-active valve whose associated climate is `off`
+- **WHEN** the associated climate changes to `heat` while the valve remains open
+- **THEN** the central boiler count is recalculated from the updated HVAC calls even though the observed-active device count did not change
