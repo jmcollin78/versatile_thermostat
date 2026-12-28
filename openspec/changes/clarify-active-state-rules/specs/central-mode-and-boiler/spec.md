@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Central boiler demand aggregation
-When central boiler control is enabled in central configuration, the integration SHALL subscribe to participating thermostats (`used_by_controls_central_boiler: true`) to maintain an active device count sensor and a total active power sensor. For climate thermostats the count SHALL sum `devices_calling_for_hvac`, not `device_actives`; other thermostat types SHALL retain their existing count behavior. Sleeping thermostats SHALL contribute no count or active power. Power SHALL sum mean cycle power in watts, converted to the central power unit.
+When central boiler control is enabled in central configuration, the integration SHALL subscribe to participating thermostats (`used_by_controls_central_boiler: true`) to maintain an active device count sensor and a total active power sensor. For climate thermostats the count SHALL sum `devices_calling_for_hvac`, not `device_actives`; other thermostat types SHALL retain their existing count behavior. Sleeping or recalibrating thermostats SHALL contribute no count or active power. Power SHALL sum mean cycle power in watts, converted to the central power unit. Both contributions SHALL be recalculated after recalibration and restoration of the saved requested state.
 
 #### Scenario: Sleeping valve thermostat excluded from boiler demand
 - **GIVEN** a participating `over_valve` thermostat placed in `sleep` mode
@@ -22,6 +22,16 @@ When central boiler control is enabled in central configuration, the integration
 - **GIVEN** a sleeping direct-valve thermostat exposes an open valve in `device_actives`
 - **WHEN** boiler demand sensors recalculate
 - **THEN** that valve contributes zero devices to the central boiler count
+
+#### Scenario: Recalibrating thermostat does not call the boiler
+- **GIVEN** a participating direct-valve thermostat is recalibrating with a reported-open valve
+- **WHEN** boiler demand sensors recalculate
+- **THEN** the thermostat contributes zero devices and zero active power to central boiler demand
+
+#### Scenario: Boiler demand is recalculated after recalibration
+- **GIVEN** a participating thermostat has completed recalibration and restored its saved requested state
+- **WHEN** boiler demand sensors recalculate
+- **THEN** its count and active power contributions are evaluated using the restored state and current observations
 
 #### Scenario: HVAC call changes while observed opening stays the same
 - **GIVEN** a participating thermostat has an observed-active valve whose associated climate is `off`
