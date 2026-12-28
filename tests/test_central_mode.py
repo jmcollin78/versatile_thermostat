@@ -231,7 +231,7 @@ async def test_switch_change_central_mode_true(hass: HomeAssistant, skip_hass_st
         )
         assert entity
         assert entity.is_controlled_by_central_mode
-        assert entity.last_central_mode is None
+        assert entity.last_central_mode is CENTRAL_MODE_AUTO
 
         # Find the select entity
         select_entity = search_entity(
@@ -845,7 +845,7 @@ async def test_switch_change_central_mode_true_with_window(hass: HomeAssistant, 
         )
         assert entity
         assert entity.is_controlled_by_central_mode
-        assert entity.last_central_mode is None
+        assert entity.last_central_mode is CENTRAL_MODE_AUTO
 
         # Find the select entity
         select_entity = search_entity(
@@ -1005,7 +1005,7 @@ async def test_switch_change_central_mode_true_with_cool_only_and_window(hass: H
         )
         assert entity
         assert entity.is_controlled_by_central_mode
-        assert entity.last_central_mode is None
+        assert entity.last_central_mode is CENTRAL_MODE_AUTO
 
         # start entity
         await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
@@ -1111,3 +1111,39 @@ async def test_switch_change_central_mode_true_with_cool_only_and_window(hass: H
         # hvac_mode change to HEAT
         assert mock_send_event.call_count == 1
         mock_send_event.assert_has_calls([call.send_event(EventType.HVAC_MODE_EVENT, {"hvac_mode": VThermHvacMode_HEAT})])
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+@pytest.mark.parametrize("requested_hvac_mode", [VThermHvacMode_AUTO, VThermHvacMode_HEAT])
+async def test_entry_reload_keeps_central_mode(hass: HomeAssistant, init_central_config, fake_temp_sensor, requested_hvac_mode):
+    """A reloaded VTherm applies the selected central mode, so the device offset is still used for the underlying setpoint"""
+    underlying = await create_and_register_mock_climate(hass, "mock_climate", "MockClimateName", {}, hvac_modes=["off", "auto", "heat"])
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="TheOverClimateMockName",
+        unique_id="uniqueId",
+        data=PARTIAL_CLIMATE_CONFIG_USE_DEVICE_TEMP
+        | {CONF_USE_CENTRAL_MODE: True, CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_NONE, CONF_AUTO_REGULATION_DTEMP: 0.5},
+    )
+    entity = await create_thermostat(hass, entry, "climate.theoverclimatemockname")
+    # The room is at 20 (fake_temp_sensor) and the device measures 25
+    underlying.set_current_temperature(25)
+    await entity.async_set_hvac_mode(requested_hvac_mode)
+    await entity.async_set_temperature(temperature=21)
+
+    select_entity = search_entity(hass, "select.central_configuration_central_mode", SELECT_DOMAIN)
+    await select_entity.async_select_option(CENTRAL_MODE_HEAT_ONLY)
+    await hass.async_block_till_done()
+    assert entity.last_central_mode == CENTRAL_MODE_HEAT_ONLY
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    reloaded = search_entity(hass, "climate.theoverclimatemockname", CLIMATE_DOMAIN)
+    assert reloaded is not entity
+    assert reloaded.last_central_mode == CENTRAL_MODE_HEAT_ONLY
+    assert reloaded.vtherm_hvac_mode == VThermHvacMode_HEAT
+    assert reloaded.requested_state.hvac_mode == requested_hvac_mode
+    assert reloaded.target_temperature == 21
+    assert underlying.target_temperature == 26  # 21 + 5 (device offset 25 - 20)
