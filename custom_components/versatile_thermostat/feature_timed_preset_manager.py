@@ -516,6 +516,8 @@ class FeatureTimedPresetManager(BaseFeatureManager):
         old_preset = self._timed_preset
         self._cancel_timed_preset_timer()
         self._reset_state()
+        # The selected preset can be the displaced one: the desired preset then does not change
+        self._vtherm.requested_state.force_changed()
 
         write_event_log(_LOGGER, self._vtherm, f"Manual override ended: {old_preset} (cancelled by a preset change)")
 
