@@ -4,11 +4,21 @@
 
 Climate thermostats currently conflate observed underlying activity, an HVAC call, and the reported HVAC action. Direct valve control can consequently expose contradictory indicators and cannot reliably distinguish an open valve from a request for the central system.
 
+## State concepts
+
+| Concept | Meaning |
+| --- | --- |
+| `device_actives` and `is_device_active` | Underlying devices reported active, independently of thermostat mode and HVAC calls. |
+| `devices_calling_for_hvac` and `is_calling_for_hvac` | Underlying devices eligible to contribute to heating or cooling demand. |
+| `hvac_action` | The best available representation of underlying activity, with explicit exceptions for sleep and valve recalibration. |
+
+Reported activity is not necessarily a physical measurement. In particular, a reported valve opening does not prove its physical position or heat transfer. During sleep, a reported-open direct valve remains active in `device_actives`, but makes no HVAC call and the thermostat reports `hvac_action: off`.
+
 ## What Changes
 
 - Define observed activity and HVAC calls separately for climate thermostats, their underlying climates, and directly controlled valves.
 - Keep `device_actives` and `is_device_active` for observed activity; introduce `devices_calling_for_hvac` and `is_calling_for_hvac` for calls eligible to control the central system.
-- Define valve thresholds, climate-mode and unavailable-state handling, per-pair evaluation, sleep behavior, and HVAC action aggregation.
+- Define valve thresholds, climate-mode and unavailable-state handling, per-pair evaluation, sleep and recalibration behavior, and HVAC action aggregation.
 - Count calling underlyings rather than all observed-active underlyings for central boiler demand.
 - **BREAKING**: The meaning of existing activity attributes and the inputs to central control change, including the visibility of open valves during sleep. Existing consumers and automations require migration guidance, and the change targets a major release.
 - Preserve the current support for `auto`; any prohibition of automatic modes is outside this change.
@@ -22,7 +32,7 @@ None.
 ### Modified Capabilities
 
 - `climate-control-and-self-regulation`: Define observed climate activity, HVAC calls, and action aggregation.
-- `valve-control`: Define direct-valve activity, paired climate and valve calls, action estimation, and sleep behavior.
+- `valve-control`: Define direct-valve activity, paired climate and valve calls, action estimation, sleep, and recalibration behavior.
 - `central-mode-and-boiler`: Aggregate eligible HVAC calls for central control.
 
 ## Impact

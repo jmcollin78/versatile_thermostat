@@ -79,7 +79,7 @@ When an underlying climate omits `hvac_action`, the thermostat SHALL simulate it
 - **THEN** the climate's effective action is unknown and it is not included in `devices_calling_for_hvac`
 
 ### Requirement: Aggregate observed HVAC actions
-The thermostat SHALL ignore unknown underlying actions during aggregation. Conflicting known `heating` and `cooling` actions SHALL produce an unknown action; either thermal action alone SHALL take precedence over `fan`, `drying`, `idle`, and `off`. With no thermal action, conflicting `fan` and `drying` SHALL produce unknown; either alone SHALL take precedence over `idle` and `off`. Otherwise `idle` SHALL take precedence over `off`, and no known action SHALL produce unknown.
+Except during sleep and recalibration, `hvac_action` SHALL reflect the best known or estimated underlying activity, not the requested action or HVAC call. Aggregation SHALL ignore unknown actions. `heating` and `cooling` together yield unknown; either alone precedes `fan`, `drying`, `idle`, and `off`. Without thermal action, `fan` and `drying` together yield unknown; either alone precedes `idle` and `off`. Otherwise `idle` precedes `off`; no known action yields unknown.
 
 #### Scenario: Heating and idle
 - **GIVEN** two underlying actions are `heating` and `idle`
@@ -115,6 +115,11 @@ The thermostat SHALL ignore unknown underlying actions during aggregation. Confl
 - **GIVEN** every known underlying action is `off`
 - **WHEN** the thermostat aggregates their actions
 - **THEN** its `hvac_action` is `off`
+
+#### Scenario: Thermostat requests heat but underlying climates are off
+- **GIVEN** a setpoint-controlled thermostat in `heat` mode whose underlying climates are all known to be in `off` mode
+- **WHEN** the thermostat aggregates their actions
+- **THEN** its `hvac_action` is `off`, not `idle`
 
 #### Scenario: No action is known
 - **GIVEN** all underlying actions are unknown

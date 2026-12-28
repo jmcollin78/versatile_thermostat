@@ -70,7 +70,7 @@ In effective `heat` or `cool` mode, a direct-valve thermostat SHALL include an o
 - **THEN** the valve remains in `devices_calling_for_hvac`
 
 ### Requirement: Direct-valve action reflects the paired climate mode
-Outside sleep, an observed-active valve paired with a climate in `heat` or `cool` SHALL contribute `heating` or `cooling` respectively to HVAC action aggregation, independently of the climate's reported action or thermostat mode. A closed valve paired with a climate in `heat` or `cool` SHALL contribute `idle`. If an open valve's climate mode is `off`, `unknown`, or `unavailable`, the pair's action SHALL be unknown.
+Outside sleep and recalibration, an observed-active valve paired with a climate in `heat` or `cool` SHALL contribute `heating` or `cooling` respectively, independently of the climate's action and thermostat mode. This estimate does not prove heat transfer. A closed valve paired with a climate in `heat` or `cool` SHALL contribute `idle`. An open valve paired with a climate in `off`, `unknown`, or `unavailable` SHALL contribute an unknown action.
 
 #### Scenario: Thermostat is off while climate and valve remain active
 - **GIVEN** a thermostat is in `off` mode with an observed-active valve paired with a climate in `heat` mode
@@ -106,6 +106,19 @@ Outside sleep, an observed-active valve paired with a climate in `heat` or `cool
 - **GIVEN** one observed-active valve is paired with a climate in `heat` mode and another is paired with a climate in `cool` mode
 - **WHEN** the thermostat aggregates their actions
 - **THEN** its `hvac_action` is unknown
+
+### Requirement: Direct-valve activity during recalibration
+During valve recalibration, a direct-valve thermostat SHALL expose observed-active valves according to their reported opening while reporting `hvac_action` as `off` and contributing no HVAC calls to central boiler demand. When recalibration ends and the saved requested state has been restored, the thermostat SHALL recalculate its observed activity, HVAC calls, and action from the restored state and available underlying observations.
+
+#### Scenario: Recalibration forces an open valve without an HVAC call
+- **GIVEN** a direct-valve thermostat is recalibrating and a valve reports an opening above its closed-position limit while its associated climate is in `heat` mode
+- **WHEN** activity and action are evaluated
+- **THEN** the valve appears in `device_actives`, `is_device_active` is true, `devices_calling_for_hvac` is empty, `is_calling_for_hvac` is false, and `hvac_action` is `off`
+
+#### Scenario: Activity and calls are recalculated after recalibration
+- **GIVEN** recalibration has finished and the saved requested state has been restored
+- **WHEN** activity, HVAC calls, and action are evaluated
+- **THEN** the thermostat applies the normal rules to the restored state and available underlying observations
 
 ## MODIFIED Requirements
 
