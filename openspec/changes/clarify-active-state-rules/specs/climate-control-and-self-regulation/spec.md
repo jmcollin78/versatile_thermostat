@@ -126,6 +126,14 @@ Except during `VThermHvacMode_SLEEP` and recalibration, `hvac_action` SHALL refl
 - **WHEN** the thermostat aggregates their actions
 - **THEN** its `hvac_action` is unknown
 
+### Requirement: Publish unknown HVAC action
+When the thermostat's aggregated action is unknown, its `hvac_action` property SHALL return `None`, so Home Assistant does not publish an `hvac_action` state attribute.
+
+#### Scenario: Conflicting actions are not published
+- **GIVEN** two underlying actions are `HVACAction.HEATING` and `HVACAction.COOLING`
+- **WHEN** the thermostat aggregates their actions
+- **THEN** its `hvac_action` property returns `None` and Home Assistant does not publish an `hvac_action` state attribute
+
 ## MODIFIED Requirements
 
 ### Requirement: Fan, swing, humidity, and action forwarding
