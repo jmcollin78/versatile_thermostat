@@ -547,6 +547,9 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             "start_hvac_action_date": self._underlying_climate_start_hvac_action_date,
             "last_mean_power_cycle": self._underlying_climate_mean_power_cycle,
             "underlying_entities": [underlying.entity_id for underlying in self._underlyings],
+            "underlying_temperature_tracking": {
+                "underlyings": {under.entity_id: {"last_sent_temperature": under.last_sent_temperature} for under in self._underlyings},
+            },
             "is_regulated": self.is_regulated,
             "auto_regulation_use_device_temp": self.auto_regulation_use_device_temp,
         }
