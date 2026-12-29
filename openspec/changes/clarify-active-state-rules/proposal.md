@@ -16,6 +16,8 @@ Eligibility does not mean that the thermostat participates in central boiler con
 
 Modes use `VThermHvacMode_*` names, including the internal `VThermHvacMode_SLEEP`; actions use Home Assistant `HVACAction.*` names. An unknown action is not an `HVACAction` value.
 
+A thermostat may report an observed or estimated action that differs from its requested mode. Home Assistant cards and automations can use these values independently; migration guidance must explain this distinction and the possibility of a confusing display.
+
 Reported activity is not necessarily a physical measurement. In particular, a reported valve opening does not prove its physical position or heat transfer. In `VThermHvacMode_SLEEP`, a reported-open direct valve remains active in `device_actives`, but makes no contribution to boiler demand and the thermostat reports `HVACAction.OFF`.
 
 For direct valve regulation, a valve reported open remains observed active when the calculated thermal demand is zero, but it does not contribute to central boiler demand.
