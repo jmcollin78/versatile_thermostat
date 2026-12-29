@@ -4,14 +4,14 @@
 An `over_climate` thermostat SHALL expose `device_actives` as the identifiers of known active underlying devices, `nb_device_actives` as the list length, and `is_device_active` as true exactly when that list is nonempty. These observations SHALL be independent of the thermostat's effective mode. An unknown underlying activity SHALL NOT be included or treated as proof of physical inactivity.
 
 #### Scenario: Thermostat off while an underlying climate is heating
-- **GIVEN** an `over_climate` thermostat in `off` mode and an underlying climate in `heat` mode reporting `heating`
+- **GIVEN** an `over_climate` thermostat in `VThermHvacMode_OFF` and an underlying climate in `VThermHvacMode_HEAT` reporting `HVACAction.HEATING`
 - **WHEN** observed activity is evaluated
 - **THEN** the underlying climate appears in `device_actives` and `is_device_active` is true
 
-#### Scenario: Ventilation is observed activity but not an HVAC call
-- **GIVEN** an underlying climate in a non-off mode reporting `fan`
-- **WHEN** observed activity and HVAC calls are evaluated
-- **THEN** the climate appears in `device_actives` but not in `devices_calling_for_hvac`
+#### Scenario: Ventilation is observed activity but not eligible for boiler demand
+- **GIVEN** an underlying climate in a mode other than `VThermHvacMode_OFF` reporting `HVACAction.FAN`
+- **WHEN** observed activity and boiler eligibility are evaluated
+- **THEN** the climate appears in `device_actives` but not in `devices_calling_for_boiler`
 
 #### Scenario: Underlying climate is unavailable
 - **GIVEN** an underlying climate is `unknown` or `unavailable`
@@ -19,107 +19,107 @@ An `over_climate` thermostat SHALL expose `device_actives` as the identifiers of
 - **THEN** the climate is not included in `device_actives` solely on the basis of its unavailable state
 
 ### Requirement: Observed activity of an underlying climate
-An underlying climate in a known non-off mode SHALL be considered observed active when its effective action is known and is neither `idle` nor `off`. An unknown action SHALL NOT be treated as known activity.
+An underlying climate in a known mode other than `VThermHvacMode_OFF` SHALL be considered observed active when its effective action is known and is neither `HVACAction.IDLE` nor `HVACAction.OFF`. An unknown action SHALL NOT be treated as known activity.
 
 #### Scenario: Underlying climate reports cooling
-- **GIVEN** an underlying climate in a non-off mode reports `cooling`
+- **GIVEN** an underlying climate in a mode other than `VThermHvacMode_OFF` reports `HVACAction.COOLING`
 - **WHEN** observed activity is evaluated
 - **THEN** the climate is considered active
 
 #### Scenario: Underlying climate reports idle
-- **GIVEN** an underlying climate in a non-off mode reports `idle`
+- **GIVEN** an underlying climate in a mode other than `VThermHvacMode_OFF` reports `HVACAction.IDLE`
 - **WHEN** observed activity is evaluated
 - **THEN** the climate is considered inactive
 
 ### Requirement: Underlying climate off mode takes precedence
-For an underlying climate in `off` mode, the thermostat SHALL consider the climate inactive and SHALL treat its effective action as `off`, even when the climate reports a contradictory action.
+For an underlying climate in `VThermHvacMode_OFF`, the thermostat SHALL consider the climate inactive and SHALL treat its effective action as `HVACAction.OFF`, even when the climate reports a contradictory action.
 
 #### Scenario: Climate reports heating while off
-- **GIVEN** an underlying climate in `off` mode reporting `hvac_action: heating`
+- **GIVEN** an underlying climate in `VThermHvacMode_OFF` reporting `HVACAction.HEATING`
 - **WHEN** its activity and effective action are evaluated
-- **THEN** it is not included in `device_actives` or `devices_calling_for_hvac`, and its effective action is `off`
+- **THEN** it is not included in `device_actives` or `devices_calling_for_boiler`, and its effective action is `HVACAction.OFF`
 
-### Requirement: Separate HVAC calls from observed activity
-An `over_climate` thermostat SHALL expose `devices_calling_for_hvac` and SHALL expose `is_calling_for_hvac` as true exactly when that list is nonempty. In `heat`, `cool`, and the currently supported `auto` mode, a setpoint-controlled thermostat SHALL include an underlying climate with effective action `heating` or `cooling`, even if its action differs from the thermostat's requested direction.
+### Requirement: Separate boiler eligibility from observed activity
+An `over_climate` thermostat SHALL expose `devices_calling_for_boiler` and SHALL expose `is_calling_for_boiler` as true exactly when that list is nonempty. In `VThermHvacMode_HEAT`, `VThermHvacMode_COOL`, and the currently supported `VThermHvacMode_AUTO`, a setpoint-controlled thermostat SHALL include an underlying climate with effective action `HVACAction.HEATING` or `HVACAction.COOLING`, even if its action differs from the thermostat's requested direction.
 
 #### Scenario: Climate cools while thermostat requests heat
-- **GIVEN** a thermostat in `heat` mode and an underlying climate reporting effective action `cooling`
-- **WHEN** HVAC calls are evaluated
-- **THEN** the climate appears in `devices_calling_for_hvac` and `is_calling_for_hvac` is true
+- **GIVEN** a thermostat in `VThermHvacMode_HEAT` and an underlying climate reporting effective action `HVACAction.COOLING`
+- **WHEN** boiler eligibility is evaluated
+- **THEN** the climate appears in `devices_calling_for_boiler` and `is_calling_for_boiler` is true
 
 #### Scenario: Automatic mode retains its current thermal participation
-- **GIVEN** a thermostat in `auto` mode and an underlying climate reporting effective action `heating`
-- **WHEN** HVAC calls are evaluated
-- **THEN** the climate appears in `devices_calling_for_hvac`
+- **GIVEN** a thermostat in `VThermHvacMode_AUTO` and an underlying climate reporting effective action `HVACAction.HEATING`
+- **WHEN** boiler eligibility is evaluated
+- **THEN** the climate appears in `devices_calling_for_boiler`
 
-#### Scenario: Nonthermal action does not call HVAC
-- **GIVEN** an underlying climate reporting effective action `fan` or `drying`
-- **WHEN** HVAC calls are evaluated
-- **THEN** that climate is not included in `devices_calling_for_hvac`
+#### Scenario: Nonthermal action is not eligible for boiler demand
+- **GIVEN** an underlying climate reporting effective action `HVACAction.FAN` or `HVACAction.DRYING`
+- **WHEN** boiler eligibility is evaluated
+- **THEN** that climate is not included in `devices_calling_for_boiler`
 
-### Requirement: Nonthermal thermostat modes suppress HVAC calls
-An `over_climate` thermostat in effective mode `off`, `sleep`, `fan_only`, or `dry` SHALL expose an empty `devices_calling_for_hvac` list and `is_calling_for_hvac` as false, irrespective of observed underlying activity.
+### Requirement: Nonthermal thermostat modes suppress boiler eligibility
+An `over_climate` thermostat in effective mode `VThermHvacMode_OFF`, `VThermHvacMode_SLEEP`, `VThermHvacMode_FAN_ONLY`, or `VThermHvacMode_DRY` SHALL expose an empty `devices_calling_for_boiler` list and `is_calling_for_boiler` as false, irrespective of observed underlying activity.
 
 #### Scenario: Off thermostat has a heating underlying
-- **GIVEN** a thermostat in `off` mode and an underlying climate in `heat` mode reporting `heating`
-- **WHEN** HVAC calls are evaluated
-- **THEN** `devices_calling_for_hvac` is empty and `is_calling_for_hvac` is false
+- **GIVEN** a thermostat in `VThermHvacMode_OFF` and an underlying climate in `VThermHvacMode_HEAT` reporting `HVACAction.HEATING`
+- **WHEN** boiler eligibility is evaluated
+- **THEN** `devices_calling_for_boiler` is empty and `is_calling_for_boiler` is false
 
 #### Scenario: Nonthermal thermostat mode suppresses a thermal call
-- **GIVEN** a thermostat in `fan_only` or `dry` mode and an underlying climate reporting `heating`
-- **WHEN** HVAC calls are evaluated
-- **THEN** `devices_calling_for_hvac` is empty and `is_calling_for_hvac` is false
+- **GIVEN** a thermostat in `VThermHvacMode_FAN_ONLY` or `VThermHvacMode_DRY` and an underlying climate reporting `HVACAction.HEATING`
+- **WHEN** boiler eligibility is evaluated
+- **THEN** `devices_calling_for_boiler` is empty and `is_calling_for_boiler` is false
 
 ### Requirement: Missing climate action is simulated only from usable temperatures
-When an underlying climate omits `hvac_action`, the thermostat SHALL simulate it using an available temperature pair and the climate mode. If no suitable temperature pair is available, the action SHALL be unknown and SHALL NOT cause an HVAC call.
+When an underlying climate omits `hvac_action`, the thermostat SHALL simulate it using an available temperature pair and the climate mode. If no suitable temperature pair is available, the action SHALL be unknown and SHALL NOT make the climate eligible for boiler demand.
 
 #### Scenario: Climate action cannot be simulated
-- **GIVEN** a climate in `heat` mode provides no `hvac_action` and neither device nor thermostat has a usable target and current temperature pair
-- **WHEN** the action and HVAC calls are evaluated
-- **THEN** the climate's effective action is unknown and it is not included in `devices_calling_for_hvac`
+- **GIVEN** a climate in `VThermHvacMode_HEAT` provides no `hvac_action` and neither device nor thermostat has a usable target and current temperature pair
+- **WHEN** the action and boiler eligibility are evaluated
+- **THEN** the climate's effective action is unknown and it is not included in `devices_calling_for_boiler`
 
 ### Requirement: Aggregate observed HVAC actions
-Except during sleep and recalibration, `hvac_action` SHALL reflect the best known or estimated underlying activity, not the requested action or HVAC call. Aggregation SHALL ignore unknown actions. `heating` and `cooling` together yield unknown; either alone precedes `fan`, `drying`, `idle`, and `off`. Without thermal action, `fan` and `drying` together yield unknown; either alone precedes `idle` and `off`. Otherwise `idle` precedes `off`; no known action yields unknown.
+Except during `VThermHvacMode_SLEEP` and recalibration, `hvac_action` SHALL reflect the best known or estimated underlying activity, not the requested action or boiler eligibility. Ignore unknown actions. `HVACAction.HEATING` and `HVACAction.COOLING` conflict; either precedes nonthermal actions. Without thermal actions, `HVACAction.FAN` and `HVACAction.DRYING` conflict; either precedes `HVACAction.IDLE`, which precedes `HVACAction.OFF`. A conflict or no known actions yields unknown.
 
 #### Scenario: Heating and idle
-- **GIVEN** two underlying actions are `heating` and `idle`
+- **GIVEN** two underlying actions are `HVACAction.HEATING` and `HVACAction.IDLE`
 - **WHEN** the thermostat aggregates their actions
-- **THEN** its `hvac_action` is `heating`
+- **THEN** its `hvac_action` is `HVACAction.HEATING`
 
 #### Scenario: Heating and cooling conflict
-- **GIVEN** two underlying actions are `heating` and `cooling`
+- **GIVEN** two underlying actions are `HVACAction.HEATING` and `HVACAction.COOLING`
 - **WHEN** the thermostat aggregates their actions
 - **THEN** its `hvac_action` is unknown
 
 #### Scenario: Heating and unknown
-- **GIVEN** one underlying action is `heating` and another is unknown
+- **GIVEN** one underlying action is `HVACAction.HEATING` and another is unknown
 - **WHEN** the thermostat aggregates their actions
-- **THEN** its `hvac_action` is `heating`
+- **THEN** its `hvac_action` is `HVACAction.HEATING`
 
 #### Scenario: Thermal action and fan
-- **GIVEN** two underlying actions are `heating` and `fan`
+- **GIVEN** two underlying actions are `HVACAction.HEATING` and `HVACAction.FAN`
 - **WHEN** the thermostat aggregates their actions
-- **THEN** its `hvac_action` is `heating`
+- **THEN** its `hvac_action` is `HVACAction.HEATING`
 
 #### Scenario: Fan and drying conflict
-- **GIVEN** two underlying actions are `fan` and `drying`, with no thermal action
+- **GIVEN** two underlying actions are `HVACAction.FAN` and `HVACAction.DRYING`, with no thermal action
 - **WHEN** the thermostat aggregates their actions
 - **THEN** its `hvac_action` is unknown
 
 #### Scenario: Fan and idle
-- **GIVEN** two underlying actions are `fan` and `idle`, with no thermal action
+- **GIVEN** two underlying actions are `HVACAction.FAN` and `HVACAction.IDLE`, with no thermal action
 - **WHEN** the thermostat aggregates their actions
-- **THEN** its `hvac_action` is `fan`
+- **THEN** its `hvac_action` is `HVACAction.FAN`
 
 #### Scenario: All known actions are off
-- **GIVEN** every known underlying action is `off`
+- **GIVEN** every known underlying action is `HVACAction.OFF`
 - **WHEN** the thermostat aggregates their actions
-- **THEN** its `hvac_action` is `off`
+- **THEN** its `hvac_action` is `HVACAction.OFF`
 
 #### Scenario: Thermostat requests heat but underlying climates are off
-- **GIVEN** a setpoint-controlled thermostat in `heat` mode whose underlying climates are all known to be in `off` mode
+- **GIVEN** a setpoint-controlled thermostat in `VThermHvacMode_HEAT` whose underlying climates are all known to be in `VThermHvacMode_OFF`
 - **WHEN** the thermostat aggregates their actions
-- **THEN** its `hvac_action` is `off`, not `idle`
+- **THEN** its `hvac_action` is `HVACAction.OFF`, not `HVACAction.IDLE`
 
 #### Scenario: No action is known
 - **GIVEN** all underlying actions are unknown
@@ -137,11 +137,11 @@ An `over_climate` thermostat SHALL mirror supported features, fan modes, swing m
 - **THEN** both underlying climate entities receive the `set_fan_mode` command for `high`
 
 #### Scenario: Simulated HVAC action when underlying omits hvac_action
-- **GIVEN** an underlying climate in `heat` mode whose state omits `hvac_action` while its target temperature exceeds its current temperature
+- **GIVEN** an underlying climate in `VThermHvacMode_HEAT` whose state omits `hvac_action` while its target temperature exceeds its current temperature
 - **WHEN** the thermostat computes its effective `hvac_action`
-- **THEN** the thermostat reports `heating`
+- **THEN** the thermostat reports `HVACAction.HEATING`
 
 #### Scenario: Off thermostat still reports observed underlying heating
-- **GIVEN** a thermostat in `off` mode with an underlying climate in `heat` mode reporting `heating`
+- **GIVEN** a thermostat in `VThermHvacMode_OFF` with an underlying climate in `VThermHvacMode_HEAT` reporting `HVACAction.HEATING`
 - **WHEN** the thermostat computes its effective `hvac_action`
-- **THEN** it reports `heating` without calling HVAC
+- **THEN** it reports `HVACAction.HEATING` without contributing to boiler demand

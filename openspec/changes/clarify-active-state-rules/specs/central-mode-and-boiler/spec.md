@@ -1,10 +1,10 @@
 ## MODIFIED Requirements
 
 ### Requirement: Central boiler demand aggregation
-When central boiler control is enabled in central configuration, the integration SHALL subscribe to participating thermostats (`used_by_controls_central_boiler: true`) to maintain an active device count sensor and a total active power sensor. For climate thermostats the count SHALL sum `devices_calling_for_hvac`, not `device_actives`; other thermostat types SHALL retain their existing count behavior. Sleeping or recalibrating thermostats and direct-valve thermostats with zero calculated thermal demand SHALL contribute no count or active power. Other thermostats SHALL contribute mean cycle power; direct-valve contributions SHALL follow the rule below. Power SHALL be summed in watts and converted to the central power unit. Both contributions SHALL be recalculated after recalibration and restoration of the saved requested state and when direct-valve calculated demand changes.
+When central boiler control is enabled in central configuration, the integration SHALL subscribe to participating thermostats (`used_by_controls_central_boiler: true`) to maintain an active device count sensor and a total active power sensor. For climate thermostats the count SHALL sum `devices_calling_for_boiler`, not `device_actives`; other thermostat types SHALL retain their existing count behavior. Sleeping or recalibrating thermostats and direct-valve thermostats with zero calculated thermal demand SHALL contribute no count or active power. Other thermostats SHALL contribute mean cycle power; direct-valve contributions SHALL follow the rule below. Power SHALL be summed in watts and converted to the central power unit. Both contributions SHALL be recalculated after recalibration and restoration of the saved requested state and when direct-valve calculated demand changes.
 
 #### Scenario: Sleeping valve thermostat excluded from boiler demand
-- **GIVEN** a participating `over_valve` thermostat placed in `sleep` mode
+- **GIVEN** a participating `over_valve` thermostat placed in `VThermHvacMode_SLEEP`
 - **WHEN** boiler demand sensors recalculate
 - **THEN** the sleeping thermostat contributes `0` active devices and `0` active power to central boiler demand
 
@@ -14,7 +14,7 @@ When central boiler control is enabled in central configuration, the integration
 - **THEN** the central boiler sensor recalculates from current participant states and includes the thermostat's eligible underlying count
 
 #### Scenario: Each calling valve is counted
-- **GIVEN** a participating direct-valve thermostat with positive calculated demand has two climate/valve pairs in `devices_calling_for_hvac`
+- **GIVEN** a participating direct-valve thermostat with positive calculated demand has two climate/valve pairs in `devices_calling_for_boiler`
 - **WHEN** boiler demand sensors recalculate
 - **THEN** the thermostat contributes two devices to the central boiler count
 
@@ -33,25 +33,25 @@ When central boiler control is enabled in central configuration, the integration
 - **WHEN** boiler demand sensors recalculate
 - **THEN** its count and active power contributions are evaluated using the restored state and current observations
 
-#### Scenario: HVAC call changes while observed opening stays the same
-- **GIVEN** a participating direct-valve thermostat in `heat` mode has positive calculated demand and an observed-active valve whose associated climate is `off`
-- **WHEN** the associated climate changes to `heat` while the valve remains open
-- **THEN** the central boiler count and power are recalculated from the updated HVAC calls even though the observed-active device count did not change
+#### Scenario: Boiler eligibility changes while observed opening stays the same
+- **GIVEN** a participating direct-valve thermostat in `VThermHvacMode_HEAT` has positive calculated demand and an observed-active valve whose associated climate is in `VThermHvacMode_OFF`
+- **WHEN** the associated climate changes to `VThermHvacMode_HEAT` while the valve remains open
+- **THEN** the central boiler count and power are recalculated from the updated boiler eligibility even though the observed-active device count did not change
 
 #### Scenario: Zero demand excludes a reported-open valve from both boiler thresholds
-- **GIVEN** a participating direct-valve thermostat in `heat` mode has positive calculated demand and a reported-open valve paired with a climate in `heat` mode
+- **GIVEN** a participating direct-valve thermostat in `VThermHvacMode_HEAT` has positive calculated demand and a reported-open valve paired with a climate in `VThermHvacMode_HEAT`
 - **WHEN** the calculated demand becomes zero while the valve opening and the previously reported mean cycle power remain unchanged
 - **THEN** the thermostat's contributions to the boiler's active-device count and active power are recalculated to zero
 
 #### Scenario: Returning demand recalculates both boiler contributions
-- **GIVEN** a participating direct-valve thermostat in `heat` mode has zero calculated demand and a reported-open valve paired with a climate in `heat` mode
+- **GIVEN** a participating direct-valve thermostat in `VThermHvacMode_HEAT` has zero calculated demand and a reported-open valve paired with a climate in `VThermHvacMode_HEAT`
 - **WHEN** its calculated demand becomes positive while the valve opening remains unchanged
 - **THEN** the thermostat's active-device count and active power contributions are recalculated under the normal rules
 
 ## ADDED Requirements
 
 ### Requirement: Direct-valve power contribution to central boiler demand
-A direct-valve thermostat SHALL contribute its full `mean_cycle_power` to central boiler demand when at least one valve is in `devices_calling_for_hvac`, otherwise zero. Filtering SHALL NOT change calculated or displayed `mean_cycle_power`. Contribution SHALL be recalculated when the calling valve list changes, even if power is unchanged. User documentation SHALL explain why calculated power and boiler contribution can differ, including the zero- and single-calling-valve cases.
+A direct-valve thermostat SHALL contribute its full `mean_cycle_power` to central boiler demand when at least one valve is in `devices_calling_for_boiler`, otherwise zero. Filtering SHALL NOT change calculated or displayed `mean_cycle_power`. Contribution SHALL be recalculated when the calling valve list changes, even if power is unchanged. User documentation SHALL explain why calculated power and boiler contribution can differ, including the zero- and single-calling-valve cases.
 
 #### Scenario: Positive calculated power with no calling valves
 - **GIVEN** a participating direct-valve thermostat has a calculated mean cycle power of 300 W and no calling valves
@@ -60,7 +60,7 @@ A direct-valve thermostat SHALL contribute its full `mean_cycle_power` to centra
 
 #### Scenario: One of multiple valves calls
 - **GIVEN** a participating direct-valve thermostat has a calculated mean cycle power of 300 W and several valves
-- **AND** exactly one valve is in `devices_calling_for_hvac`
+- **AND** exactly one valve is in `devices_calling_for_boiler`
 - **WHEN** boiler demand sensors recalculate
 - **THEN** the thermostat contributes the full 300 W to the boiler power threshold
 
