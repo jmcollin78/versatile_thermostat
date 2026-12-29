@@ -4,6 +4,16 @@ All notable changes to Versatile Thermostat are recorded in this file. It is the
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow `MAJOR.MINOR.PATCH`. Versions are listed newest first. The published releases, their assets, the complete list of merged pull requests and the comparison links between versions are on the [GitHub releases page](https://github.com/jmcollin78/versatile_thermostat/releases/).
 
+## [13.1.1] - 2026-12-29
+
+- **Reliable restart commands for `over_climate` thermostats**: includes the restart, delayed repair and valve recalibration improvements from the 13.1.0 pre-release (#2325, fixes #2310 and #2336).
+- **Central boiler decision plugins**: a plugin can decide whether to activate the central boiler or defer to its configured thresholds. Without a registered plugin, the threshold-based decision remains unchanged (#2358, closes #2352). This requires `vtherm_api` 0.15.0 or later.
+- **YAML configuration on reload**: retain the global configuration when the last thermostat entry is reloaded, preserving expert regulation and other settings (#2407, fixes #2406).
+- **Central mode propagation**: publish selection changes immediately, notify thermostats concurrently and apply the latest request when changes overlap (#2417, fixes #2398).
+- **Central mode after reload**: apply the selected central mode to a thermostat before its first state calculation when the entry is reloaded (#2421).
+- **Preset after manual override**: selecting the previous preset again ends the manual override and reapplies that preset's temperature (#2425, fixes #2422).
+- **Power shedding and auto-start/stop**: includes the 13.0.2 fix for the interaction with `vtherm_auto_start_stop` (#2413, fixes #2412).
+
 ## [13.1.0] - 2026-12-26
 
 - **Reliable restart commands for `over_climate` thermostats**: heat and cool modes sent during restart are carried by the next temperature command instead of racing with a separate HVAC mode command. A delayed 2-second check restores the mode and setpoint sequentially when needed, and a reported `off` state is repaired only when the incorrect-state repair option is enabled and is bounded to avoid repeated repairs (#2325, fixes #2310 and #2336).
