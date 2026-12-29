@@ -32,10 +32,10 @@ A direct-valve `over_climate` thermostat SHALL expose the identifiers of observe
 - **THEN** the valve identifier appears in `device_actives` and `is_device_active` is true
 
 ### Requirement: HVAC calls use each climate and valve pair
-In effective `heat` or `cool` mode, a direct-valve thermostat SHALL include an observed-active valve in `devices_calling_for_hvac` unless its own associated climate is in `off` mode. An unavailable or unknown climate mode SHALL NOT prevent a known open valve from calling. The climate's reported `hvac_action` SHALL NOT decide valve activity.
+In effective `heat` or `cool` mode, a direct-valve thermostat SHALL include an observed-active valve in `devices_calling_for_hvac` unless the calculated thermal demand is zero or its own associated climate is in `off` mode. An unavailable or unknown climate mode SHALL NOT prevent a known open valve from calling when the calculated demand is positive. The climate's reported `hvac_action` SHALL NOT decide valve activity.
 
 #### Scenario: Climate is idle while its valve is open
-- **GIVEN** a thermostat in `heat` mode has a valve above its closed-position limit and its associated climate is in `heat` mode reporting `idle`
+- **GIVEN** a thermostat in `heat` mode has positive calculated demand, a valve above its closed-position limit, and its associated climate is in `heat` mode reporting `idle`
 - **WHEN** HVAC calls are evaluated
 - **THEN** the valve is included in `devices_calling_for_hvac`
 
@@ -50,7 +50,7 @@ In effective `heat` or `cool` mode, a direct-valve thermostat SHALL include an o
 - **THEN** the valve remains in `device_actives` but is not included in `devices_calling_for_hvac`
 
 #### Scenario: Open valve is paired with an unavailable climate
-- **GIVEN** a thermostat in `heat` mode has an observed-active valve whose associated climate is `unknown` or `unavailable`
+- **GIVEN** a thermostat in `heat` mode has positive calculated demand and an observed-active valve whose associated climate is `unknown` or `unavailable`
 - **WHEN** HVAC calls are evaluated
 - **THEN** the valve is included in `devices_calling_for_hvac`
 
@@ -64,10 +64,15 @@ In effective `heat` or `cool` mode, a direct-valve thermostat SHALL include an o
 - **WHEN** HVAC calls are evaluated
 - **THEN** neither valve is included in `devices_calling_for_hvac`
 
-#### Scenario: Open valve remains a call while a zero-demand closure is pending
-- **GIVEN** a thermostat in `heat` mode has an observed-active valve paired with a climate in `heat` mode
+#### Scenario: Open valve does not call while a zero-demand closure is pending
+- **GIVEN** a thermostat in `heat` mode is not recalibrating and has a single observed-active valve paired with a climate in `heat` mode
 - **WHEN** the calculated heat demand becomes zero while the valve still reports an opening above the closed-position limit
-- **THEN** the valve remains in `devices_calling_for_hvac`
+- **THEN** the valve remains in `device_actives` but is removed from `devices_calling_for_hvac`, and the thermostat continues to report `hvac_action: heating`
+
+#### Scenario: Open valve calls again when demand returns
+- **GIVEN** a thermostat in `heat` mode has zero calculated heat demand and an observed-active valve paired with a climate in `heat` mode
+- **WHEN** the calculated heat demand becomes positive while the reported valve opening remains unchanged
+- **THEN** the valve is included in `devices_calling_for_hvac`
 
 ### Requirement: Direct-valve action reflects the paired climate mode
 Outside sleep and recalibration, an observed-active valve paired with a climate in `heat` or `cool` SHALL contribute `heating` or `cooling` respectively, independently of the climate's action and thermostat mode. This estimate does not prove heat transfer. A closed valve paired with a climate in `heat` or `cool` SHALL contribute `idle`. An open valve paired with a climate in `off`, `unknown`, or `unavailable` SHALL contribute an unknown action.
@@ -83,7 +88,7 @@ Outside sleep and recalibration, an observed-active valve paired with a climate 
 - **THEN** the valve does not call HVAC and the thermostat's action is unknown
 
 #### Scenario: Unavailable climate leaves valve direction unknown
-- **GIVEN** a thermostat is in `heat` mode with a single observed-active valve paired with an unavailable climate
+- **GIVEN** a thermostat is in `heat` mode with positive calculated demand and a single observed-active valve paired with an unavailable climate
 - **WHEN** HVAC activity and action are evaluated
 - **THEN** the valve calls HVAC but the thermostat's action is unknown
 

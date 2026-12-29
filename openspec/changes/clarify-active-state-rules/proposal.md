@@ -9,10 +9,12 @@ Climate thermostats currently conflate observed underlying activity, an HVAC cal
 | Concept | Meaning |
 | --- | --- |
 | `device_actives` and `is_device_active` | Underlying devices reported active, independently of thermostat mode and HVAC calls. |
-| `devices_calling_for_hvac` and `is_calling_for_hvac` | Underlying devices eligible to contribute to heating or cooling demand. |
+| `devices_calling_for_hvac` and `is_calling_for_hvac` | Underlying devices eligible to contribute to heating or cooling demand under the thermostat type's rules. |
 | `hvac_action` | The best available representation of underlying activity, with explicit exceptions for sleep and valve recalibration. |
 
 Reported activity is not necessarily a physical measurement. In particular, a reported valve opening does not prove its physical position or heat transfer. During sleep, a reported-open direct valve remains active in `device_actives`, but makes no HVAC call and the thermostat reports `hvac_action: off`.
+
+For direct valve regulation, a valve reported open remains observed active when the calculated thermal demand is zero, but it does not contribute to central boiler demand.
 
 ## What Changes
 
