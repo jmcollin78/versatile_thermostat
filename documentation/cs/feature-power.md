@@ -1,6 +1,7 @@
 # Správa výkonu - Omezení zátěže
 
 - [Správa výkonu - Omezení zátěže](#správa-výkonu---omezení-zátěže)
+    - [Režim spánku a migrace automatizací](#režim-spánku-a-migrace-automatizací)
     - [Příklad případu použití:](#příklad-případu-použití)
   - [Konfigurace správy výkonu](#konfigurace-správy-výkonu)
 
@@ -16,6 +17,12 @@ Chování této funkce je následující:
 **UPOZORNĚNÍ:** Toto **není bezpečnostní funkce**, ale optimalizační funkce pro správu spotřeby na úkor určitého zhoršení vytápění. Nadměrná spotřeba je stále možná v závislosti na frekvenci aktualizací vašeho senzoru spotřeby a skutečné spotřebě vašeho vybavení. Vždy udržujte bezpečnostní rezervu.
 
 U _VTherm_ typu `over_switch`, který ovládá více radiátorů, se každé relé vyhodnocuje samostatně. Relé, jehož stav v Home Assistant již hlásí vytápění, nepřidává žádný mezní příkon při zapnutí. Měření může být opožděné: pokud spotřeba tohoto radiátoru ještě není zahrnuta, může být nastavený limit dočasně překročen. Tato softwarová funkce nenahrazuje elektrickou ochranu a nechrání jistič.
+
+## Režim spánku a migrace automatizací
+
+VTherm, který přímo ovládá ventil (`over_valve` nebo `over_climate` s přímou regulací ventilu), se v režimu spánku neodpojí kvůli omezení zátěže a nezapočítává se do odhadovaného snížení příkonu, i když Home Assistant hlásí otevřený ventil. Tento údaj popisuje pozorovanou aktivitu; nedokazuje fyzickou polohu ventilu ani přenos tepla.
+
+`device_actives` a `is_device_active` popisují pozorovanou aktivitu. Pokud je automatizace používá jako náhradu za požadavek na centrální kotel, použijte místo nich `devices_calling_for_boiler` nebo `is_calling_for_boiler`. Migrace uložené konfigurace není potřeba, ale upravte automatizace a dashboardy, které spoléhaly na předchozí vztah mezi pozorovanou aktivitou a požadavkem na kotel.
 
 ### Příklad případu použití:
 1. Máte elektrický měřič omezený na 11 kW,

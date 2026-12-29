@@ -26,9 +26,9 @@ Grundlegend funktioniert das so:
 
 Der Heizkessel wird aktiviert, sobald einer der beiden Schwellwerte erreicht oder überschritten wird: entweder der Schwellwert für die Anzahl aktiver untergeordneter Geräte **oder** der Schwellwert für die angeforderte Leistung. Es gilt eine logische ODER-Verknüpfung. Ein Schwellwert von null deaktiviert das entsprechende Kriterium.
 
-> **Hinweis zum Schwellwert für die Anzahl aktiver untergeordneter Geräte:** Bei einem _VTherm_, der Ventile steuert, berücksichtigt die Zählung, ob jedes Ventil aktiv ist. Die Ventileinstellungen, insbesondere der Öffnungsschwellwert, bestimmen daher, ob ein Ventil mitgezählt wird.
+> **Hinweis zum Schwellwert für die Anzahl aktiver untergeordneter Geräte:** Bei `over_climate`-Thermostaten, auch mit direkter Ventilregelung, zählt die Anzahl der Geräte in `devices_calling_for_boiler`, nicht die Anzahl in `device_actives`. Ein sollwertgeregeltes Klimagerät muss in einem zulässigen Thermostatmodus eine thermische Aktion melden. Bei direkter Ventilregelung muss VTherm im Modus HEAT oder COOL sein; außerdem sind ein positiver berechneter Bedarf und ein aktives Ventil erforderlich, das einem nicht ausgeschalteten Klimagerät zugeordnet ist. Im Schlafmodus und während der Rekalibrierung ist es nicht berechtigt. Andere Thermostattypen behalten ihre bisherige Zählung aktiver Geräte bei.
 
-> **Achtung beim Leistungsschwellwert:** Er wird anhand der vom Algorithmus angeforderten Leistung berechnet, unabhängig vom Öffnungszustand der Ventile. Die angeforderte Leistung kann ungleich null sein, obwohl die konfigurierten Öffnungsschwellwerte verhindern, dass die Ventile als aktiv gelten. Dieser Schwellwert wird daher für _VTherm_ zur Ventilsteuerung nicht empfohlen.
+> **Hinweis zum Leistungsschwellwert:** Bei `over_climate` wird die vollständige `mean_cycle_power` zum Kesselbedarf addiert, wenn `devices_calling_for_boiler` nicht leer ist, andernfalls null. Dieser Filter ändert nicht den angezeigten Wert von `mean_cycle_power`. Eine angezeigte Leistung von 300 W trägt beispielsweise ohne anforderndes Gerät 0 W und bei mindestens einem anfordernden Gerät die vollen 300 W bei; sie wird nicht auf die Geräte aufgeteilt. Bei anderen TPI-basierten Thermostattypen kann die angeforderte Leistung ungleich null bleiben, obwohl die Ventile aufgrund ihrer Öffnungsschwellwerte nicht als aktiv gelten.
 
 Der Zugriff auf Informationen zur Steuerung und Regulierung des Heizkessels ist jederzeit gegeben.
 
@@ -44,8 +44,8 @@ In diesem Beispiel:
 
 ### Berechnung der Wirkleistung
 Die Berechnung der Wirkleistung hängt vom Typ des _VTherm_ ab:
-1. Für alle _VTherm_, die auf dem [TPI](./algorithms.md#der-tpi-algorithmus) basieren, ist die aktive Leistung [die für das Gerät konfigurierte Leistung](base-attributes.md#auswahl-der-grundlegenden-attribute) x `on_percent`, die aus dem TPI-Algorithmus hervorgeht. Für alle diese _VTherm_ ist die Leistung daher variabel und ändert sich entsprechend der angeforderten Heizleistung. Die Leistungen haben keine Einheiten, Sie können beliebige Werte eingeben, wichtig ist nur, dass alle in allen _VTherm_ angegebenen Leistungen die gleiche Einheit haben.
-2. Für die _VTherm_ `over_climate` ist die berechnete Leistung entweder ganz oder gar nicht vorhanden. Wenn das Gerät aktiv ist (`is_device_ative`), entspricht die Leistung der des _VTherm_, andernfalls ist sie gleich Null. In dieser Konfiguration gibt es keine Möglichkeit, die angeforderte Leistung zu modulieren.
+1. Bei TPI-basierten _VTherm_ außer `over_climate` entspricht die aktive Leistung [der für das Gerät konfigurierten Leistung](base-attributes.md#auswahl-der-grundlegenden-attribute) multipliziert mit `on_percent` des TPI-Algorithmus. Sie variiert daher mit der angeforderten Heizleistung. Leistungen haben keine Einheit; verwenden Sie für alle _VTherm_ dieselbe Einheit.
+2. Bei `over_climate` ist der Kesselbeitrag entweder vollständig oder null: Er entspricht der gesamten `mean_cycle_power`, wenn mindestens ein untergeordnetes Gerät in `devices_calling_for_boiler` steht, andernfalls null. Dieser Filter betrifft nur den Beitrag zum Kesselsensor, nicht den angezeigten Wert von `mean_cycle_power`.
 
 ## Konfiguration
 Um diese Funktion zu konfigurieren, wird eine zentrale Konfiguration (siehe [Konfiguration](#konfiguration)) benötigt, durch setzen von 'Zentralheizung hinzufügen' wird es aktiviert:

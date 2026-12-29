@@ -201,13 +201,15 @@ The base class for all thermostat instances that can control the central boiler.
 
 **Key Attributes Relevant to Boiler Control:**
 - `is_used_by_central_boiler`: Boolean indicating if this VTherm controls the boiler
-- `device_actives`: List of currently active underlying devices (switches, valves, etc.)
+- `device_actives` / `is_device_active`: Observed activity of underlying devices
+- `devices_calling_for_boiler` / `is_calling_for_boiler`: Separate eligibility view used for climate thermostats
 - `power_manager.mean_cycle_power`: Average power consumption in the current cycle
 - `activable_underlying_entities`: List of controllable entities (for power calculation)
 
 **Interaction with Boiler Manager:**
-- Provides device activity status for active count monitoring
-- Provides power consumption metrics for power threshold monitoring
+- Provides boiler-eligible underlying IDs for climate thermostat counts; other types retain observed-device counting
+- Provides full mean cycle power for an eligible climate thermostat, and zero when it has no eligible underlying
+- Provides power consumption metrics for other thermostat types
 - Can request boiler manager to refresh its custom attributes
 - At the end of `init_underlyings_completed()`, after `reset_last_change_time_from_vtherm()`, refreshes only the active-device counter. The existing `is_ready` early return prevents premature refreshes; nonparticipants and missing API, manager or counter references are skipped. The boiler decision follows through the manager's demand-sensor listener, without directly refreshing power or commanding the boiler.
 
@@ -222,9 +224,9 @@ A sensor entity that tracks the number of VTherm devices actively demanding heat
 
 **Key Responsibilities:**
 - Monitors all VTherm devices configured for central boiler control
-- Listens to participant VTherm state events, recalculating only when `specific_states.nb_device_actives` differs from the previous state (or no previous state exists)
-- Calculates the count of currently active devices
-- Maintains the list of active device entity IDs
+- For `over_climate`, listens for changes to `specific_states.devices_calling_for_boiler`; for other types, retains the `specific_states.nb_device_actives` filter
+- Calculates eligible-device counts for climate thermostats and observed-device counts for other types
+- Maintains the list of contributing underlying device IDs
 - Updates the manager with new calculations
 
 **Sensor Properties:**
@@ -243,8 +245,9 @@ A sensor entity that tracks the total power consumption of all VTherm devices ac
 - `_entities`: List of BaseThermostat instances being monitored
 
 **Key Responsibilities:**
-- Monitors VTherm power consumption from all relevant devices
-- Aggregates power metrics from active devices
+- Monitors VTherm mean cycle power and, for `over_climate`, boiler eligibility changes
+- Adds the full mean cycle power of an `over_climate` thermostat only when `devices_calling_for_boiler` is nonempty; it does not scale power by the number of eligible underlyings
+- Retains mean-cycle-power aggregation for other thermostat types
 - Maintains the list of contributing device entity IDs
 - Updates the manager with new power calculations
 
@@ -291,11 +294,11 @@ Underlyings can report usable states after global startup completion. The readin
 ```
 When a participating BaseThermostat publishes a state:
    ↓
-1. The count listener compares specific_states.nb_device_actives
-   and skips events whose count is unchanged
+1. The count listener compares `specific_states.devices_calling_for_boiler`
+   for `over_climate`, or `specific_states.nb_device_actives` for other types
    ↓
-2. Independently, the power listener compares power_manager.mean_cycle_power
-   and skips events whose mean power is unchanged
+2. Independently, the power listener compares `power_manager.mean_cycle_power`
+   and, for `over_climate`, `specific_states.devices_calling_for_boiler`
    ↓
 3. Each qualifying listener recalculates its value and active_device_ids,
    writes its sensor state and refreshes the boiler's custom attributes
@@ -319,7 +322,7 @@ Repeated readiness notifications, including climate thermostats with valve regul
 
 ### Listener Symmetry and Cleanup
 
-Both demand sensors subscribe to the same population: the entity IDs of VTherms participating in central boiler control, never their underlying IDs. Their filters differ: `specific_states.nb_device_actives` for count and `power_manager.mean_cycle_power` for power.
+Both demand sensors subscribe to the same population: the entity IDs of VTherms participating in central boiler control, never their underlying IDs. The count filter follows eligibility-list changes for `over_climate` and the existing observed-count changes for other types. The power filter also notices eligibility changes when mean cycle power is unchanged.
 
 `init_vtherm_links(entry_id)` invokes `reload_central_boiler_binary_listener()` and `reload_central_boiler_entities_list()`. Each sensor's `listen_vtherms_entities()` cancels its previous listener and rebuilds its participant list before subscribing. Added, removed and reloaded participants are therefore reflected in the current subscription.
 

@@ -1,6 +1,7 @@
 # Energieverwaltung - Lastabwurf
 
 - [Energieverwaltung - Lastabwurf](#energieverwaltung---lastabwurf)
+  - [Schlafmodus und Migration von Automatisierungen](#schlafmodus-und-migration-von-automatisierungen)
   - [Anwendungsbeispiel](#anwendungsbeispiel)
   - [Energieverwaltung konfigurieren](#energieverwaltung-konfigurieren)
 
@@ -16,6 +17,12 @@ Das Verhalten dieser Funktion ist wie folgt:
 **WARNUNG:** Dies ist **keine Sicherheitsfunktion**, sondern eine Optimierungsfunktion zur Steuerung des Verbrauchs auf Kosten einer gewissen Heizungsverschlechterung. Ein zu hoher Verbrauch ist immer noch möglich, abhängig von der Häufigkeit der Aktualisierungen Ihres Verbrauchssensors und der tatsächlich von Ihrem Gerät verwendeten Leistung. Behalten Sie immer eine Sicherheitsspielraum bei.
 
 Bei einem `over_switch`-_VTherm_, der mehrere Heizkörper steuert, wird jedes Relais einzeln bewertet. Ein Relais, dessen Zustand in Home Assistant bereits Heizen anzeigt, fügt keine zusätzliche Einschaltleistung hinzu. Der Messwert kann verzögert sein: Wenn der Verbrauch dieses Heizkörpers noch nicht darin enthalten ist, kann der konfigurierte Grenzwert vorübergehend überschritten werden. Diese Softwarefunktion ersetzt keinen elektrischen Schutz und schützt nicht den Leitungsschutzschalter.
+
+## Schlafmodus und Migration von Automatisierungen
+
+Ein VTherm, der ein Ventil direkt steuert (`over_valve` oder `over_climate` mit direkter Ventilregelung), wird im Schlafmodus nicht lastabgeworfen und zählt nicht zum geschätzten Lastabwurfgewinn, selbst wenn Home Assistant das Ventil als geöffnet meldet. Diese Meldung beschreibt die beobachtete Aktivität; sie beweist weder die physische Ventilstellung noch eine Wärmeübertragung.
+
+`device_actives` und `is_device_active` beschreiben die beobachtete Aktivität. Wenn eine Automatisierung sie als Ersatz für den Bedarf des Zentralboilers verwendet, nutze stattdessen `devices_calling_for_boiler` oder `is_calling_for_boiler`. Eine Migration gespeicherter Konfiguration ist nicht erforderlich. Passe jedoch Automatisierungen und Dashboards an, die sich auf den bisherigen Zusammenhang zwischen beobachteter Aktivität und Boilerbedarf stützen.
 
 ## Anwendungsbeispiel
 1. Sie haben einen Stromzähler, der auf 11 kW begrenzt ist,

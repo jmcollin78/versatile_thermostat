@@ -530,6 +530,33 @@ async def test_central_power_manageer_find_vtherms(
             ],
             {"vtherm1": True, "vtherm2": True, "vtherm3": True, "vtherm6": True},
         ),
+        # A sleeping direct-valve thermostat cannot be counted as shedding gain.
+        (
+            5000,
+            4000,
+            [
+                {
+                    "name": "sleeping_valve",
+                    "device_power": 1000,
+                    "is_device_active": True,
+                    "is_over_climate": True,
+                    "have_valve_regulation": True,
+                    "is_sleeping": True,
+                    "is_overpowering_detected": False,
+                    "overpowering_state": STATE_OFF,
+                },
+                {
+                    "name": "heating_valve",
+                    "device_power": 1000,
+                    "is_device_active": True,
+                    "is_over_valve": True,
+                    "is_sleeping": False,
+                    "is_overpowering_detected": False,
+                    "overpowering_state": STATE_OFF,
+                },
+            ],
+            {"heating_valve": True},
+        ),
     ],
 )
 # @pytest.mark.skip
@@ -556,6 +583,11 @@ async def test_central_power_manageer_calculate_shedding(
         vtherm.name = vtherm_config.get("name")
         vtherm.is_device_active = vtherm_config.get("is_device_active")
         vtherm.is_over_climate = vtherm_config.get("is_over_climate")
+        vtherm.is_over_valve = vtherm_config.get("is_over_valve", False)
+        vtherm.have_valve_regulation = vtherm_config.get(
+            "have_valve_regulation", False
+        )
+        vtherm.is_sleeping = vtherm_config.get("is_sleeping", False)
         vtherm.nb_underlying_entities = vtherm_config.get("nb_underlying_entities")
         if not vtherm_config.get("is_over_climate"):
             vtherm.proportional_algorithm = MagicMock()

@@ -79,6 +79,7 @@ Schéma služby omezuje hodnotu na `0`–`300` sekund.
 
 - Operace běží jako background task. Volající obdrží okamžité potvrzení a průběh může sledovat v Home Assistant logu.
 - Na konci operace je obnoven `requested_state` (HVAC režim, cílová teplota a predvolba pokud je přítomna) a stavy se aktualizují. VTherm by se měl vrátit do původního stavu, pokud jsou senzory stabilní.
+- Během kalibrace zůstává ventil hlášený jako otevřený v `is_device_active` a `device_actives`, pokud jeho otevření překračuje nakonfigurovanou mez zavření. `hvac_action` je vynucen na `off` a žádný ventil nemůže požadovat centrální kotel až do konce kalibrace.
 
 ## Příklady automatizací
 

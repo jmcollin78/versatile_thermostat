@@ -79,6 +79,7 @@ Le schéma du service limite la valeur entre `30` et `300` secondes.
 
 - L'opération est exécutée en tâche de fond. L'appelant reçoit une confirmation immédiate et peut suivre la progression via les logs Home Assistant.
 - À la fin de l'opération, l'état demandé (`requested_state`) est restauré (mode HVAC, température cible et preset si présents) et les états sont mis à jour. Le _VTherm_ doit revenir à sa position initiale, à condition que les capteurs restent stables, bien sûr.
+- Pendant le recalibrage, une vanne signalée ouverte reste représentée dans `is_device_active` et `device_actives` si son ouverture dépasse la limite de fermeture configurée. `hvac_action` est forcé à `off` et aucune vanne n'est éligible à la demande de chaudière centrale avant la fin du recalibrage.
 
 ## Exemples d'automatisation
 

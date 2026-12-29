@@ -19,7 +19,8 @@ An `over_climate` thermostat SHALL expose `device_actives` as the identifiers of
 - **THEN** the climate is not included in `device_actives` solely on the basis of its unavailable state
 
 ### Requirement: Observed activity of an underlying climate
-An underlying climate in a known mode other than `VThermHvacMode_OFF` SHALL be considered observed active when its effective action is known and is neither `HVACAction.IDLE` nor `HVACAction.OFF`. An unknown action SHALL NOT be treated as known activity.
+An underlying climate in a known mode other than `VThermHvacMode_OFF` SHALL be considered observed active when its effective action is known and is neither `HVACAction.IDLE` nor `HVACAction.OFF`. An unknown action (a value that is not a Home Assistant `HVACAction` member) SHALL NOT be treated as known activity.
+`HVACAction.PREHEATING` SHALL be normalized to `HVACAction.HEATING`. `HVACAction.DEFROSTING` SHALL remain a known effective action and SHALL be considered observed active.
 
 #### Scenario: Underlying climate reports cooling
 - **GIVEN** an underlying climate in a mode other than `VThermHvacMode_OFF` reports `HVACAction.COOLING`
@@ -30,6 +31,16 @@ An underlying climate in a known mode other than `VThermHvacMode_OFF` SHALL be c
 - **GIVEN** an underlying climate in a mode other than `VThermHvacMode_OFF` reports `HVACAction.IDLE`
 - **WHEN** observed activity is evaluated
 - **THEN** the climate is considered inactive
+
+#### Scenario: Preheating is normalized to heating
+- **GIVEN** an underlying climate in a known mode other than `VThermHvacMode_OFF` reports `HVACAction.PREHEATING`
+- **WHEN** its effective action and observed activity are evaluated
+- **THEN** its effective action is `HVACAction.HEATING` and the climate is considered active
+
+#### Scenario: Defrosting is known observed activity
+- **GIVEN** an underlying climate in a known mode other than `VThermHvacMode_OFF` reports `HVACAction.DEFROSTING`
+- **WHEN** its effective action and observed activity are evaluated
+- **THEN** its effective action is `HVACAction.DEFROSTING` and the climate is considered active
 
 ### Requirement: Underlying climate off mode takes precedence
 For an underlying climate in `VThermHvacMode_OFF`, the thermostat SHALL consider the climate inactive and SHALL treat its effective action as `HVACAction.OFF`, even when the climate reports a contradictory action.
@@ -52,8 +63,13 @@ An `over_climate` thermostat SHALL expose `devices_calling_for_boiler` and SHALL
 - **WHEN** boiler eligibility is evaluated
 - **THEN** the climate appears in `devices_calling_for_boiler`
 
+#### Scenario: Preheating can call the boiler
+- **GIVEN** a thermostat in `VThermHvacMode_HEAT`, `VThermHvacMode_COOL`, or `VThermHvacMode_AUTO` and an underlying climate reporting `HVACAction.PREHEATING`
+- **WHEN** boiler eligibility is evaluated
+- **THEN** the effective action is `HVACAction.HEATING` and the climate appears in `devices_calling_for_boiler`
+
 #### Scenario: Nonthermal action is not eligible for boiler demand
-- **GIVEN** an underlying climate reporting effective action `HVACAction.FAN` or `HVACAction.DRYING`
+- **GIVEN** an underlying climate reporting effective action `HVACAction.FAN`, `HVACAction.DRYING`, or `HVACAction.DEFROSTING`
 - **WHEN** boiler eligibility is evaluated
 - **THEN** that climate is not included in `devices_calling_for_boiler`
 
@@ -79,11 +95,16 @@ When an underlying climate omits `hvac_action`, the thermostat SHALL simulate it
 - **THEN** the climate's effective action is unknown and it is not included in `devices_calling_for_boiler`
 
 ### Requirement: Aggregate observed HVAC actions
-Except during `VThermHvacMode_SLEEP` and recalibration, `hvac_action` SHALL reflect the best known or estimated underlying activity, not the requested action or boiler eligibility. Ignore unknown actions. `HVACAction.HEATING` and `HVACAction.COOLING` conflict; either precedes nonthermal actions. Without thermal actions, `HVACAction.FAN` and `HVACAction.DRYING` conflict; either precedes `HVACAction.IDLE`, which precedes `HVACAction.OFF`. A conflict or no known actions yields unknown.
+Except during sleep and recalibration, the thermostat SHALL aggregate effective actions by priority: `HEATING` and `COOLING` conflict and precede nonthermal actions; without them, one of `FAN`, `DRYING`, or `DEFROSTING` precedes `IDLE`, which precedes `OFF`. Multiple different actions from that nonthermal set conflict. The thermostat SHALL ignore unknown actions; a conflict or no known actions SHALL yield unknown. The thermostat SHALL normalize `HVACAction.PREHEATING` to `HVACAction.HEATING`.
 
 #### Scenario: Heating and idle
 - **GIVEN** two underlying actions are `HVACAction.HEATING` and `HVACAction.IDLE`
 - **WHEN** the thermostat aggregates their actions
+- **THEN** its `hvac_action` is `HVACAction.HEATING`
+
+#### Scenario: Preheating aggregates as heating
+- **GIVEN** an underlying action is `HVACAction.PREHEATING`
+- **WHEN** the thermostat aggregates its actions
 - **THEN** its `hvac_action` is `HVACAction.HEATING`
 
 #### Scenario: Heating and cooling conflict
@@ -103,6 +124,11 @@ Except during `VThermHvacMode_SLEEP` and recalibration, `hvac_action` SHALL refl
 
 #### Scenario: Fan and drying conflict
 - **GIVEN** two underlying actions are `HVACAction.FAN` and `HVACAction.DRYING`, with no thermal action
+- **WHEN** the thermostat aggregates their actions
+- **THEN** its `hvac_action` is unknown
+
+#### Scenario: Defrosting and fan conflict
+- **GIVEN** two underlying actions are `HVACAction.DEFROSTING` and `HVACAction.FAN`, with no heating or cooling action
 - **WHEN** the thermostat aggregates their actions
 - **THEN** its `hvac_action` is unknown
 

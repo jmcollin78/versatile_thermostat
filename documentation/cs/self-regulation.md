@@ -45,6 +45,7 @@ Pokud je nakonfigurována entita míry uzavření ventilu, bude nastavena na `10
 > 1. Od verze 7.2.2 je možné použít entitu "closing degree" na Sonoff TRVZB.
 > 2. Atribut `hvac_action` Sonoff TRVZB TRV je nespolehlivý. Pokud se vnitřní teplota TRV příliš odchyluje od teploty místnosti, entita `climate` může indikovat, že _TRV_ netopí, i když je ventil vynuceně otevřen _VTherm_. Tento problém nemá dopad, protože entita `climate` _VTherm_ je opravena a bere v úvahu otevření ventilu pro nastavení svého atributu `hvac_action`. Tento problém je zmírněn, ale ne úplně eliminován konfigurací kalibrace teplotního offsetu.
 > 3. Atribut `valve_open_percent` _VTherm_ nemusí odpovídat hodnotě `opening degree` poslané ventilu. Pokud máte nakonfigurovanou minimální hodnotu otevření nebo používáte ovládání uzavření, provádí se úprava. Atribut `valve_open_percent` představuje surovou hodnotu vypočítanou _VTherm_. Hodnota `opening degree` poslaná ventilu může být odpovídajícím způsobem upravena.
+> 4. Pozorovaná aktivita ventilu vychází z hlášeného otevření: ventil je uveden v `device_actives`, pokud je jeho otevření přísně větší než `100 - max_closing_degree`. `opening_threshold` řídí regulaci ventilu; neurčuje pozorovanou aktivitu ani způsobilost požadovat centrální kotel. Požadavek na kotel navíc vyžaduje režim VTherm `HEAT` nebo `COOL`, kladný vypočtený požadavek a přidružené zařízení climate, které není známé jako `OFF`.
 
 ### Jiná samo-regulace
 

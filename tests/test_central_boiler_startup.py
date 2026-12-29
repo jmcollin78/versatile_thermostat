@@ -206,17 +206,27 @@ async def test_counter_updated_when_underlying_becomes_active_during_initialisat
 async def test_counter_updates_on_vtherm_state_change_when_ready(
     hass: HomeAssistant, late_boiler_climate,
 ):
-    """A published count change matters even when HVAC state and action are equal."""
+    """A boiler-eligibility change refreshes demand even when observed activity is unchanged."""
     entity, manager, pump = late_boiler_climate
     _publish_boiler_climate(hass)
     await hass.async_block_till_done()
     assert entity.is_ready
     counter = manager.nb_device_active_for_boiler_entity
+    power_sensor = manager._total_power_active_entity
     underlying_state = hass.states.get("climate.mock_climate")
     initial_state = hass.states.get(entity.entity_id)
+    assert entity.device_actives == ["climate.mock_climate"]
+    assert manager.nb_active_device_for_boiler == 1
+    assert manager.total_power_active_for_boiler == 1500
+    reported_mean_power = entity.power_manager.mean_cycle_power
 
     with (
-        patch.object(type(entity), "device_actives", new_callable=PropertyMock, return_value=[]) as active,
+        patch.object(
+            type(entity),
+            "devices_calling_for_boiler",
+            new_callable=PropertyMock,
+            return_value=[],
+        ) as eligible,
         patch.object(counter, "async_write_ha_state", wraps=counter.async_write_ha_state) as writes,
         patch.object(manager, "call_service", wraps=manager.call_service) as commands,
     ):
@@ -226,6 +236,10 @@ async def test_counter_updates_on_vtherm_state_change_when_ready(
 
         assert counter.native_value == 0
         assert counter.active_device_ids == []
+        assert power_sensor.native_value == 0
+        assert power_sensor.active_device_ids == []
+        assert entity.device_actives == ["climate.mock_climate"]
+        assert entity.power_manager.mean_cycle_power == reported_mean_power
         assert not pump.is_on
         writes.assert_called_once()
         commands.assert_awaited_once_with(manager._service_deactivate)
@@ -240,11 +254,14 @@ async def test_counter_updates_on_vtherm_state_change_when_ready(
         writes.assert_not_called()
         commands.assert_not_awaited()
 
-        active.return_value = ["climate.mock_climate"]
+        eligible.return_value = ["climate.mock_climate"]
         entity.update_custom_attributes()
         entity.async_write_ha_state()
         await hass.async_block_till_done()
         assert counter.native_value == 1
+        assert power_sensor.native_value == 1500
+        assert power_sensor.active_device_ids == ["climate.mock_climate"]
+        assert entity.device_actives == ["climate.mock_climate"]
         writes.assert_called_once()
         commands.assert_awaited_once_with(manager._service_activate)
         assert hass.states.get("climate.mock_climate") is underlying_state
@@ -413,6 +430,7 @@ async def test_counter_listener_rearmed_for_current_participants(
     added = await _create_boiler_climate(hass, ["climate.added"], name="Added climate")
     replacement = None
     try:
+        await added.async_set_hvac_mode(VThermHvacMode_HEAT)
         await hass.async_block_till_done()
         counter = manager.nb_device_active_for_boiler_entity
         assert counter._entities == [entity, added]

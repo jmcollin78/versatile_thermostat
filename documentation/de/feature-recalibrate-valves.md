@@ -79,6 +79,7 @@ Das Service-Schema begrenzt den Wert auf `0`–`300` Sekunden.
 
 - Die Operation läuft als Hintergrundtask. Der Aufrufer erhält eine sofortige Bestätigung und kann den Fortschritt in den Home Assistant-Logs verfolgen.
 - Am Ende der Operation wird der `requested_state` wiederhergestellt (HVAC-Modus, Zieltemperatur und Preset falls vorhanden) und die Zustände werden aktualisiert. VTherm sollte in seinen ursprünglichen Zustand zurückkehren, sofern die Sensorwerte stabil bleiben.
+- Während der Neukalibrierung bleibt ein als geöffnet gemeldetes Ventil in `is_device_active` und `device_actives` enthalten, wenn seine Öffnung den konfigurierten Schließgrenzwert überschreitet. `hvac_action` wird auf `off` gesetzt und bis zum Ende der Neukalibrierung ist kein Ventil für eine Zentralboiler-Anforderung geeignet.
 
 ## Automatisierungsbeispiele
 

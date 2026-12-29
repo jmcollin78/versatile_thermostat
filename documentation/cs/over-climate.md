@@ -95,6 +95,10 @@ Specifické funkce, které vyžadují konfiguraci pro tento typ VTherm, jsou:
    1. buď pomocí [karty VTherm UI Card](additions.md#karta-versatile-thermostat-ui) stisknutím tlačítka 'Zzz',
    2. nebo zavoláním akce s názvem `service_set_hvac_mode_sleep`. Viz [Akce](reference.md#akce-služby)
 
+Při přímém řízení ventilu zůstává ventil hlášený jako otevřený během spánku v `device_actives`, pokud jeho otevření překračuje nakonfigurovanou mez zavření. Spánek vynutí `hvac_action` na `off` a potlačí způsobilost ventilu požadovat centrální kotel.
+
+U akcí podřízeného climate se `HVACAction.PREHEATING` považuje za `HVACAction.HEATING` a řídí se jeho běžnými pravidly aktivity a způsobilosti pro kotel. `HVACAction.DEFROSTING` je pozorovaná aktivita, ale nevyžaduje centrální kotel. Pokud není hlášeno vytápění ani chlazení, různé akce z množiny `FAN`, `DRYING` a `DEFROSTING` vedou k neznámému souhrnnému `hvac_action`.
+
 ## Sledování změn podkladové teploty
 
 > [!IMPORTANT]

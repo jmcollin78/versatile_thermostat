@@ -115,6 +115,10 @@ Les fonctions spécifiques qui nécessite un paramétrage à ce type de VTherm s
    1. soit avec la [VTherm UI Card](additions.md#versatile-thermostat-ui-card) en appuyant sur le bouton du mode 'Zzz',
    2. soit en appelant une action nommée `service_set_hvac_mode_sleep`. Cf. [Actions](reference.md#actions-services)
 
+Avec le contrôle direct de la vanne, une vanne signalée ouverte reste visible dans `device_actives` pendant le sommeil si son ouverture dépasse la limite de fermeture configurée. Le sommeil force `hvac_action` à `off` et empêche la vanne d'être éligible à la demande de chaudière centrale.
+
+Pour les actions d'un climat sous-jacent, `HVACAction.PREHEATING` est traité comme `HVACAction.HEATING` et suit ses règles habituelles d'activité et d'éligibilité à la chaudière. `HVACAction.DEFROSTING` est une activité observée, mais ne déclenche pas la chaudière centrale. En l'absence d'action de chauffage ou de refroidissement, plusieurs actions différentes parmi `FAN`, `DRYING` et `DEFROSTING` donnent un `hvac_action` agrégé inconnu.
+
 ## Suivre les changements de température du sous-jacent
 
 > [!IMPORTANT]

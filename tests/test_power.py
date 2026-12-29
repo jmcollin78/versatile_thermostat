@@ -2110,4 +2110,20 @@ async def test_power_management_over_climate_valve(
     assert vtherm.power_manager.mean_cycle_power == 0.0
     assert vtherm.valve_open_percent == 0
 
+    underlying_climate = vtherm._underlyings[0]
+    check_power = AsyncMock(return_value=False)
+    with patch.object(underlying_climate, "check_overpowering", check_power):
+        assert await underlying_climate.set_hvac_mode(VThermHvacMode_HEAT) is False
+        check_power.assert_awaited_once()
+
+        check_power.reset_mock()
+        await vtherm.async_set_hvac_mode(VThermHvacMode_SLEEP)
+        await hass.async_block_till_done()
+
+        check_power.assert_not_awaited()
+        assert vtherm.is_sleeping
+        await wait_for_local_condition(
+            lambda: fake_underlying_climate.hvac_mode == HVACMode.HEAT, 5
+        )
+
     vtherm.remove_thermostat()
