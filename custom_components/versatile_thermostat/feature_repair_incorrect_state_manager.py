@@ -2,6 +2,9 @@
 
 """Implements the Repair Incorrect State feature as a Feature Manager"""
 
+import asyncio
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from typing import Any
 from datetime import datetime, timedelta, timezone
 
@@ -51,6 +54,42 @@ class FeatureRepairIncorrectStateManager(BaseFeatureManager):
         self._is_configured: bool = False
         self._ready_start_time: datetime | None = None
         self._consecutive_repair_count: int = 0
+        self._repairs_allowed = asyncio.Event()
+        self._repairs_allowed.set()
+        self._repairs_idle = asyncio.Event()
+        self._repairs_idle.set()
+        self._active_repairs = 0
+        self._suspension_lock = asyncio.Lock()
+
+    @contextmanager
+    def _active_repair(self) -> Iterator[None]:
+        """Track an admitted repair until its asynchronous commands finish."""
+        self._active_repairs += 1
+        self._repairs_idle.clear()
+        try:
+            yield
+        finally:
+            self._active_repairs -= 1
+            if self._active_repairs == 0:
+                self._repairs_idle.set()
+
+    @asynccontextmanager
+    async def suspend_repairs(self) -> AsyncIterator[None]:
+        """Wait for admitted repairs and suspend further checks until exit."""
+        async with self._suspension_lock:
+            self._repairs_allowed.clear()
+            try:
+                await self._repairs_idle.wait()
+                yield
+            finally:
+                self._repairs_allowed.set()
+
+    async def run_deferred_repair(self, repair: Callable[[], Awaitable[None]]) -> None:
+        """Run delayed climate correction once an exclusive operation has ended."""
+        while not self._repairs_allowed.is_set():
+            await self._repairs_allowed.wait()
+        with self._active_repair():
+            await repair()
 
     @overrides
     def post_init(self, entry_infos: ConfigData):
@@ -81,6 +120,13 @@ class FeatureRepairIncorrectStateManager(BaseFeatureManager):
         Called on each control heating cycle.
         Returns True if at least one repair was performed, False otherwise.
         """
+        if not self._repairs_allowed.is_set():
+            return False
+        with self._active_repair():
+            return await self._check_and_repair()
+
+    async def _check_and_repair(self) -> bool:
+        """Check admitted underlyings without accounting for interrupted cycles."""
         if not self._is_configured:
             return False
 
@@ -109,15 +155,12 @@ class FeatureRepairIncorrectStateManager(BaseFeatureManager):
 
         # Pause repairs if the maximum consecutive repair count is reached.
         # The pause lasts REPAIR_MAX_ATTEMPTS - 1 cycles, then repairs are retried.
+        retry_after_cooldown = False
         if self._consecutive_repair_count >= REPAIR_MAX_ATTEMPTS:
-            self._consecutive_repair_count += 1
-            if self._consecutive_repair_count >= 2 * REPAIR_MAX_ATTEMPTS:
-                _LOGGER.info(
-                    "%s - RepairIncorrectStateManager: repair pause is over, resetting the counter and retrying repairs.",
-                    self._vtherm.name,
-                )
-                self._consecutive_repair_count = 0
+            if self._consecutive_repair_count + 1 >= 2 * REPAIR_MAX_ATTEMPTS:
+                retry_after_cooldown = True
             else:
+                self._consecutive_repair_count += 1
                 _LOGGER.error(
                     "%s - RepairIncorrectStateManager: maximum consecutive repair attempts (%d) reached. Repairs are paused (skipped cycle %d/%d) and will be retried afterwards.",
                     self._vtherm.name,
@@ -140,13 +183,26 @@ class FeatureRepairIncorrectStateManager(BaseFeatureManager):
             _LOGGER.debug("%s - RepairIncorrectStateManager: checking underlying %s for state discrepancies", self, underlying.entity_id)
             repaired_this = await underlying.check_and_repair()
             if repaired_this:
+                consecutive_count = self._consecutive_repair_count
+                if retry_after_cooldown and consecutive_count >= 2 * REPAIR_MAX_ATTEMPTS - 1:
+                    consecutive_count = 0
                 _LOGGER.warning(
                     "%s - RepairIncorrectStateManager: underlying %s was repaired. Consecutive repairs so far: %d",
                     self._vtherm.name,
                     underlying.entity_id,
-                    self._consecutive_repair_count + 1,
+                    consecutive_count + 1,
                 )
                 repaired = True
+
+            if not self._repairs_allowed.is_set():
+                return repaired
+
+        if retry_after_cooldown and self._consecutive_repair_count >= 2 * REPAIR_MAX_ATTEMPTS - 1:
+            _LOGGER.info(
+                "%s - RepairIncorrectStateManager: repair pause is over, resetting the counter and retrying repairs.",
+                self._vtherm.name,
+            )
+            self._consecutive_repair_count = 0
 
         if repaired:
             self._consecutive_repair_count += 1

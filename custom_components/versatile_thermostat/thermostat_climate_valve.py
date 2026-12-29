@@ -4,6 +4,7 @@
 import logging
 from vtherm_api.log_collector import get_vtherm_logger
 import asyncio
+from contextlib import AsyncExitStack
 from datetime import datetime
 from typing import Optional
 
@@ -621,68 +622,70 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
 
         # Define the background coroutine
         async def _recalibrate_task():
-            async with self._recalibrate_lock:
-                try:
-                    # Turn off vtherm
-                    _LOGGER.info("%s - Recalibration - Stopping VTherm and turn on underlying climates and waiting for %s seconds", self, delay_seconds)
-                    await self.async_set_hvac_mode(VThermHvacMode_OFF, ignore_lock=True, _external_command=False)
-                    await asyncio.sleep(5)
+            async with AsyncExitStack() as repair_scope:
+                async with self._recalibrate_lock:
+                    await repair_scope.enter_async_context(self.repair_incorrect_state_manager.suspend_repairs())
+                    try:
+                        # Turn off vtherm
+                        _LOGGER.info("%s - Recalibration - Stopping VTherm and turn on underlying climates and waiting for %s seconds", self, delay_seconds)
+                        await self.async_set_hvac_mode(VThermHvacMode_OFF, ignore_lock=True, _external_command=False)
+                        await asyncio.sleep(5)
 
-                    # Turn on the underlying climate
-                    for under in self._underlyings:
-                        await under.set_hvac_mode(HVACMode.HEAT, command_cause=COMMAND_CAUSE_RECALIBRATION)
+                        # Turn on the underlying climate
+                        for under in self._underlyings:
+                            await under.set_hvac_mode(HVACMode.HEAT, command_cause=COMMAND_CAUSE_RECALIBRATION)
 
-                    await asyncio.sleep(delay_seconds)
+                        await asyncio.sleep(delay_seconds)
 
-                    _LOGGER.info("%s - Recalibration - Full opening of the valves and waiting for %s seconds", self, delay_seconds)
-                    for cfg in valves_config:
-                        under = cfg["under"]
-                        opening = cfg["opening"]
-                        closing = cfg["closing"]
+                        _LOGGER.info("%s - Recalibration - Full opening of the valves and waiting for %s seconds", self, delay_seconds)
+                        for cfg in valves_config:
+                            under = cfg["under"]
+                            opening = cfg["opening"]
+                            closing = cfg["closing"]
 
-                        open_val = cfg["opening_max"]
-                        close_val = cfg["closing_min"]
+                            open_val = cfg["opening_max"]
+                            close_val = cfg["closing_min"]
 
-                        _LOGGER.info("%s - Forcing opening=%s to %s and closing=%s to %s", self, opening, open_val, closing, close_val)
-                        await under.send_value_to_number(opening, open_val)
-                        if closing:
-                            await under.send_value_to_number(closing, close_val)
-                        await under._notify_valve_command(100, open_val, close_val if closing else None, ValveCommandCause.RECALIBRATION)
+                            _LOGGER.info("%s - Forcing opening=%s to %s and closing=%s to %s", self, opening, open_val, closing, close_val)
+                            await under.send_value_to_number(opening, open_val)
+                            if closing:
+                                await under.send_value_to_number(closing, close_val)
+                            await under._notify_valve_command(100, open_val, close_val if closing else None, ValveCommandCause.RECALIBRATION)
 
-                    await asyncio.sleep(delay_seconds)
+                        await asyncio.sleep(delay_seconds)
 
-                    _LOGGER.info("%s - Recalibration - Full closing of the valves and waiting for %s seconds", self, delay_seconds)
-                    for cfg in valves_config:
-                        under = cfg["under"]
-                        opening = cfg["opening"]
-                        closing = cfg["closing"]
+                        _LOGGER.info("%s - Recalibration - Full closing of the valves and waiting for %s seconds", self, delay_seconds)
+                        for cfg in valves_config:
+                            under = cfg["under"]
+                            opening = cfg["opening"]
+                            closing = cfg["closing"]
 
-                        open_val2 = cfg["opening_min"]
-                        close_val2 = cfg["closing_max"]
+                            open_val2 = cfg["opening_min"]
+                            close_val2 = cfg["closing_max"]
 
-                        _LOGGER.info("%s - Forcing opening=%s to %s and closing=%s to %s", self, opening, open_val2, closing, close_val2)
-                        await under.send_value_to_number(opening, open_val2)
-                        if closing:
-                            await under.send_value_to_number(closing, close_val2)
-                        await under._notify_valve_command(0, open_val2, close_val2 if closing else None, ValveCommandCause.RECALIBRATION)
-                    await asyncio.sleep(delay_seconds)
+                            _LOGGER.info("%s - Forcing opening=%s to %s and closing=%s to %s", self, opening, open_val2, closing, close_val2)
+                            await under.send_value_to_number(opening, open_val2)
+                            if closing:
+                                await under.send_value_to_number(closing, close_val2)
+                            await under._notify_valve_command(0, open_val2, close_val2 if closing else None, ValveCommandCause.RECALIBRATION)
+                        await asyncio.sleep(delay_seconds)
 
-                except Exception as exc:  # pylint: disable=broad-except
-                    _LOGGER.error("%s - Error during recalibration: %s", self, exc)
+                    except Exception as exc:  # pylint: disable=broad-except
+                        _LOGGER.error("%s - Error during recalibration: %s", self, exc)
 
-            # Restore requested state
-            _LOGGER.info("%s - Recalibration - Restoring requested state", self)
-            if expected_state:
-                try:
-                    self.requested_state.set_state(
-                        hvac_mode=expected_state.get("hvac_mode"),
-                        target_temperature=expected_state.get("target_temperature"),
-                        preset=expected_state.get("preset"),
-                    )
-                    self.requested_state.force_changed()
-                    await self.update_states(force=True)
-                except Exception as ex:  # pylint: disable=broad-except
-                    _LOGGER.error("%s - Cannot restore requested state after recalibration: %s", self, ex)
+                # Restore requested state
+                _LOGGER.info("%s - Recalibration - Restoring requested state", self)
+                if expected_state:
+                    try:
+                        self.requested_state.set_state(
+                            hvac_mode=expected_state.get("hvac_mode"),
+                            target_temperature=expected_state.get("target_temperature"),
+                            preset=expected_state.get("preset"),
+                        )
+                        self.requested_state.force_changed()
+                        await self.update_states(force=True)
+                    except Exception as ex:  # pylint: disable=broad-except
+                        _LOGGER.error("%s - Cannot restore requested state after recalibration: %s", self, ex)
 
         # Launch background task and return immediately
         try:
