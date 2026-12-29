@@ -880,11 +880,22 @@ class NbActiveDeviceForBoilerSensor(SensorEntity):
 
             old_state: State = event.data.get("old_state")
 
-            new_nb_device_actives = new_state.attributes.get("specific_states", {}).get("nb_device_actives")
-            old_nb_device_actives = old_state.attributes.get("specific_states", {}).get("nb_device_actives") if old_state is not None else None
+            new_specific_states = new_state.attributes.get("specific_states", {})
+            old_specific_states = old_state.attributes.get("specific_states", {}) if old_state is not None else {}
+            is_over_climate = new_state.attributes.get("is_over_climate", False) or (
+                old_state is not None and old_state.attributes.get("is_over_climate", False)
+            )
 
-            if old_state is not None and new_nb_device_actives == old_nb_device_actives:
-                return
+            if is_over_climate:
+                new_boiler_devices = new_specific_states.get("devices_calling_for_boiler")
+                old_boiler_devices = old_specific_states.get("devices_calling_for_boiler")
+                if old_state is not None and new_boiler_devices == old_boiler_devices:
+                    return
+            else:
+                new_nb_device_actives = new_specific_states.get("nb_device_actives")
+                old_nb_device_actives = old_specific_states.get("nb_device_actives")
+                if old_state is not None and new_nb_device_actives == old_nb_device_actives:
+                    return
 
             _LOGGER.debug(
                 "%s - calculating the number of active underlying device for boiler activation. change change from %s to %s",
@@ -902,9 +913,11 @@ class NbActiveDeviceForBoilerSensor(SensorEntity):
         active_device_ids = []
 
         for entity in self._entities:
-            device_actives = entity.device_actives
+            device_actives = (
+                entity.devices_calling_for_boiler if entity.is_over_climate else entity.device_actives
+            )
             _LOGGER.debug(
-                "%s - After examining the device_actives, device_actives is %s",
+                "%s - After examining boiler-eligible devices, device list is %s",
                 entity.name,
                 device_actives,
             )
@@ -1042,14 +1055,23 @@ class TotalPowerActiveDeviceForBoilerSensor(NbActiveDeviceForBoilerSensor):
 
             old_state: State = event.data.get("old_state")
 
-            # For underlying climate, we need to observe also the hvac_action if available
+            # Climate eligibility can change while the reported power stays the same.
             new_mean_cycle_power = new_state.attributes.get("power_manager", {}).get("mean_cycle_power")
             old_mean_cycle_power = old_state.attributes.get("power_manager", {}).get("mean_cycle_power") if old_state is not None else None
 
-            # Filter events that are not interesting for us
-            if old_state is not None and new_mean_cycle_power == old_mean_cycle_power:
-                # A false state change
-                return
+            new_specific_states = new_state.attributes.get("specific_states", {})
+            old_specific_states = old_state.attributes.get("specific_states", {}) if old_state is not None else {}
+            is_over_climate = new_state.attributes.get("is_over_climate", False) or (
+                old_state is not None and old_state.attributes.get("is_over_climate", False)
+            )
+            if old_state is not None:
+                if is_over_climate:
+                    new_boiler_devices = new_specific_states.get("devices_calling_for_boiler")
+                    old_boiler_devices = old_specific_states.get("devices_calling_for_boiler")
+                    if new_mean_cycle_power == old_mean_cycle_power and new_boiler_devices == old_boiler_devices:
+                        return
+                elif new_mean_cycle_power == old_mean_cycle_power:
+                    return
 
             _LOGGER.debug(
                 "%s - calculating the total power of active underlying device for boiler activation. mean_power_cycle change from %s to %s",
@@ -1070,6 +1092,12 @@ class TotalPowerActiveDeviceForBoilerSensor(NbActiveDeviceForBoilerSensor):
             if getattr(entity, "is_sleeping", False) is True:
                 continue
 
+            devices_calling_for_boiler = None
+            if entity.is_over_climate:
+                devices_calling_for_boiler = entity.devices_calling_for_boiler
+                if not devices_calling_for_boiler:
+                    continue
+
             mean_cycle_power = entity.power_manager.mean_cycle_power
             if mean_cycle_power is None or mean_cycle_power <= 0:
                 continue
@@ -1080,7 +1108,10 @@ class TotalPowerActiveDeviceForBoilerSensor(NbActiveDeviceForBoilerSensor):
                 mean_cycle_power,
             )
 
-            active_device_ids.extend([under.entity_id for under in entity.activable_underlying_entities])
+            if devices_calling_for_boiler is not None:
+                active_device_ids.extend(devices_calling_for_boiler)
+            else:
+                active_device_ids.extend([under.entity_id for under in entity.activable_underlying_entities])
 
             total_active_power += mean_cycle_power
 

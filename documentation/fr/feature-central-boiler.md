@@ -27,9 +27,9 @@ Le principe mis en place est globalement le suivant :
 
 La chaudière centrale est activée dès que l'un des deux seuils est atteint ou dépassé : le seuil du nombre de sous-jacents actifs **ou** le seuil de puissance demandée. Il s'agit d'un « ou » logique. Mettre un seuil à zéro désactive le critère correspondant.
 
-> **Remarque sur le seuil du nombre de sous-jacents actifs :** pour un _VTherm_ pilotant des vannes, le comptage tient compte de leur état actif. Les réglages des vannes, notamment le seuil d'ouverture, déterminent donc si elles sont comptabilisées.
+> **Remarque sur le seuil du nombre de sous-jacents actifs :** pour les thermostats `over_climate`, y compris avec régulation directe des vannes, le comptage porte sur les équipements de `devices_calling_for_boiler`, et non sur ceux de `device_actives`. Un climat régulé par consigne doit signaler une action thermique dans un mode de thermostat éligible. La régulation directe des vannes exige que le VTherm soit en mode HEAT ou COOL, une demande calculée positive et une vanne active associée à un climat qui n'est pas à l'arrêt ; le sommeil et le recalibrage l'excluent. Les autres types de thermostats conservent leur comptage actuel des équipements actifs.
 
-> **Attention au seuil de puissance :** il est calculé à partir de la puissance demandée par l'algorithme, indépendamment de l'état d'ouverture des vannes. La puissance demandée peut être non nulle alors que les seuils d'ouverture configurés empêchent les vannes d'être considérées comme actives. Ce seuil est donc déconseillé pour les _VTherm_ pilotant des vannes.
+> **Remarque sur le seuil de puissance :** pour `over_climate`, la contribution à la chaudière est la totalité de `mean_cycle_power` si `devices_calling_for_boiler` n'est pas vide, et zéro sinon. Ce filtre ne modifie pas la valeur de `mean_cycle_power` affichée. Par exemple, une puissance affichée de 300 W contribue 0 W sans équipement demandeur, et 300 W dès qu'un ou plusieurs équipements demandent la chaudière ; elle n'est pas répartie entre eux. Pour les autres types de thermostats basés sur TPI, la puissance demandée peut rester non nulle alors que les seuils d'ouverture empêchent les vannes d'être considérées comme actives.
 
 Vous avez donc en permanence, les informations qui permettent de piloter et régler le déclenchement de la chaudière.
 
@@ -45,8 +45,8 @@ Dans cet exemple :
 
 ### Calcul de la puissance activée
 Le calcul de la puissance activée est dépendant du type de _VTherm_ :
-1. pour tous les _VTherm_ basés sur le [TPI](./algorithms.md#lalgorithme-tpi) la puissance active est [la puissance configurée pour l'équipement](base-attributes.md#choix-des-attributs-de-base) x `on_percent` issue de l'algo TPI. Pour tous ces _VTherm_ la puissance est donc variable et évolue en fonction de la puissance de chauffage demandé. Les puissances n'ont pas d'unités, vous pouvez mettre ce que vous voulez, l'important c'est que toutes les puissances exprimées dans tous les _VTherm_ aient la même unité.
-2. pour les _VTherm_ `over_climate` la puissance calculée est du tout ou rien. Si l'équipement est actif (`is_device_ative`) alors la puissance est celle de du _VTherm_ sinon elle est nulle. Il n'y a pas moyen dans cette configuration de moduler la puissance demandée.
+1. Pour les _VTherm_ basés sur le [TPI](./algorithms.md#lalgorithme-tpi), à l'exception de `over_climate`, la puissance active est [la puissance configurée pour l'équipement](base-attributes.md#choix-des-attributs-de-base) multipliée par `on_percent` de l'algorithme TPI. Elle varie donc selon la puissance de chauffage demandée. Les puissances n'ont pas d'unité : utilisez la même unité dans tous les _VTherm_.
+2. Pour `over_climate`, la contribution à la chaudière est tout ou rien : elle correspond à la totalité de `mean_cycle_power` lorsqu'au moins un équipement sous-jacent figure dans `devices_calling_for_boiler`, et vaut zéro sinon. Ce filtre concerne uniquement la contribution au capteur de chaudière, pas la valeur de `mean_cycle_power` affichée par le thermostat.
 
 ## Configuration
 Pour configurer cette fonction, vous devez avoir une configuration centralisée (cf. [Configuration](#configuration)) et cocher la case 'Ajouter une chaudière centrale' :

@@ -18,6 +18,7 @@ from .underlyings import UnderlyingValveRegulation, UnderlyingClimate
 
 from .base_thermostat import ConfigData
 from .thermostat_climate import ThermostatOverClimate
+from .hvac_action import aggregate_hvac_actions
 from .thermostat_prop import ThermostatProp
 from .cycle_scheduler import CycleScheduler
 from .valve_command import ValveCommandMixin
@@ -25,7 +26,7 @@ from .valve_command import ValveCommandMixin
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
 from .commons import write_event_log
 from .external_demand import async_notify_external_command
-from .vtherm_hvac_mode import VThermHvacMode, VThermHvacMode_COOL, VThermHvacMode_DRY, VThermHvacMode_FAN_ONLY, VThermHvacMode_HEAT, VThermHvacMode_OFF, VThermHvacMode_SLEEP
+from .vtherm_hvac_mode import VThermHvacMode, VThermHvacMode_AUTO, VThermHvacMode_COOL, VThermHvacMode_DRY, VThermHvacMode_FAN_ONLY, VThermHvacMode_HEAT, VThermHvacMode_HEAT_COOL, VThermHvacMode_OFF, VThermHvacMode_SLEEP, VThermHvacMode_UNAVAILABLE, VThermHvacMode_UNKNOWN
 
 # from .vtherm_central_api import VersatileThermostatAPI
 
@@ -371,10 +372,43 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
     def calculate_hvac_action(self, under_list: list = None) -> HVACAction | None:
         """Returns the current hvac_action by checking all hvac_action of the _underlyings_valve_regulation"""
 
-        if self.is_sleeping:
-            self._attr_hvac_action = HVACAction.OFF
+        if self.is_sleeping or self._recalibrate_lock.locked():
+            action = HVACAction.OFF
         else:
-            super().calculate_hvac_action(self._underlyings_valve_regulation)
+            actions = []
+            for under in self._underlyings_valve_regulation:
+                climate_mode = under.climate_hvac_mode
+                opening = under.current_valve_opening
+                if opening is None or climate_mode in (
+                    None,
+                    VThermHvacMode_UNKNOWN,
+                    VThermHvacMode_UNAVAILABLE,
+                ):
+                    actions.append(None)
+                elif climate_mode == VThermHvacMode_OFF:
+                    actions.append(
+                        None if under.is_device_active else HVACAction.OFF
+                    )
+                elif climate_mode == VThermHvacMode_HEAT:
+                    actions.append(
+                        HVACAction.HEATING if under.is_device_active else HVACAction.IDLE
+                    )
+                elif climate_mode == VThermHvacMode_COOL:
+                    actions.append(
+                        HVACAction.COOLING if under.is_device_active else HVACAction.IDLE
+                    )
+                elif climate_mode in (VThermHvacMode_AUTO, VThermHvacMode_HEAT_COOL):
+                    if under.is_device_active:
+                        actions.append(HVACAction.COOLING if self.ac_mode else HVACAction.HEATING)
+                    else:
+                        actions.append(HVACAction.IDLE)
+                else:
+                    actions.append(None)
+
+            action = aggregate_hvac_actions(actions)
+
+        self._attr_hvac_action = action
+        return action
 
     @property
     def should_device_be_active(self) -> bool:
@@ -388,24 +422,38 @@ class ThermostatOverClimateValve(ValveCommandMixin, ThermostatProp[UnderlyingCli
         return False
 
     @property
-    def device_actives(self) -> int:
-        """Calculate the number of active devices"""
-        if self.is_sleeping:
-            return []
-
+    def device_actives(self) -> list[str]:
+        """Return identifiers of regulated valves with a known active opening."""
         return [under.opening_degree_entity_id for under in self._underlyings_valve_regulation if under.is_device_active]
 
     @property
     def is_device_active(self) -> bool:
-        """Returns true if one underlying is active"""
-        if self.is_sleeping:
-            return False
-        if ThermostatOverClimate.is_device_active.fget(self) is not True:
-            return False
-        for under in self._underlyings_valve_regulation:
-            if under.is_device_active:
-                return True
-        return False
+        """Return whether any regulated valve has a known active opening."""
+        return bool(self.device_actives)
+
+    @property
+    def devices_calling_for_boiler(self) -> list[str]:
+        """Return active valves eligible to contribute to central boiler demand."""
+        if (
+            self.vtherm_hvac_mode not in (VThermHvacMode_HEAT, VThermHvacMode_COOL)
+            or self.is_sleeping
+            or self._recalibrate_lock.locked()
+            or self.on_percent is None
+            or self.on_percent <= 0
+        ):
+            return []
+
+        return [
+            under.opening_degree_entity_id
+            for under in self._underlyings_valve_regulation
+            if under.is_device_active
+            and under.climate_hvac_mode != VThermHvacMode_OFF
+        ]
+
+    @property
+    def is_calling_for_boiler(self) -> bool:
+        """Return whether any regulated valve is eligible to call the central boiler."""
+        return bool(self.devices_calling_for_boiler)
 
     @property
     def activable_underlying_entities(self) -> list | None:

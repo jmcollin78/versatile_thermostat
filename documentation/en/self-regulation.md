@@ -51,7 +51,7 @@ If a valve closing rate entity is configured, it will be set to the value `100 -
 > 2. the _VTherm_ attribute `valve_open_percent` may not be equal to the 'opening degree' value sent to the valve. If you use one of the four parameters `opening_threshold`, `max_closing_degree`, `minimum_opening_degrees` or `max_opening_degrees`, an adjustment is made. The custom attribute `valve_open_percent` is then the raw value calculated by _VTherm_. The 'opening degree' value sent to the valve may be adapted.
 > 3. some equipment has values that do not necessarily range from 0 to 100. _VTherm_ automatically adapts to the allowed ranges for your equipment.
 > 4. If you use the regulation parameter `regulation_threshold` (see [over_climate regulation](./over-climate.md#self-regulation)), then the `opening_threshold` will be adjusted so that it is never below this value. Indeed, the `regulation_threshold` is the regulation unit below which the setpoint is not sent. Setting an `opening_threshold` would have no effect.
-> 5. A _VTherm_ is considered active if `opening_threshold` is exceeded. Consequently, if the _VTherm_ controls a central boiler, it will not be turned on below this value.
+> 5. Observed valve activity is based on the reported opening: a valve is listed in `device_actives` when its opening is strictly greater than `100 - max_closing_degree`. `opening_threshold` controls valve regulation; it does not define observed activity or central-boiler eligibility. A central-boiler call also requires the VTherm to be in `HEAT` or `COOL`, positive calculated demand, and a paired climate that is not known to be `OFF`.
 
 #### How to properly adjust the parameters that control the opening?
 

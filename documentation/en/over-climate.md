@@ -113,6 +113,10 @@ The specific functions that require configuration for this type of VTherm are:
    1. either with the [VTherm UI Card](additions.md#the-versatile-thermostat-ui-card) by pressing the 'Zzz' button mode,
    2. or by calling an action named `service_set_hvac_mode_sleep`. See [Actions](reference.md#actions-services)
 
+With direct valve control, a reported-open valve remains visible in `device_actives` during sleep when its opening exceeds the configured closed-position limit. Sleep forces `hvac_action` to `off` and suppresses the valve's eligibility to call the central boiler.
+
+For underlying climate actions, `HVACAction.PREHEATING` is treated as `HVACAction.HEATING` and follows its normal activity and boiler-eligibility rules. `HVACAction.DEFROSTING` is observed activity but does not call the central boiler. With no heating or cooling action, different `FAN`, `DRYING`, and `DEFROSTING` actions yield an unknown aggregate `hvac_action`.
+
 ## Follow Underlying Temperature Changes
 
 > [!IMPORTANT]

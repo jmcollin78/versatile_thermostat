@@ -64,6 +64,7 @@ from .underlying_state_manager import UnderlyingStateManager
 from .underlying_command import async_call_underlying_service, async_report_climate_command, async_report_service_outcome, async_send_climate_command, command_context
 from .operation_context import restore_operation_context
 from .inhibition_manager import CommandGate, InhibitionManager
+from .hvac_action import is_active_hvac_action, normalize_hvac_action
 
 resend_delay_sec = 2
 # Maximum number of mode repairs between two hvac_mode commands sent by VTherm, so a device that
@@ -740,8 +741,20 @@ class UnderlyingClimate(UnderlyingEntity):
             await async_report_climate_command(self, UnderlyingCommandKind.HVAC_MODE, str(hvac_mode), UnderlyingCommandOutcome.ALREADY_IN_PLACE, operation)
             return False
 
-        # When turning on a climate, check that power is available
-        if hvac_mode in (VThermHvacMode_HEAT, VThermHvacMode_COOL) and not await self.check_overpowering():
+        is_sleep_mode_command = (
+            self._thermostat.is_sleeping
+            and self._thermostat.have_valve_regulation
+            and self._thermostat.requested_hvac_mode == VThermHvacMode_SLEEP
+            and hvac_mode
+            == self._thermostat.get_underlying_hvac_mode(VThermHvacMode_SLEEP)
+        )
+
+        # Entering sleep keeps a directly regulated climate open, even when the power budget is exceeded.
+        if (
+            hvac_mode in (VThermHvacMode_HEAT, VThermHvacMode_COOL)
+            and not is_sleep_mode_command
+            and not await self.check_overpowering()
+        ):
             await async_report_climate_command(self, UnderlyingCommandKind.HVAC_MODE, str(hvac_mode), UnderlyingCommandOutcome.SHED, operation)
             return False
 
@@ -894,17 +907,11 @@ class UnderlyingClimate(UnderlyingEntity):
         if state is None:
             return None
 
-        # Issue 1890 - unavailable/unknown entities should not be counted as active
-        if state.state in [STATE_UNAVAILABLE, STATE_UNKNOWN]:
-            return None
+        hvac_mode = self.hvac_mode
+        if hvac_mode is None or str(hvac_mode) in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return False
 
-        # Issue 1779 - if no hvac_action is available use a fake hvac_action based on temperature
-        hvac_action = state.attributes.get(ATTR_HVAC_ACTION, None)
-        if not hvac_action:
-            hvac_action = self.hvac_action
-
-        # The device is active if hvac_mode is not OFF/IDLE and hvac_action is not OFF/IDLE. hvac_action could be None because it is not always implemented by all climate entities
-        return state.state != HVACMode.OFF and (hvac_action not in [HVACAction.IDLE, HVACAction.OFF])
+        return is_active_hvac_action(self.hvac_action)
 
     async def check_initial_state(self):
         """Prevent the underlying to be on but thermostat is off"""
@@ -1223,6 +1230,12 @@ class UnderlyingClimate(UnderlyingEntity):
         if not self.is_initialized:
             return None
 
+        hvac_mode = self.hvac_mode
+        if hvac_mode is None or str(hvac_mode) in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None
+        if hvac_mode == VThermHvacMode_OFF:
+            return HVACAction.OFF
+
         hvac_action = self.underlying_hvac_action
         if hvac_action is None:
             # simulate hvac action if not provided by underlying climate
@@ -1238,7 +1251,9 @@ class UnderlyingClimate(UnderlyingEntity):
                 # This prevents mixing device-internal and room sensor temperatures
                 target = self._thermostat.target_temperature
                 current = self._thermostat.current_temperature
-            hvac_mode = self.hvac_mode
+
+            if not isinstance(target, (int, float)) or not math.isfinite(target) or not isinstance(current, (int, float)) or not math.isfinite(current):
+                return None
 
             _LOGGER.debug(
                 "%s - hvac_action simulation target=%s, current=%s, hvac_mode=%s",
@@ -1247,16 +1262,16 @@ class UnderlyingClimate(UnderlyingEntity):
                 current,
                 hvac_mode,
             )
-            hvac_action = HVACAction.IDLE
-            if target is not None and current is not None:
-                dtemp = target - current
+            dtemp = target - current
 
-                if hvac_mode == VThermHvacMode_COOL and dtemp < 0:
-                    hvac_action = HVACAction.COOLING
-                elif hvac_mode in [VThermHvacMode_HEAT, VThermHvacMode_HEAT_COOL] and dtemp > 0:
-                    hvac_action = HVACAction.HEATING
+            if hvac_mode == VThermHvacMode_COOL:
+                hvac_action = HVACAction.COOLING if dtemp < 0 else HVACAction.IDLE
+            elif hvac_mode in (VThermHvacMode_HEAT, VThermHvacMode_HEAT_COOL):
+                hvac_action = HVACAction.HEATING if dtemp > 0 else HVACAction.IDLE
+            else:
+                return None
 
-        return hvac_action
+        return normalize_hvac_action(hvac_action)
 
     @property
     def hvac_mode(self) -> VThermHvacMode | None:
@@ -2186,6 +2201,11 @@ class UnderlyingValveRegulation(UnderlyingValve):
     def climate_entity_id(self) -> str:
         """The entity id of the climate driven by this valve regulation"""
         return self._climate_underlying.entity_id
+
+    @property
+    def climate_hvac_mode(self) -> VThermHvacMode | None:
+        """Return the HVAC mode of the climate paired with this valve."""
+        return self._climate_underlying.hvac_mode
 
     @property
     def opening_degree_entity_id(self) -> str:

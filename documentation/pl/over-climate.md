@@ -106,6 +106,10 @@ Funkcje wymagające konfiguracji dla tego typu termostatu to:
 >    1. za pomocą [karty VTherm UI Card](additions.md#karta-versatile-thermostat-ui-card), naciskając przycisk trybu 'Zzz',
 >    2. wywołując akcję o nazwie `service_set_hvac_mode_sleep`. Zobacz [Akcje](reference.md#akcje-usługi)
 
+Przy bezpośrednim sterowaniu zaworem zawór zgłaszany jako otwarty pozostaje widoczny w `device_actives` w trybie uśpienia, jeśli jego otwarcie przekracza skonfigurowaną granicę zamknięcia. Tryb uśpienia wymusza `hvac_action` `off` i wyłącza możliwość zgłoszenia przez zawór zapotrzebowania na centralny kocioł.
+
+W przypadku akcji bazowego urządzenia climate `HVACAction.PREHEATING` jest traktowane jak `HVACAction.HEATING` i podlega jego zwykłym zasadom aktywności oraz kwalifikacji do zgłoszenia zapotrzebowania na kocioł. `HVACAction.DEFROSTING` jest obserwowaną aktywnością, ale nie powoduje zgłoszenia zapotrzebowania na centralny kocioł. Przy braku akcji grzania lub chłodzenia różne akcje spośród `FAN`, `DRYING` i `DEFROSTING` dają nieznaną zagregowaną wartość `hvac_action`.
+
 ## Śledzenie zmian temperatury bazowej
 
 > [!IMPORTANT]

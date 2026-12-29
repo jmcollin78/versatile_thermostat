@@ -79,6 +79,7 @@ Schemat usługi ogranicza wartość do `0`–`300` sekund.
 
 - Operacja działa jako zadanie w tle. Wywołujący otrzymuje natychmiastowe potwierdzenie, a postęp można śledzić w logach Home Assistant.
 - Po zakończeniu operacji przywracany jest `requested_state` (tryb HVAC, docelowa temperatura i preset jeśli obecne) i stany są aktualizowane. VTherm powinien wrócić do pierwotnego stanu, o ile czujniki pozostaną stabilne.
+- Podczas kalibracji zawór zgłaszany jako otwarty pozostaje uwzględniony w `is_device_active` i `device_actives`, jeśli jego otwarcie przekracza skonfigurowaną granicę zamknięcia. `hvac_action` jest wymuszane na `off`, a żaden zawór nie może zgłosić zapotrzebowania na centralny kocioł do końca kalibracji.
 
 ## Przykłady automatyzacji
 

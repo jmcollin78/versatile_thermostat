@@ -20,11 +20,53 @@ from custom_components.versatile_thermostat.opening_degree_algorithm import Open
 from custom_components.versatile_thermostat.underlyings import UnderlyingClimate, UnderlyingValve, UnderlyingValveRegulation
 from custom_components.versatile_thermostat.external_manager import ExternalManager
 from custom_components.versatile_thermostat.feature_repair_incorrect_state_manager import FeatureRepairIncorrectStateManager
+from custom_components.versatile_thermostat.vtherm_hvac_mode import (
+    VThermHvacMode,
+    VThermHvacMode_UNAVAILABLE,
+    VThermHvacMode_UNKNOWN,
+)
 
 from .commons import *
 from .const import *
 
 logging.getLogger().setLevel(logging.DEBUG)
+
+
+def _mock_regulated_valve(
+    valve_id: str,
+    climate_mode: VThermHvacMode | None,
+    opening: float | None,
+):
+    """Create a valve/climate pair for focused direct-valve state tests."""
+    threshold = 5
+    return SimpleNamespace(
+        opening_degree_entity_id=valve_id,
+        climate_entity_id=f"climate.{valve_id.rsplit('.', maxsplit=1)[-1]}",
+        climate_hvac_mode=climate_mode,
+        current_valve_opening=opening,
+        is_device_active=opening is not None and opening > threshold,
+    )
+
+
+def _mock_direct_valve_thermostat(
+    valves,
+    *,
+    hvac_mode=VThermHvacMode_HEAT,
+    on_percent=0.5,
+    sleeping=False,
+    recalibrating=False,
+    ac_mode=False,
+):
+    """Create the state required by direct-valve activity calculations."""
+    return SimpleNamespace(
+        _underlyings_valve_regulation=valves,
+        _recalibrate_lock=SimpleNamespace(locked=lambda: recalibrating),
+        vtherm_hvac_mode=hvac_mode,
+        on_percent=on_percent,
+        is_sleeping=sleeping,
+        ac_mode=ac_mode,
+        _attr_hvac_action=None,
+    )
 
 
 async def test_over_climate_valve_mono(hass: HomeAssistant, fake_temp_sensor, fake_ext_temp_sensor, fake_underlying_climate: MockClimate):
@@ -237,7 +279,7 @@ async def test_over_climate_valve_mono(hass: HomeAssistant, fake_temp_sensor, fa
         assert fake_closing_degree.native_value == 100
         assert fake_offset_calibration.native_value == 9.0 # 6 = 18 (room) - 15 (current of underlying) + 3 (current offset)
 
-        assert vtherm.hvac_action is HVACAction.OFF
+        assert vtherm.hvac_action is HVACAction.IDLE
         assert vtherm.is_device_active is False
         assert vtherm.nb_device_actives == 0
 
@@ -755,8 +797,10 @@ async def test_over_climate_valve_vtherm_hvac_mode_sleep(hass: HomeAssistant, fa
         assert fake_closing_degree.native_value == 0
 
         assert vtherm.hvac_action is HVACAction.OFF
-        assert vtherm.is_device_active is False
-        assert vtherm.nb_device_actives == 0
+        assert vtherm.is_device_active is True
+        assert vtherm.nb_device_actives == 1
+        assert vtherm.device_actives == ["number.mock_opening_degree"]
+        assert vtherm.devices_calling_for_boiler == []
 
     # 4. set hvac_mode to HEAT -> should turn on the VTherm and set the valve opening to something < 100%
     now = now + timedelta(minutes=2)
@@ -1333,6 +1377,146 @@ async def test_over_climate_valve_bug_1798(hass: HomeAssistant, fake_temp_sensor
         assert vtherm.device_actives == []
 
     vtherm.remove_thermostat()
+
+
+@pytest.mark.parametrize(
+    "opening, expected_active",
+    [(20, False), (21, True), (None, False)],
+)
+def test_direct_valve_observed_activity_threshold(opening, expected_active):
+    """Observed valve activity uses a strict threshold and ignores unknown openings."""
+    underlying = SimpleNamespace(
+        current_valve_opening=opening,
+        _max_closing_degree=80,
+    )
+
+    assert (
+        UnderlyingValveRegulation.is_device_active.fget(underlying)
+        is expected_active
+    )
+
+
+@pytest.mark.parametrize("sleeping, recalibrating", [(True, False), (False, True)])
+def test_open_valve_remains_observed_during_sleep_and_recalibration(
+    sleeping, recalibrating
+):
+    """Sleep and recalibration suppress action and demand, not valve observation."""
+    valve = _mock_regulated_valve(
+        "number.opening", VThermHvacMode_HEAT, 40
+    )
+    thermostat = _mock_direct_valve_thermostat(
+        [valve], sleeping=sleeping, recalibrating=recalibrating
+    )
+
+    observed = ThermostatOverClimateValve.device_actives.fget(thermostat)
+    thermostat.device_actives = observed
+    assert observed == ["number.opening"]
+    assert ThermostatOverClimateValve.is_device_active.fget(thermostat) is True
+    assert (
+        ThermostatOverClimateValve.devices_calling_for_boiler.fget(thermostat)
+        == []
+    )
+    assert (
+        ThermostatOverClimateValve.calculate_hvac_action(thermostat)
+        is HVACAction.OFF
+    )
+
+
+@pytest.mark.parametrize(
+    "hvac_mode, on_percent, pairs, expected",
+    [
+        (
+            VThermHvacMode_HEAT,
+            0.5,
+            [
+                _mock_regulated_valve("number.open_off", VThermHvacMode_OFF, 40),
+                _mock_regulated_valve("number.closed_heat", VThermHvacMode_HEAT, 0),
+            ],
+            [],
+        ),
+        (
+            VThermHvacMode_HEAT,
+            0.5,
+            [_mock_regulated_valve("number.open_unknown", VThermHvacMode_UNKNOWN, 40)],
+            ["number.open_unknown"],
+        ),
+        (
+            VThermHvacMode_HEAT,
+            0.5,
+            [
+                _mock_regulated_valve(
+                    "number.open_unavailable", VThermHvacMode_UNAVAILABLE, 40
+                )
+            ],
+            ["number.open_unavailable"],
+        ),
+        (
+            VThermHvacMode_HEAT,
+            0,
+            [_mock_regulated_valve("number.open_heat", VThermHvacMode_HEAT, 40)],
+            [],
+        ),
+        (
+            VThermHvacMode_HEAT,
+            0.5,
+            [_mock_regulated_valve("number.open_heat", VThermHvacMode_HEAT, 40)],
+            ["number.open_heat"],
+        ),
+    ],
+)
+def test_direct_valve_boiler_eligibility_uses_each_pair_and_demand(
+    hvac_mode, on_percent, pairs, expected
+):
+    """Boiler eligibility uses the paired climate mode and positive demand."""
+    thermostat = _mock_direct_valve_thermostat(
+        pairs, hvac_mode=hvac_mode, on_percent=on_percent
+    )
+
+    assert (
+        ThermostatOverClimateValve.devices_calling_for_boiler.fget(thermostat)
+        == expected
+    )
+
+
+@pytest.mark.parametrize(
+    "climate_mode, opening, ac_mode, expected_action",
+    [
+        (VThermHvacMode_HEAT, 40, False, HVACAction.HEATING),
+        (VThermHvacMode_COOL, 40, False, HVACAction.COOLING),
+        (VThermHvacMode_HEAT, 0, False, HVACAction.IDLE),
+        (VThermHvacMode_OFF, 0, False, HVACAction.OFF),
+        (VThermHvacMode_OFF, 40, False, None),
+        (VThermHvacMode_UNKNOWN, 40, False, None),
+        (VThermHvacMode_UNAVAILABLE, 0, False, None),
+        (VThermHvacMode_AUTO, 40, False, HVACAction.HEATING),
+        (VThermHvacMode_HEAT_COOL, 40, True, HVACAction.COOLING),
+    ],
+)
+def test_direct_valve_action_uses_its_paired_climate_mode(
+    climate_mode, opening, ac_mode, expected_action
+):
+    """Estimate valve action from its paired climate and configured direction."""
+    valve = _mock_regulated_valve("number.opening", climate_mode, opening)
+    thermostat = _mock_direct_valve_thermostat(
+        [valve], hvac_mode=VThermHvacMode_OFF, ac_mode=ac_mode
+    )
+
+    assert (
+        ThermostatOverClimateValve.calculate_hvac_action(thermostat)
+        == expected_action
+    )
+
+
+def test_direct_valve_actions_conflict_across_opposite_directions():
+    """Open valves paired with opposing climate modes yield an unknown action."""
+    thermostat = _mock_direct_valve_thermostat(
+        [
+            _mock_regulated_valve("number.heating", VThermHvacMode_HEAT, 40),
+            _mock_regulated_valve("number.cooling", VThermHvacMode_COOL, 40),
+        ]
+    )
+
+    assert ThermostatOverClimateValve.calculate_hvac_action(thermostat) is None
 
 
 @pytest.mark.parametrize("observed_active", [False, None, True])

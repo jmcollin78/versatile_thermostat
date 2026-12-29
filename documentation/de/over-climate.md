@@ -102,6 +102,10 @@ Die besonderen Funktionen, die für diesen Typ von VTherm konfiguriert werden m�
    1. entweder mit der [VTherm UI Card](additions.md#die-versatile-thermostat-ui-card) durch Drücken der Schaltfläche 'Zzz',
    2. oder durch Aufrufen einer Aktion namens `service_set_hvac_mode_sleep`. Siehe [Aktionen](reference.md#aktionen-services)
 
+Bei direkter Ventilsteuerung bleibt ein als geöffnet gemeldetes Ventil im Schlafmodus in `device_actives` sichtbar, wenn seine Öffnung den konfigurierten Schließgrenzwert überschreitet. Der Schlafmodus erzwingt `hvac_action` auf `off` und verhindert, dass das Ventil den Zentralboiler anfordern kann.
+
+Bei Aktionen des zugrunde liegenden Klimageräts wird `HVACAction.PREHEATING` wie `HVACAction.HEATING` behandelt und folgt dessen üblichen Aktivitäts- und Boilerregeln. `HVACAction.DEFROSTING` gilt als beobachtete Aktivität, fordert aber keinen Zentralboiler an. Gibt es keine Heiz- oder Kühlaktion, führen unterschiedliche Aktionen aus `FAN`, `DRYING` und `DEFROSTING` zu einem unbekannten aggregierten `hvac_action`.
+
 ## Verfolgung verknüpfter Temperaturänderungen
 
 > [!IMPORTANT]

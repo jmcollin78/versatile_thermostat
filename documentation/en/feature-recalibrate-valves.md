@@ -79,6 +79,7 @@ The service schema limits the value to `0`–`300` seconds.
 
 - The operation runs as a background task. The caller receives an immediate acknowledgement and can follow progress in Home Assistant logs.
 - At the end of the operation the requested state (`requested_state`) is restored (HVAC mode, target temperature and preset if present) and states are updated. The VTherm should return to its original state assuming sensors remain stable.
+- During recalibration, a reported-open valve remains represented in `is_device_active` and `device_actives` when its opening exceeds the configured closed-position limit. `hvac_action` is forced to `off`, and no valve is eligible to call the central boiler until recalibration ends.
 
 ## Automation examples
 

@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - Restore `underlying_temperature_tracking.underlyings[entity_id].last_sent_temperature` under `vtherm_over_climate` for automations that compare device setpoints (#2378).
 
+## [14.0.0] - 2026-12-29
+
+> **Breaking changes & compatibility warnings**:
+> - **Activity state semantics**: `device_actives` and `is_device_active` describe observed underlying activity, not eligibility to request the central boiler. Use `devices_calling_for_boiler` and `is_calling_for_boiler` for boiler demand. Update automations and dashboards that used activity state as a boiler-demand indicator. No stored configuration migration is required.
+> - **Sleeping direct-valve thermostats**: reported-open valves remain observable during sleep but do not contribute to central boiler demand or electrical load-shedding gain. Sleeping direct-valve thermostats are not selected for load shedding.
+- **Underlying climate actions**: `HVACAction.PREHEATING` is normalized to `HVACAction.HEATING` and follows its activity and boiler-eligibility rules. `HVACAction.DEFROSTING` is reported as observed activity without boiler eligibility; distinct nonthermal actions among `FAN`, `DRYING`, and `DEFROSTING` yield an unknown aggregate action.
+
 ## [13.1.1] - 2026-12-29
 
 - **Reliable restart commands for `over_climate` thermostats**: includes the restart, delayed repair and valve recalibration improvements from the 13.1.0 pre-release (#2325, fixes #2310 and #2336).

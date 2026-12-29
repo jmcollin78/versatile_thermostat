@@ -1,6 +1,7 @@
 # Gestion de la puissance - délestage
 
 - [Gestion de la puissance - délestage](#gestion-de-la-puissance---délestage)
+  - [Mode sommeil et migration des automatisations](#mode-sommeil-et-migration-des-automatisations)
   - [Cas d'usage type](#cas-dusage-type)
   - [Configurer la gestion de la puissance](#configurer-la-gestion-de-la-puissance)
 
@@ -16,6 +17,12 @@ Le comportement de cette fonction est le suivant :
 ATTENTION: ce fonctionnement **n'est pas une fonction de sécurité** mais plus une fonction permettant une optimisation de la consommation au prix d'une dégradation du chauffage. Des dépassements sont possibles selon la fréquence de remontée de vos capteurs de consommation, la puissance réellement utilisée par votre équipements. Vous devez donc toujours garder une marge de sécurité.
 
 Pour un _VTherm_ `over_switch` qui commande plusieurs radiateurs, chaque relais est évalué séparément. Un relais dont l'état remonté par Home Assistant indique déjà la chauffe n'est pas recompté dans la puissance marginale de démarrage. Si l'énergie consommée par ce radiateur n'est pas encore incluse dans la mesure, le seuil configuré peut être temporairement dépassé. Cette gestion logicielle ne remplace pas une protection électrique et ne protège pas le disjoncteur.
+
+## Mode sommeil et migration des automatisations
+
+Un VTherm qui commande directement une vanne (`over_valve` ou `over_climate` avec régulation directe de vanne) n'est pas délesté en mode sommeil et ne contribue pas au gain de délestage estimé, même si Home Assistant signale la vanne comme ouverte. Cette ouverture décrit l'activité observée ; elle ne prouve ni la position physique de la vanne ni le transfert de chaleur.
+
+`device_actives` et `is_device_active` décrivent l'activité observée. Si une automatisation les utilise comme indicateur de demande de chaudière centrale, utilisez plutôt `devices_calling_for_boiler` ou `is_calling_for_boiler`. Aucune migration de configuration enregistrée n'est nécessaire, mais adaptez les automatisations et tableaux de bord qui reposent sur l'ancien lien entre activité observée et demande de chaudière.
 
 ## Cas d'usage type
 
