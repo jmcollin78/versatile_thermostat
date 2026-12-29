@@ -28,6 +28,7 @@ For direct valve regulation, a valve reported open remains observed active when 
 - Keep `device_actives` and `is_device_active` for observed activity; introduce `devices_calling_for_boiler` and `is_calling_for_boiler` for eligible devices.
 - Define valve thresholds, climate-mode and unavailable-state handling, per-pair evaluation, sleep and recalibration behavior, and HVAC action aggregation.
 - Count calling underlyings rather than all observed-active underlyings for central boiler demand.
+- Exclude sleeping valve thermostats from electrical load shedding and permit the underlying climate command needed to enter sleep.
 - **BREAKING**: The meaning of existing activity attributes and the inputs to central control change, including the visibility of open valves during sleep. Existing consumers and automations require migration guidance, and the change targets a major release.
 - Preserve the current support for `VThermHvacMode_AUTO`; any prohibition of automatic modes is outside this change.
 
@@ -42,9 +43,11 @@ None.
 - `climate-control-and-self-regulation`: Define observed climate activity, boiler demand eligibility, and action aggregation.
 - `valve-control`: Define direct-valve activity, paired climate and valve eligibility, action estimation, sleep, and recalibration behavior.
 - `central-mode-and-boiler`: Aggregate eligible devices for central control.
+- `power-management`: Exclude sleeping valve thermostats from load shedding and protect sleep entry from power-budget refusal.
 
 ## Impact
 
 - Climate and direct-valve thermostat state attributes, underlying state interpretation, and central boiler demand.
+- Electrical load shedding for valve thermostats in sleep mode.
 - Consumers of existing activity attributes and any public plugin contracts that expose the affected state.
 - User documentation, migration guidance, and tests for the revised behaviors.
