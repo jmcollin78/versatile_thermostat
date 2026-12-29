@@ -75,7 +75,7 @@ In effective `VThermHvacMode_HEAT` or `VThermHvacMode_COOL`, a direct-valve ther
 - **THEN** the valve is included in `devices_calling_for_boiler`
 
 ### Requirement: Direct-valve action reflects the paired climate mode
-Outside `VThermHvacMode_SLEEP` and recalibration, valve action SHALL be estimated from the paired climate's mode, regardless of climate action or thermostat mode. An open valve yields `HVACAction.HEATING` in `VThermHvacMode_HEAT` and `HVACAction.COOLING` in `VThermHvacMode_COOL`; a closed valve yields `HVACAction.IDLE` in either mode. An open valve paired with an off, unknown, or unavailable climate yields an unknown action. This estimate does not prove heat transfer.
+Outside `VThermHvacMode_SLEEP` and recalibration, valve action SHALL be estimated from the paired climate's mode and VTherm configuration, regardless of climate action or thermostat mode. An open valve yields `HVACAction.HEATING` in `VThermHvacMode_HEAT` and `HVACAction.COOLING` in `VThermHvacMode_COOL`; a closed valve yields `HVACAction.IDLE` in either mode. An open valve paired with an off, unknown, or unavailable climate yields an unknown action. This estimate does not prove heat transfer.
 
 #### Scenario: Thermostat is off while climate and valve remain active
 - **GIVEN** a thermostat is in `VThermHvacMode_OFF` with an observed-active valve paired with a climate in `VThermHvacMode_HEAT`
@@ -111,6 +111,43 @@ Outside `VThermHvacMode_SLEEP` and recalibration, valve action SHALL be estimate
 - **GIVEN** one observed-active valve is paired with a climate in `VThermHvacMode_HEAT` and another is paired with a climate in `VThermHvacMode_COOL`
 - **WHEN** the thermostat aggregates their actions
 - **THEN** its `hvac_action` is unknown
+
+### Requirement: Closed valve action with an off or unavailable climate
+Outside `VThermHvacMode_SLEEP` and recalibration, a closed valve paired with a climate in `VThermHvacMode_OFF` SHALL contribute `HVACAction.OFF`. If the paired climate mode is `VThermHvacMode_UNKNOWN` or `VThermHvacMode_UNAVAILABLE`, the closed valve SHALL contribute an unknown action.
+
+#### Scenario: Closed valve with an off climate
+- **GIVEN** a thermostat in `VThermHvacMode_HEAT` has a single closed valve paired with a climate in `VThermHvacMode_OFF`
+- **WHEN** observed activity, boiler eligibility, and action are evaluated
+- **THEN** the valve is not active or eligible for boiler demand and the thermostat's `hvac_action` is `HVACAction.OFF`
+
+#### Scenario: Closed valve with an unknown or unavailable climate
+- **GIVEN** a thermostat in `VThermHvacMode_HEAT` has a single closed valve paired with a climate in `VThermHvacMode_UNKNOWN` or `VThermHvacMode_UNAVAILABLE`
+- **WHEN** observed activity, boiler eligibility, and action are evaluated
+- **THEN** the valve is not active or eligible for boiler demand and the thermostat's action is unknown
+
+### Requirement: Direct-valve action with an automatic climate mode
+Outside `VThermHvacMode_SLEEP` and recalibration, a closed valve paired with a climate in `VThermHvacMode_AUTO` or `VThermHvacMode_HEAT_COOL` SHALL contribute `HVACAction.IDLE`. In either automatic mode, an observed-active valve SHALL contribute `HVACAction.HEATING` when `ac_mode` is false and `HVACAction.COOLING` when it is true. These configuration-based estimates do not prove the actual direction of heat transfer.
+
+#### Scenario: Automatic climate with an open heating valve
+- **GIVEN** a thermostat in `VThermHvacMode_HEAT` has `ac_mode` disabled, positive calculated demand, and a single observed-active valve paired with a climate in `VThermHvacMode_AUTO` or `VThermHvacMode_HEAT_COOL`
+- **WHEN** observed activity, boiler eligibility, and action are evaluated
+- **THEN** the valve is active and eligible for boiler demand, and the thermostat reports `HVACAction.HEATING`
+
+#### Scenario: Automatic climate with an open cooling valve
+- **GIVEN** a thermostat in `VThermHvacMode_COOL` has `ac_mode` enabled, positive calculated demand, and a single observed-active valve paired with a climate in `VThermHvacMode_AUTO` or `VThermHvacMode_HEAT_COOL`
+- **WHEN** observed activity, boiler eligibility, and action are evaluated
+- **THEN** the valve is active and eligible for boiler demand, and the thermostat reports `HVACAction.COOLING`
+
+#### Scenario: Automatic climate with a closed valve
+- **GIVEN** a thermostat has a single closed valve paired with a climate in `VThermHvacMode_AUTO` or `VThermHvacMode_HEAT_COOL`
+- **AND** the thermostat is not in `VThermHvacMode_SLEEP` or recalibrating
+- **WHEN** observed activity, boiler eligibility, and action are evaluated
+- **THEN** the valve is not active or eligible for boiler demand and the thermostat reports `HVACAction.IDLE`
+
+#### Scenario: Automatic climate remains active while thermostat is off
+- **GIVEN** a thermostat in `VThermHvacMode_OFF` has `ac_mode` disabled and a single observed-active valve paired with a climate in `VThermHvacMode_AUTO` or `VThermHvacMode_HEAT_COOL`
+- **WHEN** observed activity, boiler eligibility, and action are evaluated
+- **THEN** the valve is active but not eligible for boiler demand, and the thermostat reports `HVACAction.HEATING`
 
 ### Requirement: Direct-valve activity during recalibration
 During valve recalibration, a direct-valve thermostat SHALL expose observed-active valves according to their reported opening while reporting `hvac_action` as `HVACAction.OFF` and contributing no devices to central boiler demand. When recalibration ends and the saved requested state has been restored, the thermostat SHALL recalculate its observed activity, boiler eligibility, and action from the restored state and available underlying observations.
