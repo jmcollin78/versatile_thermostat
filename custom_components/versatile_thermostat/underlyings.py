@@ -182,10 +182,13 @@ class UnderlyingEntity:
                 return
             else:
                 _LOGGER.debug("%s - Underlying state still not yet initialized", self)
-        # Otherwise, the manager holds the latest state
-        # Update the hvac_action of the parent which could have changed
-        # Also refresh when the availability of the changed entity differs, to expose it in the VTherm state
-        if self._thermostat.hvac_action != self._thermostat.calculate_hvac_action() or self._is_unavailable(old_state) != self._is_unavailable(new_state):
+        specific_states = (self._thermostat.extra_state_attributes or {}).get("specific_states", {})
+        if (
+            self._thermostat.hvac_action != self._thermostat.calculate_hvac_action()
+            or self._is_unavailable(old_state) != self._is_unavailable(new_state)
+            or specific_states.get("device_actives") != self._thermostat.device_actives
+            or specific_states.get("devices_calling_for_boiler") != self._thermostat.devices_calling_for_boiler
+        ):
             self._thermostat.update_custom_attributes()
             self._thermostat.async_write_ha_state()
 
