@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Central boiler demand aggregation
-When central boiler control is enabled in central configuration, the integration SHALL subscribe to participating thermostats (`used_by_controls_central_boiler: true`) to maintain an active device count sensor and a total active power sensor. For climate thermostats the count SHALL sum `devices_calling_for_boiler`, not `device_actives`; other thermostat types SHALL retain their existing count behavior. Sleeping or recalibrating thermostats and direct-valve thermostats with zero calculated thermal demand SHALL contribute no count or active power. Other thermostats SHALL contribute mean cycle power; direct-valve contributions SHALL follow the rule below. Power SHALL be summed in watts and converted to the central power unit. Both contributions SHALL be recalculated after recalibration and restoration of the saved requested state and when direct-valve calculated demand changes.
+When central boiler control is enabled in central configuration, the integration SHALL subscribe to participating thermostats (`used_by_controls_central_boiler: true`) to maintain an active device count sensor and a total active power sensor. For climate thermostats the count SHALL sum `devices_calling_for_boiler`, not `device_actives`; other thermostat types SHALL retain their existing count behavior. Sleeping or recalibrating thermostats and direct-valve thermostats with zero calculated thermal demand SHALL contribute no count or active power. Other `over_climate` thermostats SHALL follow the power contribution rule below; other thermostat types SHALL contribute mean cycle power. Power SHALL be summed in watts and converted to the central power unit. Both contributions SHALL be recalculated after recalibration and restoration of the saved requested state and when direct-valve calculated demand changes.
 
 #### Scenario: Sleeping valve thermostat excluded from boiler demand
 - **GIVEN** a participating `over_valve` thermostat placed in `VThermHvacMode_SLEEP`
@@ -50,8 +50,8 @@ When central boiler control is enabled in central configuration, the integration
 
 ## ADDED Requirements
 
-### Requirement: Direct-valve power contribution to central boiler demand
-A direct-valve thermostat SHALL contribute its full `mean_cycle_power` to central boiler demand when at least one valve is in `devices_calling_for_boiler`, otherwise zero. Filtering SHALL NOT change calculated or displayed `mean_cycle_power`. Contribution SHALL be recalculated when the calling valve list changes, even if power is unchanged. User documentation SHALL explain why calculated power and boiler contribution can differ, including the zero- and single-calling-valve cases.
+### Requirement: Climate thermostat power contribution to central boiler demand
+An `over_climate` thermostat SHALL contribute its full `mean_cycle_power` to central boiler demand when `devices_calling_for_boiler` is nonempty, otherwise zero. Filtering SHALL NOT change calculated or displayed `mean_cycle_power`. Contribution SHALL be recalculated when that list changes, even if power is unchanged. User documentation SHALL explain why calculated power and boiler contribution can differ, including the zero- and single-calling-device cases.
 
 #### Scenario: Positive calculated power with no calling valves
 - **GIVEN** a participating direct-valve thermostat has a calculated mean cycle power of 300 W and no calling valves
@@ -73,3 +73,27 @@ A direct-valve thermostat SHALL contribute its full `mean_cycle_power` to centra
 - **GIVEN** a participating direct-valve thermostat has a calculated mean cycle power of 300 W and no calling valves
 - **WHEN** a valve starts calling while the calculated mean cycle power remains unchanged
 - **THEN** the thermostat's boiler power contribution is recalculated to the full 300 W and its displayed mean cycle power remains 300 W
+
+#### Scenario: Ventilation does not contribute power to boiler demand
+- **GIVEN** a participating setpoint-controlled thermostat in `VThermHvacMode_FAN_ONLY` has a configured power of 300 W
+- **AND** its underlying climate reports `HVACAction.FAN` and is observed active
+- **WHEN** boiler demand sensors recalculate
+- **THEN** the thermostat displays 300 W but contributes 0 W to the boiler power threshold
+
+#### Scenario: Off thermostat with an active climate does not contribute power
+- **GIVEN** a participating setpoint-controlled thermostat in `VThermHvacMode_OFF` displays a mean cycle power of 300 W
+- **AND** its underlying climate remains observed active and reports `HVACAction.HEATING`
+- **WHEN** boiler demand sensors recalculate
+- **THEN** the displayed mean cycle power remains 300 W and the thermostat contributes 0 W to the boiler power threshold
+
+#### Scenario: One of multiple climates calls
+- **GIVEN** a participating setpoint-controlled thermostat has a mean cycle power of 300 W and several underlying climates
+- **AND** exactly one climate is in `devices_calling_for_boiler`
+- **WHEN** boiler demand sensors recalculate
+- **THEN** the thermostat contributes the full 300 W to the boiler power threshold
+
+#### Scenario: Climate boiler eligibility changes without a power change
+- **GIVEN** a participating setpoint-controlled thermostat in `VThermHvacMode_FAN_ONLY` displays a mean cycle power of 300 W
+- **AND** its underlying climate is in `VThermHvacMode_HEAT` reporting `HVACAction.HEATING`
+- **WHEN** the thermostat changes to `VThermHvacMode_HEAT` while the underlying climate and mean cycle power remain unchanged
+- **THEN** the thermostat's boiler power contribution is recalculated from 0 W to the full 300 W
