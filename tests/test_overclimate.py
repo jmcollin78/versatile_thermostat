@@ -1311,6 +1311,7 @@ async def test_delayed_temperature_resend_uses_effective_setpoint(
 ):
     thermostat = MagicMock(spec=ThermostatOverClimate)
     thermostat.external_manager = ExternalManager(thermostat)
+    thermostat.repair_incorrect_state_manager = FeatureRepairIncorrectStateManager(thermostat, hass)
     thermostat.get_underlying_hvac_mode.side_effect = lambda hvac_mode: hvac_mode
     # the delayed repair only runs while the VTherm still expects heat or cool
     thermostat.vtherm_hvac_mode = VThermHvacMode_HEAT
@@ -1425,6 +1426,7 @@ async def test_repair_resends_conforming_temperature_and_restarts_grace(hass: Ho
     under._state_manager.get_state = MagicMock(return_value=State(under.entity_id, HVACMode.OFF, attributes=attributes))
     thermostat.all_underlying_entities = [under]
     manager = FeatureRepairIncorrectStateManager(thermostat, hass)
+    thermostat.repair_incorrect_state_manager = manager
     manager.post_init({CONF_REPAIR_INCORRECT_STATE: True})
     manager._ready_start_time = now - timedelta(seconds=31)
     callbacks = []

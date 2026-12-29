@@ -798,7 +798,7 @@ class UnderlyingClimate(UnderlyingEntity):
             async def repair_later(_):
                 self._cancel_set_temperature_later = None
                 with restore_operation_context(self._thermostat, operation):
-                    await self._repair(command_cause)
+                    await self._thermostat.repair_incorrect_state_manager.run_deferred_repair(lambda: self._repair(command_cause))
 
             self._cancel_set_temperature_later = async_call_later(self._hass, resend_delay_sec, repair_later)
         else:
@@ -1044,7 +1044,7 @@ class UnderlyingClimate(UnderlyingEntity):
 
         async def repair_later(_):
             self._cancel_set_temperature_later = None
-            await self._repair()
+            await self._thermostat.repair_incorrect_state_manager.run_deferred_repair(self._repair)
 
         self._cancel_set_temperature_later = async_call_later(self._hass, resend_delay_sec, repair_later)
 
