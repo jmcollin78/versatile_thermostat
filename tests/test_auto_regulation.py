@@ -809,6 +809,13 @@ async def test_over_climate_device_steps(hass: HomeAssistant, skip_hass_states_i
     entity: ThermostatOverClimate = await create_thermostat(hass, entry, "climate.theoverclimatemockname")
     await wait_for_local_condition(lambda: entity.is_ready is True)
 
+    def published_setpoints() -> dict[str, float | None]:
+        attributes = hass.states.get(entity.entity_id).attributes["vtherm_over_climate"]
+        devices = attributes["underlying_temperature_tracking"]["underlyings"]
+        return {key: value["last_sent_temperature"] for key, value in devices.items()}
+
+    assert published_setpoints() == {"climate.mock_climate": None, "climate.other_climate": None}
+
     with (
         patch.object(ThermostatOverClimate, "current_temperature", new_callable=PropertyMock, return_value=20.0),
         patch.object(UnderlyingClimate, "underlying_current_temperature", new_callable=PropertyMock, return_value=20.6),
@@ -819,11 +826,13 @@ async def test_over_climate_device_steps(hass: HomeAssistant, skip_hass_states_i
         await entity.async_set_temperature(temperature=20.8)
         await hass.async_block_till_done()
 
+        expected_first = 21.5 if use_device_temp and hvac_mode != VThermHvacMode_AUTO else 21.0
+        assert published_setpoints() == {"climate.mock_climate": expected_first, "climate.other_climate": 21.0}
+
         first, second = entity._underlyings
         first._last_sent_temperature = None
         second._last_sent_temperature = None
         mock_service_call.reset_mock()
-        expected_first = 21.5 if use_device_temp and hvac_mode != VThermHvacMode_AUTO else 21.0
 
         with (
             patch.object(first, "set_temperature", wraps=first.set_temperature) as first_send,

@@ -4,6 +4,10 @@ All notable changes to Versatile Thermostat are recorded in this file. It is the
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow `MAJOR.MINOR.PATCH`. Versions are listed newest first. The published releases, their assets, the complete list of merged pull requests and the comparison links between versions are on the [GitHub releases page](https://github.com/jmcollin78/versatile_thermostat/releases/).
 
+## [Unreleased]
+
+- Restore `underlying_temperature_tracking.underlyings[entity_id].last_sent_temperature` under `vtherm_over_climate` for automations that compare device setpoints (#2378).
+
 ## [13.1.1] - 2026-12-29
 
 - **Reliable restart commands for `over_climate` thermostats**: includes the restart, delayed repair and valve recalibration improvements from the 13.1.0 pre-release (#2325, fixes #2310 and #2336).
