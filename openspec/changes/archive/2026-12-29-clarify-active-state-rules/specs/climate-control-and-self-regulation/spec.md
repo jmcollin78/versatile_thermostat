@@ -153,12 +153,12 @@ Except during sleep and recalibration, the thermostat SHALL aggregate effective 
 - **THEN** its `hvac_action` is unknown
 
 ### Requirement: Publish unknown HVAC action
-When the thermostat's aggregated action is unknown, its `hvac_action` property SHALL return `None`, so Home Assistant does not publish an `hvac_action` state attribute.
+When the thermostat's aggregated action is unknown, its `hvac_action` property SHALL return `None` and the published `hvac_action` state attribute SHALL be `null`.
 
-#### Scenario: Conflicting actions are not published
+#### Scenario: Conflicting actions are published as null
 - **GIVEN** two underlying actions are `HVACAction.HEATING` and `HVACAction.COOLING`
 - **WHEN** the thermostat aggregates their actions
-- **THEN** its `hvac_action` property returns `None` and Home Assistant does not publish an `hvac_action` state attribute
+- **THEN** its `hvac_action` property returns `None` and the published `hvac_action` state attribute is `null`
 
 ## MODIFIED Requirements
 
