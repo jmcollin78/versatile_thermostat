@@ -1,6 +1,6 @@
 # pylint: disable=missing-function-docstring, missing-module-docstring, protected-access
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
 
@@ -319,6 +319,8 @@ async def test_switch_inhibition_resync_preserves_unknown_state(hass, expected_s
         (VThermHvacMode_OFF, 5, "0", 10, 100, None),
         # a closed valve is opened when the thermostat asks for heat
         (VThermHvacMode_HEAT, 50, "0", 10, 100, 50),
+        # A late valve report already matches the calculated demand.
+        (VThermHvacMode_HEAT, None, "35", 0, 100, None),
         # a demand below the underlying minimum opening does not open the valve
         (VThermHvacMode_HEAT, 15, "0", 20, 100, None),
         # an unknown valve state is never driven
@@ -341,6 +343,7 @@ async def test_check_initial_state_underlying_valve(hass, hvac_mode, percent_ope
     thermostat.hvac_mode = hvac_mode
     thermostat.vtherm_hvac_mode = hvac_mode
     thermostat.valve_open_percent = 35 if hvac_mode == VThermHvacMode_HEAT else 0
+    thermostat.valve_demand_percent = thermostat.valve_open_percent
     thermostat.init_underlyings_completed = AsyncMock()
     thermostat.underlying_changed = AsyncMock()
     thermostat.now = None
@@ -382,10 +385,52 @@ async def test_check_initial_state_underlying_valve(hass, hvac_mode, percent_ope
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("opening", "threshold", "demand", "expected"),
+    [
+        pytest.param(100, 3, 100, 100, id="unchanged"),
+        pytest.param(2, 3, 0, 0, id="first-zero-below-threshold"),
+        pytest.param(50, 3, 50, 48, id="map-demand-once"),
+        pytest.param(60, 0, 0, 0, id="plain-valve"),
+    ],
+)
+async def test_open_valve_waits_for_initial_demand(hass, opening, threshold, demand, expected):
+    """Use the observed opening as the baseline until the first real command."""
+    thermostat = MagicMock(is_initialized=False, vtherm_hvac_mode=VThermHvacMode_HEAT, valve_demand_percent=None, valve_open_percent=0)
+    valve = UnderlyingValve(
+        hass,
+        thermostat,
+        "number.valve",
+        min_opening_degree=0 if threshold else None,
+        max_opening_degree=100 if threshold else None,
+        opening_threshold=threshold,
+        has_valve_control=threshold > 0,
+    )
+    valve.send_value_to_number = AsyncMock()
+    hass.states.async_set(valve.entity_id, str(opening), {"min": 0, "max": 100})
+    valve.startup()
+    await hass.async_block_till_done()
+
+    valve.send_value_to_number.assert_not_awaited()
+    assert valve.percent_open == opening
+
+    thermostat.valve_demand_percent = thermostat.valve_open_percent = demand
+    await valve.set_valve_open_percent()
+    assert valve.percent_open == expected
+    await valve.set_valve_open_percent()
+
+    if expected == opening:
+        valve.send_value_to_number.assert_not_awaited()
+    else:
+        valve.send_value_to_number.assert_awaited_once_with(valve.entity_id, expected)
+    valve.remove_entity()
+
+
+@pytest.mark.asyncio
 async def test_underlying_valve_activity_uses_raw_demand_and_physical_floor(hass):
     """Keep raw TPI activity separate from the physical valve floor."""
     thermostat = MagicMock()
-    thermostat.valve_open_percent = 100
+    thermostat.valve_demand_percent = thermostat.valve_open_percent = 100
     thermostat.now = None
     thermostat.init_underlyings_completed = AsyncMock()
     thermostat.underlying_changed = AsyncMock()
@@ -422,7 +467,7 @@ async def test_underlying_valve_activity_uses_raw_demand_and_physical_floor(hass
 async def test_underlying_valve_is_active_at_opening_threshold(hass):
     """Treat a raw demand equal to the opening threshold as active."""
     thermostat = MagicMock()
-    thermostat.valve_open_percent = 30
+    thermostat.valve_demand_percent = thermostat.valve_open_percent = 30
     thermostat.now = None
     thermostat.init_underlyings_completed = AsyncMock()
     thermostat.underlying_changed = AsyncMock()
@@ -453,7 +498,7 @@ async def test_underlying_valve_is_active_at_opening_threshold(hass):
 async def test_underlying_valve_turn_off_resets_raw_demand(hass):
     """Reset both cached demands when turning a controlled valve off."""
     thermostat = MagicMock()
-    thermostat.valve_open_percent = 100
+    thermostat.valve_demand_percent = thermostat.valve_open_percent = 100
     thermostat.now = None
     thermostat.init_underlyings_completed = AsyncMock()
     thermostat.underlying_changed = AsyncMock()
@@ -474,20 +519,22 @@ async def test_underlying_valve_turn_off_resets_raw_demand(hass):
     valve.startup()
     await hass.async_block_till_done()
 
+    valve.send_percent_open.assert_not_awaited()
     await valve.set_valve_open_percent()
+    assert valve.percent_open == 100
     await valve.turn_off()
 
     assert valve._raw_percent_open == 0
     assert valve.percent_open == 40
     assert valve.should_device_be_active is False
-    assert valve.send_percent_open.await_count == 1
+    assert valve.send_percent_open.await_args_list == [call(), call(cause=ValveCommandCause.TURN_OFF)]
 
 
 @pytest.mark.asyncio
 async def test_underlying_valve_activity_falls_back_to_entity_minimum(hass):
     """Preserve activity detection for valves without valve control settings."""
     thermostat = MagicMock()
-    thermostat.valve_open_percent = 30
+    thermostat.valve_demand_percent = thermostat.valve_open_percent = 30
     thermostat.now = None
     thermostat.init_underlyings_completed = AsyncMock()
     thermostat.underlying_changed = AsyncMock()
@@ -509,10 +556,12 @@ async def test_underlying_valve_activity_falls_back_to_entity_minimum(hass):
 
 
 @pytest.mark.asyncio
-async def test_check_initial_state_underlying_valve_closes_to_effective_floor(hass):
+@pytest.mark.parametrize("hvac_mode", [VThermHvacMode_HEAT, VThermHvacMode_OFF])
+async def test_check_initial_state_underlying_valve_closes_to_effective_floor(hass, hvac_mode):
     """Close an inactive valve to the command produced for a zero demand."""
     thermostat = MagicMock()
-    thermostat.valve_open_percent = 0
+    thermostat.vtherm_hvac_mode = hvac_mode
+    thermostat.valve_demand_percent = thermostat.valve_open_percent = 0
     thermostat.now = None
     thermostat.init_underlyings_completed = AsyncMock()
     thermostat.underlying_changed = AsyncMock()
@@ -533,10 +582,9 @@ async def test_check_initial_state_underlying_valve_closes_to_effective_floor(ha
     valve.startup()
     await hass.async_block_till_done()
 
-    await valve.check_initial_state()
     assert valve.percent_open == 40
     assert valve._raw_percent_open == 0
-    assert valve.send_percent_open.await_args.kwargs == {"cause": ValveCommandCause.STARTUP}
+    valve.send_percent_open.assert_awaited_once_with(cause=ValveCommandCause.STARTUP)
 
 
 @pytest.mark.asyncio
@@ -551,7 +599,7 @@ async def test_check_initial_state_underlying_valve_closes_to_effective_floor(ha
 async def test_check_initial_state_underlying_valve_catches_up_with_restored_demand(hass, demand, current_opening):
     """Synchronize restored TPI demand before deciding whether to catch up."""
     thermostat = MagicMock()
-    thermostat.valve_open_percent = demand
+    thermostat.valve_demand_percent = thermostat.valve_open_percent = demand
     thermostat.now = None
     thermostat.init_underlyings_completed = AsyncMock()
     thermostat.underlying_changed = AsyncMock()

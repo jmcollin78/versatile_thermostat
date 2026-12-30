@@ -47,8 +47,12 @@ gdy surowe zapotrzebowanie TPI osiąga `opening_threshold_degree`, i nie maleje
 wraz ze wzrostem zapotrzebowania. Zapotrzebowanie na ogrzewanie jest określane
 na podstawie dodatniego surowego procentu TPI równego progowi lub większego;
 obserwowany zawór jest aktywny tylko powyżej skutecznego fizycznego minimum,
-ograniczonego także minimum encji. Przy uruchomieniu lub ponownym załadowaniu
-zawór bez zapotrzebowania wraca do tego minimum.
+ograniczonego także minimum encji.
+
+Po uruchomieniu systemu Home Assistant lub ponownym wczytaniu termostatu VTherm
+pozostawia każdy otwarty zawór w zgłoszonej pozycji, dopóki nie ustali
+zapotrzebowania na ciepło. Jeśli wynosi ono zero, VTherm ustawia zawór na jego
+efektywne minimum. Po wyłączeniu termostatu zawór od razu wraca do tego minimum.
 
 `min_opening_degrees` oraz `max_opening_degrees` są listami CSV w kolejności
 zaworów podrzędnych. Niepełne listy są dozwolone: brakujące wartości używają

@@ -32,7 +32,7 @@ Construction (platform `async_setup_entry`, `climate.py`):
 2. Retry `_load_external_feature_managers` (plugins may register later).
 3. `manager.start_listening()` for all managers (sensor listeners, timers).
 4. `get_my_previous_state`: restores `current_state` / `requested_state` (attributes), off reasons, total energy (unit conversion), `restore_specific_previous_state`, `manager.restore_state(old_state)`; without state, target = min (max in AC) temperature.
-5. `under.startup()` for each underlying (starts its `UnderlyingStateManager`), registers cycle start callbacks on the scheduler.
+5. `under.startup()` for each underlying (starts its `UnderlyingStateManager`), registers cycle start callbacks on the scheduler. For `over_valve`, pending demand is distinct from zero. Each valve keeps its measured opening in device units until the first valid demand. Explicit OFF still closes immediately.
 6. `init_presets(central_configuration)`: reads preset temperatures from the registered `Number` entities (central ones when inherited), builds `_attr_preset_modes`, re-applies the requested preset.
 7. Reads the current room and outdoor sensor states (`_async_update_temp`, `_async_update_ext_temp`), sets `_is_startup_done`, and starts managers whose factories arrived during startup; if `is_ready`, `init_underlyings_completed`.
 8. Otherwise each underlying calls it later: `UnderlyingEntity._underlying_changed` sees all states initialized, runs `check_initial_state` and calls `thermostat.init_underlyings_completed` when every underlying is initialized.

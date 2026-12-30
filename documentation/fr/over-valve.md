@@ -60,8 +60,12 @@ compris lorsque la demande TPI brute atteint `opening_threshold_degree`, et
 elle reste monotone lorsque la demande augmente. La demande de chauffage est
 déterminée à partir du pourcentage TPI brut positif, supérieur ou égal au
 seuil ; la vanne observée n'est active qu'au-dessus de son plancher physique
-effectif, également borné par le minimum de l'entité. Au démarrage ou après un
-rechargement, une vanne sans demande revient à ce plancher.
+effectif, également borné par le minimum de l'entité.
+
+Au démarrage de Home Assistant ou au rechargement du thermostat, VTherm laisse
+chaque vanne ouverte dans la position qu'elle indique tant que la demande de
+chauffage est inconnue. Si la demande est nulle, VTherm ramène la vanne à son
+plancher effectif. L'arrêt du thermostat la ramène immédiatement à ce plancher.
 
 Pour plusieurs vannes, les valeurs suivent l'ordre des entités sous-jacentes.
 Les listes courtes utilisent les valeurs par défaut pour les vannes restantes ;

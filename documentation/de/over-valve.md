@@ -51,8 +51,12 @@ nicht wenn die rohe TPI-Anforderung `opening_threshold_degree` erreicht, und
 nimmt bei steigender Anforderung nicht ab. Die Heizanforderung wird anhand des
 positiven rohen TPI-Prozentsatzes am oder über dem Schwellenwert bestimmt; das
 beobachtete Ventil ist nur oberhalb seines wirksamen physischen Minimums aktiv,
-das auch durch das Entity-Minimum begrenzt wird. Beim Start oder Neuladen kehrt
-ein Ventil ohne Anforderung zu diesem Minimum zurück.
+das auch durch das Entity-Minimum begrenzt wird.
+
+Beim Start von Home Assistant oder beim Neuladen des Thermostats lässt VTherm
+jedes offene Ventil in der gemeldeten Stellung, bis der Heizbedarf bekannt ist.
+Ist der Heizbedarf null, fährt VTherm das Ventil auf sein wirksames Minimum.
+Wenn Sie den Thermostat ausschalten, fährt das Ventil sofort auf dieses Minimum.
 
 `min_opening_degrees` und `max_opening_degrees` sind durch Kommata getrennte
 Listen in der Reihenfolge der untergeordneten Ventile. Unvollständige Listen

@@ -58,8 +58,12 @@ when the raw TPI demand reaches `opening_threshold_degree`; it is monotonically
 non-decreasing as demand rises. Heating demand is determined from the positive
 raw TPI percentage at or above the threshold, while the observed valve is
 active only above its effective physical floor (also constrained by the entity
-minimum). At startup or reload, a valve without demand is returned to this
-floor.
+minimum).
+
+When Home Assistant starts or you reload the thermostat, VTherm leaves each
+open valve in its reported position until heating demand is known. If demand
+is zero, VTherm returns the valve to its effective floor. If you turn the
+thermostat off, VTherm sends that command immediately.
 
 For several valves, values are applied in the same order as the underlying
 entities. Short lists use defaults for remaining valves; lists longer than the

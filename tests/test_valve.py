@@ -8,12 +8,120 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.components.climate import HVACAction, HVACMode
 from homeassistant.components.number import SERVICE_SET_VALUE
 
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed, mock_restore_cache
 from vtherm_api.command_receipt import AppliedCommandReceipt, CommandAlteration, CommandReceiptKind
 
 from custom_components.versatile_thermostat.thermostat_valve import ThermostatOverValve
 
 from .commons import *  # pylint: disable=wildcard-import, unused-wildcard-import
+from .test_inhibition import VALVE, spy_services, valve_entry
+
+
+def _restore_valve_heat(hass: HomeAssistant) -> str:
+    """Restore the thermostat in HEAT before the number entities initialize."""
+    entity_id = "climate.theovervalvemockname"
+    restored = {"hvac_mode": "heat", "target_temperature": 20, "preset": "none"}
+    mock_restore_cache(hass, [State(entity_id, HVACMode.HEAT, {ATTR_CURRENT_STATE: restored, ATTR_REQUESTED_STATE: restored})])
+    return entity_id
+
+
+@pytest.mark.parametrize(
+    ("opening", "temperature", "expected_writes"),
+    [
+        pytest.param(100, 18, [], id="unchanged"),
+        pytest.param(50, 19, [48], id="map-demand-once"),
+        pytest.param(2, 21, [0], id="first-demand-zero"),
+    ],
+)
+async def test_over_valve_restored_heat(hass: HomeAssistant, fake_underlying_valve: MockNumber, opening: int, temperature: int, expected_writes: list[int]) -> None:
+    """Preserve the measured opening until the first room temperature establishes demand."""
+    entry = valve_entry(**{CONF_TPI_COEF_INT: 0.5, CONF_TPI_COEF_EXT: 0, CONF_OPENING_THRESHOLD_DEGREE: 3})
+    entity_id = _restore_valve_heat(hass)
+    fake_underlying_valve.set_native_value(opening)
+    await hass.async_block_till_done()
+
+    with spy_services([VALVE]) as spy:
+        entity = await create_thermostat(hass, entry, entity_id)
+        await hass.async_block_till_done()
+        assert entity.is_ready
+        assert entity.vtherm_hvac_mode == VThermHvacMode_HEAT
+        assert entity.on_percent is None
+        assert spy.calls == []
+
+        # A one-degree shortfall gives 50% demand, mapped to 48% by the 3% threshold.
+        hass.states.async_set(entry.data[CONF_TEMP_SENSOR], str(temperature))
+        await hass.async_block_till_done()
+        assert entity.on_percent is not None
+        assert spy.calls == [(NUMBER_DOMAIN, SERVICE_SET_VALUE, VALVE, {"value": value}) for value in expected_writes]
+
+        spy.reset()
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        replacement = search_entity(hass, entity_id, CLIMATE_DOMAIN)
+        assert replacement is not entity
+        assert replacement.is_ready
+        assert replacement.vtherm_hvac_mode == VThermHvacMode_HEAT
+        assert replacement.current_temperature == temperature
+        assert spy.calls == []
+        replacement.remove_thermostat()
+
+
+@pytest.mark.parametrize(("opening", "threshold", "expected_writes"), [(60, 0, []), (35, 0, [60]), (35, 20, [50])])
+async def test_valve_reports_after_demand(hass: HomeAssistant, opening: int, threshold: int, expected_writes: list[int]) -> None:
+    """A late valve report must allow the first cycle to apply the known demand once."""
+    entry = valve_entry(**{CONF_TPI_COEF_EXT: 0, CONF_OPENING_THRESHOLD_DEGREE: threshold})
+    entity = await create_thermostat(hass, entry, _restore_valve_heat(hass))
+    hass.states.async_set(entry.data[CONF_TEMP_SENSOR], "18")
+    await hass.async_block_till_done()
+    assert not entity.is_ready
+    assert entity.valve_demand_percent == 60
+
+    with spy_services([VALVE]) as spy:
+        await create_and_register_mock_number(hass, "mock_valve", "Valve", value=opening)
+        assert entity.is_ready
+        assert spy.calls == [(NUMBER_DOMAIN, SERVICE_SET_VALUE, VALVE, {"value": value}) for value in expected_writes]
+        entity.remove_thermostat()
+
+
+async def test_off_closes_valves_while_waiting_for_demand(hass: HomeAssistant, fake_underlying_valve: MockNumber) -> None:
+    """Track each opening separately and honor OFF even without a room temperature."""
+    valves = [VALVE, "number.second_valve"]
+    entry = valve_entry(**{CONF_UNDERLYING_LIST: valves, CONF_MAX_CLOSING_DEGREE: 60})
+    entity_id = _restore_valve_heat(hass)
+    fake_underlying_valve.set_native_value(80)
+    await hass.async_block_till_done()
+
+    with spy_services(valves) as spy:
+        entity = await create_thermostat(hass, entry, entity_id)
+        await hass.async_block_till_done()
+        assert not entity.is_ready
+        second = await create_and_register_mock_number(hass, "second_valve", "Second valve", value=70)
+        assert entity.is_ready
+        assert entity.extra_state_attributes["valve_command_by_valve"] == [80, 70]
+        assert spy.calls == []
+
+        await entity.async_set_hvac_mode(VThermHvacMode_OFF)
+        await hass.async_block_till_done()
+        assert fake_underlying_valve.native_value == second.native_value == 40
+        entity.remove_thermostat()
+
+
+async def test_initial_zero_does_not_delay_heating(hass: HomeAssistant, fake_underlying_valve: MockNumber) -> None:
+    """A first zero establishes demand without starting the regulation period."""
+    entry = valve_entry(**{CONF_AUTO_REGULATION_PERIOD_MIN: 30})
+    entity = await create_thermostat(hass, entry, "climate.theovervalvemockname")
+    await entity.async_set_temperature(temperature=20)
+    await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
+    assert entity.valve_demand_percent is None
+
+    hass.states.async_set(entry.data[CONF_TEMP_SENSOR], "21")
+    await hass.async_block_till_done()
+    assert entity.valve_demand_percent == 0
+
+    hass.states.async_set(entry.data[CONF_TEMP_SENSOR], "16")
+    await hass.async_block_till_done()
+    assert fake_underlying_valve.native_value == 100
+    entity.remove_thermostat()
 
 
 @pytest.mark.parametrize("expected_lingering_timers", [True])

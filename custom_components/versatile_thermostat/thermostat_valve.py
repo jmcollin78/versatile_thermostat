@@ -49,7 +49,7 @@ class ThermostatOverValve(ValveCommandMixin, ThermostatProp[UnderlyingValve]):  
         self, hass: HomeAssistant, unique_id: str, name: str, config_entry: ConfigData
     ):
         """Initialize the thermostat over switch."""
-        self._valve_open_percent: int = 0
+        self._valve_open_percent: int | None = None
         self._last_calculation_timestamp: datetime | None = None
         self._auto_regulation_dpercent: float | None = None
         self._auto_regulation_period_min: int | None = None
@@ -163,12 +163,16 @@ class ThermostatOverValve(ValveCommandMixin, ThermostatProp[UnderlyingValve]):  
             self.set_hvac_off_reason(HVAC_OFF_REASON_SLEEP_MODE)
 
     @property
-    def valve_open_percent(self) -> int:
-        """Gives the percentage of valve needed"""
-        if (self.vtherm_hvac_mode == VThermHvacMode_OFF and not self.is_sleeping) or self._valve_open_percent is None:
+    def valve_demand_percent(self) -> int | None:
+        """Return raw valve demand, or None until the first control decision."""
+        if self.vtherm_hvac_mode == VThermHvacMode_OFF and not self.is_sleeping:
             return 0
-        else:
-            return self._valve_open_percent
+        return self._valve_open_percent
+
+    @property
+    def valve_open_percent(self) -> int:
+        """Keep the public opening numeric while waiting for the first command."""
+        return self.valve_demand_percent or 0
 
     @overrides
     def post_init(self, config_entry: ConfigData):
@@ -425,6 +429,10 @@ class ThermostatOverValve(ValveCommandMixin, ThermostatProp[UnderlyingValve]):  
             self.async_write_ha_state()
             return 1.0
 
+        # Start filtering from zero only once a command arrives. An initial zero
+        # must not start the regulation period and delay the first positive demand.
+        if self._valve_open_percent is None:
+            self._valve_open_percent = 0
         return super().apply_valve_command_percent(on_percent, force)
 
     def do_recalculate_later(self):
