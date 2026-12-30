@@ -4,16 +4,17 @@ All notable changes to Versatile Thermostat are recorded in this file. It is the
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow `MAJOR.MINOR.PATCH`. Versions are listed newest first. The published releases, their assets, the complete list of merged pull requests and the comparison links between versions are on the [GitHub releases page](https://github.com/jmcollin78/versatile_thermostat/releases/).
 
-## [Unreleased]
-
-- Restore `underlying_temperature_tracking.underlyings[entity_id].last_sent_temperature` under `vtherm_over_climate` for automations that compare device setpoints (#2378).
-
-## [14.0.0] - 2026-12-29
+## [14.0.0-beta1] - 2026-12-30
 
 > **Breaking changes & compatibility warnings**:
 > - **Activity state semantics**: `device_actives` and `is_device_active` describe observed underlying activity, not eligibility to request the central boiler. Use `devices_calling_for_boiler` and `is_calling_for_boiler` for boiler demand. Update automations and dashboards that used activity state as a boiler-demand indicator. No stored configuration migration is required.
 > - **Sleeping direct-valve thermostats**: reported-open valves remain observable during sleep but do not contribute to central boiler demand or electrical load-shedding gain. Sleeping direct-valve thermostats are not selected for load shedding.
+
+- **Boiler demand and power**: central boiler counts and power contributions reflect eligible underlying devices rather than observed activity alone; the displayed mean cycle power remains unchanged (#2418).
+- **Direct-valve activity**: valve activity reflects reported opening, independently of thermostat mode; boiler eligibility and estimated HVAC action consider the associated climate and operating state (#2418).
 - **Underlying climate actions**: `HVACAction.PREHEATING` is normalized to `HVACAction.HEATING` and follows its activity and boiler-eligibility rules. `HVACAction.DEFROSTING` is reported as observed activity without boiler eligibility; distinct nonthermal actions among `FAN`, `DRYING`, and `DEFROSTING` yield an unknown aggregate action.
+- **Valve recalibration**: incorrect-state repair is suspended during recalibration and resumes after state restoration; open valves remain observable without calling the central boiler (#2418).
+- **Per-device setpoint diagnostics**: restore `underlying_temperature_tracking.underlyings[entity_id].last_sent_temperature` under `vtherm_over_climate` for automations that compare device setpoints (#2432, fixes #2378).
 
 ## [13.1.1] - 2026-12-29
 
