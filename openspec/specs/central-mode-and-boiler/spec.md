@@ -54,7 +54,7 @@ The central configuration SHALL expose a `central_mode` select entity (restored 
 - **THEN** its first calculated state SHALL apply `Heat only`, with the requested mode, target temperature and preset preserved
 
 ### Requirement: Central boiler demand aggregation
-When central boiler control is enabled in central configuration, the integration SHALL subscribe to participating thermostats (`used_by_controls_central_boiler: true`) to maintain an active device count sensor and a total active power sensor. For climate thermostats the count SHALL sum `devices_calling_for_boiler`, not `device_actives`; other thermostat types SHALL retain their existing count behavior. Sleeping or recalibrating thermostats and direct-valve thermostats with zero calculated thermal demand SHALL contribute no count or active power. Other `over_climate` thermostats SHALL follow the power contribution rule below; other thermostat types SHALL contribute mean cycle power. Power SHALL be summed in watts and converted to the central power unit. Both contributions SHALL be recalculated after recalibration and restoration of the saved requested state and when direct-valve calculated demand changes.
+With central boiler control enabled, demand sensors SHALL aggregate only configured participants (`used_by_controls_central_boiler: true`). Climate counts SHALL use `devices_calling_for_boiler`, not `device_actives`; other types retain existing count behavior. Sleeping or recalibrating thermostats and zero-demand direct-valve thermostats SHALL contribute no devices or power. Recalculate both contributions after recalibration, state restoration, or direct-valve demand changes.
 
 #### Scenario: Sleeping valve thermostat excluded from boiler demand
 - **GIVEN** a participating `over_valve` thermostat placed in `VThermHvacMode_SLEEP`
@@ -100,6 +100,14 @@ When central boiler control is enabled in central configuration, the integration
 - **GIVEN** a participating direct-valve thermostat in `VThermHvacMode_HEAT` has zero calculated demand and a reported-open valve paired with a climate in `VThermHvacMode_HEAT`
 - **WHEN** its calculated demand becomes positive while the valve opening remains unchanged
 - **THEN** the thermostat's active-device count and active power contributions are recalculated under the normal rules
+
+### Requirement: Central boiler active power aggregation
+Central boiler active power SHALL use mean cycle power for types other than `over_climate`; `over_climate` SHALL follow its dedicated contribution rule below. Power SHALL be summed in watts and converted to the configured central power unit.
+
+#### Scenario: Other thermostat power uses mean cycle power
+- **GIVEN** an eligible non-`over_climate` thermostat with mean cycle power of `500 W` and central power unit set to `kW`
+- **WHEN** central boiler active power is recalculated
+- **THEN** its contribution is `0.5 kW`
 
 ### Requirement: Central boiler activation thresholds and startup guard
 Without a registered decider, the central boiler manager SHALL activate the boiler when `boiler_activation_threshold` (if `> 0`) is met by active device count (`>=`) or `boiler_power_activation_threshold` (if `> 0`) by total active power (`>=`), and deactivate it when no enabled threshold is met. All boiler decisions, by thresholds or decider, SHALL be suppressed during startup or global reload until all participating thermostats finish initializing and both demand sensors report known values.

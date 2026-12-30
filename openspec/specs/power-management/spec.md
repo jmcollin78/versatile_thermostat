@@ -40,8 +40,8 @@ When available power is non-negative, the central power manager SHALL restore sh
 - **WHEN** unshedding runs
 - **THEN** Room B exits overpowering state first while Room A remains shed until sufficient budget is free
 
-### Requirement: Pre-activation power check and overpowering state
-Before turning on an underlying switch or setting an underlying climate to `heat` or `cool`, a power-managed thermostat SHALL verify that current power, pending startup reservations, and startup power stay below max power; on refusal it SHALL enter overpowering state (`power` preset, `power_temp`, underlying turn-off, `versatile_thermostat_power_event`) without altering HVAC mode, skipping redundant `set_temperature` commands to climate underlyings that remain `off`, restarting those underlyings when overpowering ends, and clearing overpowering only when power budget returns or when the requested HVAC mode becomes `off` or `sleep`. The underlying climate mode command needed to enter `VThermHvacMode_SLEEP` SHALL NOT be refused by this power check.
+### Requirement: Pre-activation power check
+Before activating an underlying switch or setting an underlying climate to `heat` or `cool`, a power-managed thermostat SHALL check current power, pending startup reservations, and startup power against `max_power`. If the budget would be exceeded, activation SHALL be refused and overpowering SHALL begin without changing the requested HVAC mode.
 
 #### Scenario: Underlying activation refused when budget exceeded
 - **GIVEN** a power-managed over-switch thermostat whose `device_power` would push current power plus active reservations above `max_power`
@@ -52,6 +52,9 @@ Before turning on an underlying switch or setting an underlying climate to `heat
 - **GIVEN** a power-managed over-switch thermostat with three underlying switches and `device_power` of `750 W`, where two switches are known to be active
 - **WHEN** startup power is checked for each identified underlying
 - **THEN** each known-active switch contributes `0 W` of marginal startup power and a switch not known to be active contributes `250 W`
+
+### Requirement: Overpowering behavior and recovery
+On refusal, the thermostat SHALL apply the `power` preset and `power_temp`, turn off active underlyings, and fire `versatile_thermostat_power_event`. It SHALL skip redundant `set_temperature` calls to climate underlyings that remain `off` and restart them when overpowering ends. Overpowering SHALL clear only when the power budget returns or the requested HVAC mode becomes `off` or `sleep`. A climate-mode command needed to enter `VThermHvacMode_SLEEP` SHALL bypass the power check.
 
 #### Scenario: Turning thermostat off via requested mode clears overpowering state
 - **GIVEN** a thermostat currently in overpowering state

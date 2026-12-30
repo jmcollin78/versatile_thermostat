@@ -33,7 +33,7 @@ The `set_safety` service SHALL update `delay_min`, `min_on_percent`, and `defaul
 - **THEN** the thermostat transitions its effective HVAC mode to `off` with reason `hvac_off_safety_detection`
 
 ### Requirement: Repair of incorrect underlying device state
-When `repair_incorrect_state` is enabled, the thermostat SHALL check each underlying entity on control cycles starting 30 seconds after readiness, skip any underlying commanded within the last 10 seconds, re-send divergent switch state, climate HVAC mode, or valve opening (tolerance `0.5%`), and pause repairs for 4 cycles after 5 consecutive repair cycles before resetting and retrying. Incorrect-state repair SHALL be suspended for a direct-valve thermostat during its valve recalibration and SHALL resume under the normal rules after the saved state is restored.
+With `repair_incorrect_state` enabled, the thermostat SHALL check each underlying on control cycles starting 30 seconds after readiness and skip entities commanded within 10 seconds. It SHALL repair divergent switch state, climate mode, or valve opening (tolerance `0.5%`). After 5 consecutive repair cycles, it SHALL pause for 4 cycles, reset the count, and retry. Repair SHALL suspend during direct-valve recalibration and resume after saved-state restoration.
 
 #### Scenario: Divergent switch repaired after startup and grace delays
 - **GIVEN** an `over_switch` thermostat with `repair_incorrect_state: true` that has been ready for over 30 seconds and last commanded its switch over 10 seconds ago
