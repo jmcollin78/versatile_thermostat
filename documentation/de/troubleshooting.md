@@ -10,6 +10,9 @@ Für Hilfe bei der Diagnose oder Erklärung einer Situation sowie bei der Suche 
   - [Der Heizkessel funktioniert nicht](#der-heizkessel-funktioniert-nicht)
   - [Nur der erste Heizkörper heizt](#nur-der-erste-heizkörper-heizt)
   - [VTherm-Prozentwert und Ventilöffnungsgrad weichen voneinander ab](#vtherm-prozentwert-und-ventilöffnungsgrad-weichen-voneinander-ab)
+    - [Welche Werte sollten verglichen werden?](#welche-werte-sollten-verglichen-werden)
+    - [Ventilschwellen verstehen](#ventilschwellen-verstehen)
+    - [Die Ursache einer Abweichung finden](#die-ursache-einer-abweichung-finden)
   - [Der Heizkörper heizt, obwohl die Solltemperatur überschritten wird, oder er heizt nicht, wenn die Raumtemperatur deutlich unter dem Sollwert liegt](#der-heizkörper-heizt-obwohl-die-solltemperatur-überschritten-wird-oder-er-heizt-nicht-wenn-die-raumtemperatur-deutlich-unter-dem-sollwert-liegt)
     - [Typ `over_switch` oder `over_valve`](#typ-over_switch-oder-over_valve)
     - [Typ `over_climate`](#typ-over_climate)
@@ -100,19 +103,61 @@ Dies ist völlig normal und gewollt. Es wird hier beschrieben: [For a thermostat
 
 ## VTherm-Prozentwert und Ventilöffnungsgrad weichen voneinander ab
 
-Bei einem `over_climate`-VTherm mit direkter Ventilsteuerung gibt das Attribut `valve_open_percent` die von _VTherm_ berechnete Rohanforderung an. Der an das Ventil gesendete Öffnungsgrad kann davon abweichen: Die Ventileinstellungen (`opening_threshold`, `max_closing_degree`, `minimum_opening_degrees` und `max_opening_degrees`) passen diese Anforderung an die gewählte Kalibrierung an.
+Dieser Abschnitt gilt für `over_valve`-VTherms und `over_climate`-VTherms mit **direkter Ventilsteuerung**. Bei `over_climate` ohne direkte Steuerung regelt das zugehörige `climate` sein Ventil selbst; die hier beschriebenen Ventilschwellen gelten dort nicht.
 
-Außerdem besteht ein Zusammenhang zwischen dem Regelschwellenwert und dem Öffnungsschwellenwert: `regulation_threshold` wird als minimale Öffnungsschwelle verwendet, wenn er höher ist als der konfigurierte Wert für `opening_threshold`. Deshalb kann auch bei den übrigen Ventileinstellungen mit Standardwerten (0 bis 100) ein von null verschiedener Regelschwellenwert die Anforderung verändern. Bei einem Schwellenwert von 5 % kann beispielsweise eine VTherm-Anforderung von 12 % dazu führen, dass ein Öffnungsgrad von 7 % an das Ventil gesendet wird. Bei 0 % stimmen beide Werte in dieser Konfiguration überein.
+Eine Abweichung zwischen VTherm-Anforderung, Ventilbefehl, gemeldeter Öffnung und `hvac_action` weist nicht unbedingt auf ein Problem hin: Die Werte beschreiben unterschiedliche Dinge.
 
-Diese Abweichung ist erwartungsgemäß und bedeutet für sich genommen nicht, dass das Ventil blockiert oder falsch kalibriert ist. Prüfen Sie die konfigurierten Schwellenwerte und Grenzen, bevor Sie allein aufgrund eines Vergleichs dieser beiden Werte einen Alarm auslösen. `regulation_threshold` auf 0 zu setzen kann bei ansonsten neutralen Einstellungen die Übereinstimmung wiederherstellen, verringert jedoch die Filterung kleiner Änderungen und kann die Zahl der gesendeten Befehle erhöhen. Details zu den Einstellungen finden Sie unter [Selbstregelung mit direkter Ventilsteuerung](self-regulation.md#selbstregulierung-bei-direkter-ventilkontrolle).
+### Welche Werte sollten verglichen werden?
+
+Suchen Sie unter **Entwicklerwerkzeuge > Zustände** die `climate`-Entität des VTherm und die konfigurierten zugehörigen Entitäten. Notieren Sie die Werte zum selben Zeitpunkt und prüfen Sie anschließend ihren Verlauf um die Abweichung herum:
+
+| Wert | Bedeutung |
+| --- | --- |
+| `hvac_mode` | Thermostatmodus (`heat`, `cool`, `off` ...). Er bedeutet allein nicht, dass das Ventil aktiv ist. |
+| `on_percent` | Leistungsanforderung des Algorithmus zwischen 0 und 1: `0.4` entspricht 40 %. |
+| `valve_open_percent` | Von VTherm nach der Filterung beibehaltener Anforderungswert vor der Umrechnung anhand der Einstellungen jedes Ventils. Er entspricht nicht zwingend der gesendeten oder gemeldeten Öffnung. |
+| `last_sent_opening_value` | Letzter für das Ventil gesendeter oder übernommener Öffnungswert. Bei direkter `over_climate`-Steuerung unter `vtherm_over_climate_valve.underlying_valves`, bei `over_valve` mit Ventilsteuerungsparametern unter `vtherm_over_valve.underlying_valves`. |
+| Zustand der `number`-Entität für die Öffnung | Von der Geräteintegration an Home Assistant gemeldete Öffnung. Sie garantiert weder die tatsächliche mechanische Position noch den Wasserfluss. Prüfen Sie auch die Attribute `min` und `max`. |
+| `hvac_action` | Von VTherm aus den beobachteten Zuständen abgeleitete Aktivität, etwa `heating`, `cooling`, `idle` oder `off`. Sie misst nicht direkt die erzeugte Wärme. |
+| `specific_states` | Vergleichen Sie `should_device_be_active` mit `is_device_active` und prüfen Sie `device_actives`, `devices_calling_for_boiler`, `messages`, `hvac_off_reason` und `is_sleeping`. Die Listen zeigen die betroffenen Geräte. |
+
+Prüfen Sie bei `over_climate` mit direkter Steuerung auch den **Modus** und `hvac_action` des jedem Ventil zugeordneten `climate`. Vergleichen Sie bei mehreren Ventilen jede Entität: Die Minimal- und Maximalwerte folgen der Reihenfolge der zugehörigen Geräte, und dieselbe Anforderung kann unterschiedliche Öffnungen ergeben.
+
+### Ventilschwellen verstehen
+
+| Einstellung | Wirkung |
+| --- | --- |
+| Regelschwelle (`auto_regulation_dpercent`, auch `regulation_threshold`) | Filtert kleine Änderungen der Anforderung; eine neue Anforderung unterhalb der Schwelle wird auf null gesetzt. Bei `over_climate` mit direkter Steuerung erhöht sie außerdem die effektive Öffnungsschwelle, wenn sie über der konfigurierten Schwelle liegt. Der effektive Wert steht in `vtherm_over_climate_valve.valve_regulation.opening_threshold_degree`. |
+| Mindestregelungszeitraum (`auto_regulation_period_min`) | Kann eine Änderung der beibehaltenen Anforderung verzögern. Vergleichen Sie `last_calculation_timestamp`; manche erzwungenen Befehle umgehen diese Wartezeit. |
+| Öffnungsschwelle (`opening_threshold_degree`, auch `opening_threshold`) | Eine positive Anforderung **unterhalb** dieser Schwelle verwendet die Schließposition. Bei Gleichheit verwendet die Umrechnung den Öffnungsbereich. Die Schwelle bezieht sich auf die Anforderung, nicht unmittelbar auf die beobachtete Öffnung. |
+| Maximale Schließung (`max_closing_degree`) | Die Schließposition beträgt `100 - max_closing_degree`: Bei 90 kann eine Öffnung von 10 % auch ohne Anforderung normal sein. |
+| Minimale und maximale Öffnung (`min_opening_degrees` und `max_opening_degrees`) | Sie bestimmen den Umrechnungsbereich pro Ventil. Die Umrechnung interpoliert zwischen diesen Grenzen, berücksichtigt zusätzlich die Schließuntergrenze und rundet den Wert; sie addiert nicht einfach ein Minimum oder begrenzt nur das Maximum. Auch die Grenzen der Entität können wirken. |
+
+Beispiel: Bei einem Ventil mit effektiver Öffnungsschwelle 5 %, Minimum 0 %, Maximum 100 % und maximaler Schließung 100 % ergibt eine beibehaltene Anforderung von 12 % einen Öffnungsbefehl von etwa 7 %. Bei gleicher Begrenzung und einer Schwelle von 0 % wären es 12 %. Eine Regelschwelle von 0 kann die Abweichung verringern, aber auch die Zahl der Befehle erhöhen: Berücksichtigen Sie Ihr Gerät, bevor Sie Einstellungen ändern.
+
+Ein weiteres Beispiel: Bei `max_closing_degree` von 80 beträgt die Untergrenze 20 %. Eine Anforderung unterhalb der Schwelle kann daher eine Öffnung von 20 % ergeben, obwohl das Ventil als inaktiv gilt. Auch genau an der Öffnungsschwelle kann der Befehl auf dieser Untergrenze bleiben, wenn die Umrechnung sie nicht überschreitet.
+
+### Die Ursache einer Abweichung finden
+
+1. **Berechnete Anforderung und `valve_open_percent` unterscheiden sich**: Prüfen Sie Regelschwelle, Regelungszeitraum und Zeitpunkt der letzten Regelung. Eine kleine Änderung kann gefiltert und ein Befehl verzögert werden. Prüfen Sie auch Leistungsgrenzen sowie Sicherheitsmodi oder Einschränkungen in `specific_states.messages`.
+2. **`valve_open_percent` und Befehl unterscheiden sich**: Prüfen Sie die **effektive** Öffnungsschwelle, maximale Schließung, minimale und maximale Öffnung des betreffenden Ventils sowie `min` und `max` seiner Entität. Die Abweichung kann das normale Ergebnis der Umrechnung sein. Ein Plugin kann bei direkter Steuerung einen Ventilbefehl auch ändern oder übernehmen.
+3. **Befehl und Zustand der Öffnungsentität unterscheiden sich**: Prüfen Sie, ob die richtige Entität konfiguriert ist und weder `unknown` noch `unavailable` meldet. Prüfen Sie den Verlauf und geben Sie dem Gerät Zeit, den Befehl zu empfangen und zu melden. Prüfen Sie auch die Kommunikation, auf die Entität wirkende Automationen oder Plugins und die Protokolle der Geräteintegration. Ein passender `number`-Zustand beweist keine mechanische Bewegung.
+4. **Das Ventil ist offen, aber `hvac_action` ist `idle` oder `off`**: Vergleichen Sie die gemeldete Öffnung mit `100 - max_closing_degree`. Bei diesem Wert oder darunter gilt das Ventil als inaktiv, auch wenn es nicht bei 0 % steht. Bei `over_valve` kann das Minimum der Entität diese Aktivitätsgrenze erhöhen. Prüfen Sie auch Modus, `is_sleeping` und bei direkter Steuerung den Modus des zugeordneten `climate`. Im Schlafmodus kann VTherm eine Öffnung anfordern und dennoch `off` anzeigen; auch während der Ventilkalibrierung bei direkter Steuerung wird `off` angezeigt.
+5. **`hvac_action` ist `heating` oder `cooling`, aber die Anforderung erscheint gering oder null**: Die Aktivität hängt von der **gemeldeten** Öffnung ab, nicht nur von der aktuellen Anforderung. Ein Schließbefehl kann ausstehen oder nicht angewendet worden sein. Vergleichen Sie die Werte im Verlauf. Bei direkter Steuerung kann sich auch `hvac_action` des zugehörigen `climate` von VTherm unterscheiden, das die gemeldete Öffnung und den `climate`-Modus berücksichtigt; manche Geräte bestimmen ihre Aktivität anhand ihrer internen Temperatur.
+6. **Das Ventil ist aktiv, aber der zentrale Heizkessel startet nicht**: Beobachtete Aktivität und Kesselanforderung sind verschieden. Bei direkter Steuerung erfordert eine Kesselanforderung unter anderem den VTherm-Modus `heat` oder `cool`, eine positive berechnete Anforderung, ein aktives Ventil und ein zugeordnetes `climate`, das nicht bekanntermaßen `off` ist. Vergleichen Sie `device_actives` und `devices_calling_for_boiler` und prüfen Sie anschließend VTherms Beteiligung und die Kesselschwellen im [Heizkesselabschnitt](#der-heizkessel-funktioniert-nicht).
+7. **Werte bleiben widersprüchlich oder nicht verfügbar**: Prüfen Sie `is_ready`, `not_initialized_entities` und `unavailable_underlying_entities` in den VTherm-Attributen. Notieren Sie VTherm-Typ, Einstellungen, Werte und Zeitpunkte und [laden Sie die Protokolle](feature-logs-collector.md) für den betroffenen Zeitraum herunter. Entfernen Sie persönliche Informationen vor dem Teilen.
+
+Einzelheiten zur Konfiguration: [`over_valve`](over-valve.md#steuerung-der-ventilöffnung) und [direkte Ventilsteuerung](self-regulation.md#selbstregulierung-bei-direkter-ventilkontrolle).
 
 ## Der Heizkörper heizt, obwohl die Solltemperatur überschritten wird, oder er heizt nicht, wenn die Raumtemperatur deutlich unter dem Sollwert liegt
 
 ### Typ `over_switch` oder `over_valve`
-Bei einem VTherm vom Typ `over_switch` oder `over_valve` zeigt dieses Problem einfach an, dass die Parameter des TPI-Algorithmus nicht richtig konfiguriert sind. Siehe [TPI-Algorithmus](#tpi-algorithm) zur Optimierung der Einstellungen.
+Prüfen Sie bei `over_switch` oder `over_valve` die gemessenen Temperaturen, die berechnete Anforderung und die Algorithmenparameter. Siehe bei TPI den [TPI-Algorithmus](algorithms.md) zur Optimierung. Prüfen Sie bei Ventilen auch [Abweichungen zwischen Anforderung und Öffnung](#vtherm-prozentwert-und-ventilöffnungsgrad-weichen-voneinander-ab).
 
 ### Typ `over_climate`
-Bei einem VTherm des Typs `over_climate` wird die Regelung direkt vom zugehörigen `climate` übernommen, und VTherm überträgt lediglich die Sollwerte dorthin. Wenn also der Heizkörper heizt, obwohl die Solltemperatur überschritten ist, ist es wahrscheinlich, dass seine interne Temperaturmessung verzerrt ist. Das passiert oft bei TRVs und reversiblen Klimaanlagen, die einen internen Temperatursensor haben, der entweder zu nahe am Heizelement liegt (so dass es im Winter zu kalt ist).
+Prüfen Sie bei direkter Ventilsteuerung zuerst [Abweichungen zwischen Anforderung und Öffnung](#vtherm-prozentwert-und-ventilöffnungsgrad-weichen-voneinander-ab).
+
+Ohne direkte Ventilsteuerung regelt das zugehörige `climate` selbst anhand des von VTherm gesendeten Sollwerts. Heizt der Heizkörper über den Sollwert hinaus, prüfen Sie die interne Temperaturmessung des Geräts: Sie kann von der Raumtemperatur abweichen, besonders wenn der Sensor nahe am Heizelement liegt.
 
 Beispiele von Diskussionen zu diesen Themen: [#348](https://github.com/jmcollin78/versatile_thermostat/issues/348), [#316](https://github.com/jmcollin78/versatile_thermostat/issues/316), [#312](https://github.com/jmcollin78/versatile_thermostat/discussions/312), [#278](https://github.com/jmcollin78/versatile_thermostat/discussions/278)
 

@@ -32,7 +32,7 @@ Usługa wykonuje następujące kroki dla docelowej encji:
 7. Dla każdego zaworu: wymusza zamknięcie na 100% (wysyła zamapowaną wartość do encji `number`). Czeka `delay_seconds`.
 8. Przywraca oryginalny `requested_state` i aktualizuje stany/atrybuty.
 
-Podczas procedury VTherm wysyła bezpośrednie wartości do encji `number`, omijając zwykłe progi i zabezpieczenia algorytmów. Usługa działa w tle i natychmiast zwraca `{"message": "calibrage en cours"}`.
+Podczas procedury VTherm wysyła bezpośrednie wartości do encji `number`, omijając zwykłe progi algorytmu. Usługa działa w tle i natychmiast zwraca `{"message": "calibrage en cours"}`.
 
 Opóźnienie między krokami określa wywołujący. Usługa przyjmuje wartość z zakresu `0`–`300` sekund (0–5 minut). W praktyce 10–60 sekund jest zwykle wystarczające w zależności od prędkości zaworu; 10 s to dobry punkt wyjścia.
 
@@ -79,6 +79,8 @@ Schemat usługi ogranicza wartość do `0`–`300` sekund.
 
 - Operacja działa jako zadanie w tle. Wywołujący otrzymuje natychmiastowe potwierdzenie, a postęp można śledzić w logach Home Assistant.
 - Po zakończeniu operacji przywracany jest `requested_state` (tryb HVAC, docelowa temperatura i preset jeśli obecne) i stany są aktualizowane. VTherm powinien wrócić do pierwotnego stanu, o ile czujniki pozostaną stabilne.
+- Podczas kalibracji zawór zgłaszany jako otwarty pozostaje uwzględniony w `is_device_active` i `device_actives`, jeśli jego otwarcie przekracza skonfigurowaną granicę zamknięcia. `hvac_action` jest wymuszane na `off`, a żaden zawór nie może zgłosić zapotrzebowania na centralny kocioł do końca kalibracji.
+- Naprawa nieprawidłowych stanów jest wstrzymana do czasu przywrócenia stanu, a następnie działa zgodnie ze zwykłymi opóźnieniami i przerwami. Opóźnione korekty encji climate czekają na zakończenie przywracania. Pozostałe zabezpieczenia pozostają aktywne.
 
 ## Przykłady automatyzacji
 

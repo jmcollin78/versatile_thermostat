@@ -2,6 +2,7 @@
 
 - [Ovládání centrálního kotle](#ovládání-centrálního-kotle)
   - [Princip](#princip)
+    - [Příspěvek výkonu kotli](#příspěvek-výkonu-kotli)
   - [Konfigurace](#konfigurace)
     - [Jak najít správnou akci?](#jak-najít-správnou-akci)
   - [Rozhodování pluginem](#rozhodování-pluginem)
@@ -25,15 +26,20 @@ Základní princip je následující:
 
 Kotel se aktivuje, jakmile je dosaženo nebo překročeno alespoň jedno ze dvou prahových hodnot: práh počtu aktivních podřízených zařízení **nebo** práh požadovaného výkonu. Jde o logickou podmínku „NEBO“. Nastavením prahu na nulu se příslušné kritérium deaktivuje.
 
-> **Poznámka k prahu počtu aktivních podřízených zařízení:** U _VTherm_ ovládajících ventily se při počítání zohledňuje, zda je každý ventil aktivní. Nastavení ventilů, zejména prahová hodnota otevření, proto určuje, zda se ventil započítá.
+> **Poznámka k prahu počtu aktivních podřízených zařízení:** U termostatů `over_climate`, včetně přímé regulace ventilů, se počítají zařízení v `devices_calling_for_boiler`, nikoli zařízení v `device_actives`. Klimatický termostat řízený žádanou teplotou musí v podporovaném režimu hlásit tepelnou akci. Při přímé regulaci ventilů musí být VTherm v režimu HEAT nebo COOL, požadavek musí být kladný a aktivní ventil musí být spárován s klimatickým zařízením, které není vypnuté; režim spánku a rekalibrace zařízení vylučují. Ostatní typy termostatů zachovávají stávající počítání aktivních zařízení.
 
-> **Upozornění k prahu výkonu:** Vypočítává se z výkonu požadovaného algoritmem, nezávisle na otevření ventilů. Požadovaný výkon může být nenulový, i když nakonfigurované prahové hodnoty otevření brání tomu, aby byly ventily považovány za aktivní. Tento práh se proto nedoporučuje pro _VTherm_ ovládající ventily.
+> **Poznámka k prahu výkonu:** U `over_climate` se do požadavku kotle započítá celá hodnota `mean_cycle_power`, pokud `devices_calling_for_boiler` není prázdné; jinak je příspěvek nulový. Filtr nemění hodnotu `mean_cycle_power` zobrazenou termostatem. Například zobrazených 300 W přispívá 0 W, když žádné zařízení kotel nepožaduje, a celými 300 W, když jej požaduje alespoň jedno zařízení; výkon se mezi zařízení nerozděluje. U ostatních typů termostatů založených na TPI může požadovaný výkon zůstat nenulový, i když prahové hodnoty otevření brání započítání ventilů jako aktivních.
 
 Máte tedy vždy informace pro správu a úpravu spouštění kotle.
 
 Všechny tyto entity jsou propojeny s centrální konfigurační službou:
 
 ![Entity ovládání kotle](images/entitites-central-boiler.png)
+
+### Příspěvek výkonu kotli
+Výpočet výkonu závisí na typu _VTherm_:
+1. U termostatů založených na TPI kromě `over_climate` se aktivní výkon rovná nakonfigurovanému výkonu zařízení vynásobenému hodnotou `on_percent` z algoritmu TPI. Mění se tedy podle požadovaného výkonu vytápění. Výkony nemají jednotku; pro všechny _VTherm_ použijte stejnou jednotku.
+2. U `over_climate` je příspěvek kotli buď celý, nebo nulový: odpovídá celé hodnotě `mean_cycle_power`, pokud je alespoň jedno podřízené zařízení uvedeno v `devices_calling_for_boiler`, jinak je nulový. Tento filtr ovlivňuje pouze příspěvek senzoru kotle, nikoli hodnotu `mean_cycle_power` zobrazenou termostatem.
 
 ## Konfigurace
 Pro konfiguraci této funkce potřebujete centralizovanou konfiguraci (viz [Konfigurace](#konfigurace)) a zaškrtněte pole 'Přidat centrální kotel':

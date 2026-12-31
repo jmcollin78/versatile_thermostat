@@ -1199,20 +1199,30 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
 
     @property
     def is_device_active(self) -> bool:
-        """Returns true if one underlying is active"""
+        """Return whether at least one underlying is observed active."""
         for under in self._underlyings:
             if under.is_device_active:
                 return True
         return False
 
     @property
-    def device_actives(self) -> int:
-        """Calculate the active devices"""
+    def device_actives(self) -> list[str]:
+        """Return identifiers of underlying devices currently observed active."""
         ret = []
         for under in self._underlyings:
             if under.is_device_active:
                 ret.append(under.entity_id)
         return ret
+
+    @property
+    def devices_calling_for_boiler(self) -> list[str]:
+        """Return underlying devices eligible to contribute to central boiler demand."""
+        return self.device_actives
+
+    @property
+    def is_calling_for_boiler(self) -> bool:
+        """Return whether any underlying is eligible to call the central boiler."""
+        return bool(self.devices_calling_for_boiler)
 
     @property
     def nb_device_actives(self) -> int:
@@ -1641,13 +1651,12 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
 
     @property
     def power_percent(self) -> float | None:
-        """Get the current on_percent as a percentage value. valid only for Vtherm with a TPI algo
-        Get the current on_percent value"""
-        prop_algo = getattr(self, "_prop_algorithm", None)
-        if prop_algo and prop_algo.on_percent is not None:
-            return round(prop_algo.on_percent * 100, 0)
-        else:
+        """Get the effective on_percent as a percentage value. valid only for Vtherm with a TPI algo.
+        Reads on_percent so that safety mode and max_on_percent limits are reflected."""
+        on_percent = self.on_percent
+        if on_percent is None:
             return None
+        return round(on_percent * 100, 0)
 
     @property
     def on_percent(self) -> float | None:
@@ -2362,6 +2371,8 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
                 "is_device_active": self.is_device_active,
                 "device_actives": self.device_actives,
                 "nb_device_actives": self.nb_device_actives,
+                "devices_calling_for_boiler": self.devices_calling_for_boiler,
+                "is_calling_for_boiler": self.is_calling_for_boiler,
                 "ema_temp": self._ema_temp,
                 "temperature_slope": round(self.last_temperature_slope or 0, 3),
                 "hvac_off_reason": self.hvac_off_reason,

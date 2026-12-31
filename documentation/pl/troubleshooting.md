@@ -10,6 +10,9 @@
   - [Kocioł główny nie działa](#kocioł-główny-nie-działa)
   - [Gdy grzeje tylko pierwszy grzejnik](#gdy-grzeje-tylko-pierwszy-grzejnik)
   - [Procent VTherm i stopień otwarcia zaworu różnią się](#procent-vtherm-i-stopień-otwarcia-zaworu-różnią-się)
+    - [Jakie wartości porównać?](#jakie-wartości-porównać)
+    - [Jak działają progi zaworu](#jak-działają-progi-zaworu)
+    - [Jak znaleźć przyczynę rozbieżności](#jak-znaleźć-przyczynę-rozbieżności)
   - [Grzejnik grzeje nawet po przekroczeniu zadanej temperatury lub nie grzeje, gdy temperatura w pomieszczeniu jest znacznie niższa od zadanej.](#grzejnik-grzeje-nawet-po-przekroczeniu-zadanej-temperatury-lub-nie-grzeje-gdy-temperatura-w-pomieszczeniu-jest-znacznie-niższa-od-zadanej)
     - [`Termostat na przełączniku` lub `termostat na zaworze`](#termostat-na-przełączniku-lub-termostat-na-zaworze)
     - [`Termostat na klimacie`](#termostat-na-klimacie)
@@ -128,19 +131,61 @@ Jest to całkowicie normalne i celowe. Opis znajduje się tutaj: [dla termostatu
 
 ## Procent VTherm i stopień otwarcia zaworu różnią się
 
-W przypadku VTherm typu `over_climate` z bezpośrednim sterowaniem zaworem atrybut `valve_open_percent` oznacza surową wartość żądaną obliczoną przez _VTherm_. Stopień otwarcia wysyłany do zaworu może być inny: ustawienia zaworu (`opening_threshold`, `max_closing_degree`, `minimum_opening_degrees` i `max_opening_degrees`) przekształcają tę wartość zgodnie z wybraną kalibracją.
+Ta sekcja dotyczy VTherm `over_valve` oraz `over_climate` z **bezpośrednim sterowaniem zaworem**. W przypadku `over_climate` bez bezpośredniego sterowania zaworem steruje urządzenie bazowe `climate`; opisane tutaj progi zaworu nie mają zastosowania.
 
-Istnieje również zależność między progiem regulacji a progiem otwarcia: `regulation_threshold` jest używany jako minimalny próg otwarcia, jeśli jest wyższy od skonfigurowanego `opening_threshold`. Dlatego nawet przy domyślnych wartościach pozostałych ustawień zaworu (0–100) niezerowy próg regulacji może zmienić wartość żądaną. Na przykład przy progu 5% żądanie VTherm wynoszące 12% może skutkować wysłaniem do zaworu stopnia otwarcia 7%. Przy wartości 0% obie wartości są zgodne w tej konfiguracji.
+Różnica między zapotrzebowaniem VTherm, poleceniem zaworu, zgłaszanym otwarciem i `hvac_action` nie musi oznaczać problemu: wartości te opisują różne rzeczy.
 
-Ta różnica jest oczekiwana i sama w sobie nie oznacza, że zawór jest zablokowany lub źle skalibrowany. Przed uruchomieniem alarmu opartego wyłącznie na porównaniu tych dwóch wartości sprawdź skonfigurowane progi i limity. Ustawienie `regulation_threshold` na 0 może przy neutralnych pozostałych ustawieniach przywrócić zgodność, ale ogranicza filtrowanie niewielkich zmian i może zwiększyć liczbę wysyłanych poleceń. Szczegóły ustawień opisano w sekcji [samoregulacja z bezpośrednim sterowaniem zaworem](self-regulation.md#samoregulacja-z-bezpośrednim-sterowaniem-zaworem).
+### Jakie wartości porównać?
+
+W **Narzędziach deweloperskich > Stany** znajdź encję `climate` termostatu VTherm oraz skonfigurowane encje bazowe. Zapisz wartości w tej samej chwili, a następnie sprawdź ich historię w okresie wystąpienia rozbieżności:
+
+| Wartość | Znaczenie |
+| --- | --- |
+| `hvac_mode` | Tryb termostatu (`heat`, `cool`, `off`...). Sam w sobie nie oznacza, że zawór jest aktywny. |
+| `on_percent` | Zapotrzebowanie na moc obliczone przez algorytm, od 0 do 1: `0.4` odpowiada 40%. |
+| `valve_open_percent` | Procent zapotrzebowania zachowany przez VTherm po filtrowaniu, przed przeliczeniem według ustawień każdego zaworu. Niekoniecznie jest to otwarcie wysłane do urządzenia lub przez nie zgłaszane. |
+| `last_sent_opening_value` | Ostatnia wartość otwarcia wysłana dla zaworu lub obsłużona w inny sposób. Przy bezpośrednim sterowaniu `over_climate` znajduje się w `vtherm_over_climate_valve.underlying_valves`; przy `over_valve` z ustawieniami sterowania zaworem w `vtherm_over_valve.underlying_valves`. |
+| Stan encji `number` otwarcia | Otwarcie zgłoszone do Home Assistant przez integrację urządzenia. Samo w sobie nie gwarantuje rzeczywistej pozycji mechanizmu ani przepływu wody. Sprawdź również atrybuty `min` i `max`. |
+| `hvac_action` | Aktywność wywnioskowana przez VTherm z obserwowanych stanów, np. `heating`, `cooling`, `idle` lub `off`. Nie mierzy bezpośrednio wytwarzanego ciepła. |
+| `specific_states` | Porównaj `should_device_be_active` z `is_device_active` oraz sprawdź `device_actives`, `devices_calling_for_boiler`, `messages`, `hvac_off_reason` i `is_sleeping`. Listy wskazują odpowiednie urządzenia. |
+
+W przypadku `over_climate` ze sterowaniem bezpośrednim sprawdź także **tryb** i `hvac_action` encji `climate` przypisanej do każdego zaworu. Przy kilku zaworach porównaj każdą encję: ustawienia minimum i maksimum odpowiadają kolejności urządzeń bazowych, a to samo zapotrzebowanie może dać różne otwarcia.
+
+### Jak działają progi zaworu
+
+| Ustawienie | Działanie |
+| --- | --- |
+| Próg regulacji (`auto_regulation_dpercent`, zwany też `regulation_threshold`) | Filtruje małe zmiany zapotrzebowania; nowe zapotrzebowanie poniżej progu jest sprowadzane do zera. W `over_climate` ze sterowaniem bezpośrednim podnosi również efektywny próg otwarcia, jeśli jest wyższy od skonfigurowanego progu. Efektywna wartość znajduje się w `vtherm_over_climate_valve.valve_regulation.opening_threshold_degree`. |
+| Minimalny okres regulacji (`auto_regulation_period_min`) | Może opóźnić zmianę zachowanego zapotrzebowania. Porównaj z `last_calculation_timestamp`; niektóre wymuszone polecenia omijają ten czas oczekiwania. |
+| Próg otwarcia (`opening_threshold_degree`, zwany też `opening_threshold`) | Dodatnie zapotrzebowanie **poniżej** progu powoduje użycie pozycji zamknięcia. Przy równości przeliczenie wykorzystuje zakres otwarcia. Próg dotyczy zapotrzebowania, a nie bezpośrednio obserwowanego otwarcia. |
+| Maksymalne zamknięcie (`max_closing_degree`) | Pozycja zamknięcia wynosi `100 - max_closing_degree`: przy 90 otwarcie 10% może być normalne nawet bez zapotrzebowania. |
+| Minimalne i maksymalne otwarcie (`min_opening_degrees` i `max_opening_degrees`) | Określają zakres przeliczenia dla każdego zaworu. Przeliczenie interpoluje między granicami, uwzględnia również dolną granicę zamknięcia i zaokrągla wynik; nie polega tylko na dodaniu minimum lub ograniczeniu maksimum. Zastosowanie mogą mieć także granice encji. |
+
+Przykładowo dla jednego zaworu z efektywnym progiem otwarcia 5%, minimum 0%, maksimum 100% i maksymalnym zamknięciem 100%, zachowane zapotrzebowanie 12% daje polecenie otwarcia około 7%. Przy tych samych granicach i progu 0% polecenie wyniosłoby 12%. Ustawienie progu regulacji na 0 może zatem zmniejszyć różnicę, ale również zwiększyć liczbę poleceń: przed zmianą ustawień uwzględnij możliwości urządzenia.
+
+Inny przykład: przy `max_closing_degree` równym 80 dolna granica wynosi 20%. Zapotrzebowanie poniżej progu może więc dać otwarcie 20%, mimo że zawór jest uznawany za nieaktywny. Również przy równości z progiem otwarcia polecenie może pozostać na tej granicy, jeśli wynik przeliczenia jej nie przekracza.
+
+### Jak znaleźć przyczynę rozbieżności
+
+1. **Obliczone zapotrzebowanie i `valve_open_percent` różnią się**: sprawdź próg i okres regulacji oraz czas ostatniej regulacji. Mała zmiana może zostać odfiltrowana, a polecenie opóźnione. Sprawdź również ograniczenia mocy oraz tryby bezpieczeństwa lub ograniczenia wskazane w `specific_states.messages`.
+2. **`valve_open_percent` i polecenie różnią się**: sprawdź **efektywny** próg otwarcia, maksymalne zamknięcie, minimalne i maksymalne otwarcie danego zaworu oraz granice `min` i `max` jego encji. Różnica może być normalnym wynikiem powyższego przeliczenia. Przy sterowaniu bezpośrednim plugin może również zmienić lub przejąć polecenie zaworu.
+3. **Polecenie i stan encji otwarcia różnią się**: sprawdź, czy skonfigurowano właściwą encję oraz czy nie ma ona stanu `unknown` ani `unavailable`. Sprawdź historię i daj urządzeniu czas na odebranie i zgłoszenie polecenia. Sprawdź też komunikację, automatyzacje lub pluginy działające na encję oraz dzienniki integracji urządzenia. Zgodność stanu `number` z poleceniem nie dowodzi mechanicznego ruchu zaworu.
+4. **Zawór jest otwarty, ale `hvac_action` ma wartość `idle` lub `off`**: porównaj zgłaszane otwarcie z `100 - max_closing_degree`. Przy tej wartości lub poniżej zawór nie jest uznawany za aktywny, nawet jeśli nie jest na 0%. W `over_valve` minimum encji może podnieść tę granicę aktywności. Sprawdź też tryb, `is_sleeping`, a przy sterowaniu bezpośrednim tryb przypisanej encji `climate`. W trybie uśpienia VTherm może żądać otwarcia i wyświetlać `off`; podczas ponownej kalibracji zaworów ze sterowaniem bezpośrednim również wyświetlane jest `off`.
+5. **`hvac_action` ma wartość `heating` lub `cooling`, ale zapotrzebowanie wydaje się małe lub zerowe**: aktywność zależy od **zgłaszanego** otwarcia, a nie tylko od bieżącego zapotrzebowania. Polecenie zamknięcia może oczekiwać lub nie zostało zastosowane. Porównaj wartości w historii. Przy sterowaniu bezpośrednim `hvac_action` bazowej encji `climate` może różnić się od wartości VTherm, który uwzględnia zgłaszane otwarcie i tryb `climate`; niektóre urządzenia oceniają własną aktywność na podstawie temperatury wewnętrznej.
+6. **Zawór jest aktywny, ale kocioł centralny się nie uruchamia**: obserwowana aktywność i zapotrzebowanie kotła to różne rzeczy. Przy sterowaniu bezpośrednim zgłoszenie zapotrzebowania wymaga między innymi trybu VTherm `heat` lub `cool`, dodatniego obliczonego zapotrzebowania, aktywnego zaworu i przypisanej encji `climate`, która nie jest znana jako `off`. Porównaj `device_actives` i `devices_calling_for_boiler`, a następnie sprawdź udział VTherm i progi kotła w [sekcji kotła centralnego](#kocioł-główny-nie-działa).
+7. **Wartości pozostają niespójne lub niedostępne**: sprawdź `is_ready`, `not_initialized_entities` i `unavailable_underlying_entities` w atrybutach VTherm. Zapisz typ VTherm, ustawienia, wartości i czas ich wystąpienia, a następnie [pobierz dzienniki](feature-logs-collector.md) z okresu rozbieżności. Przed udostępnieniem usuń dane osobowe.
+
+Szczegóły konfiguracji: [`over_valve`](over-valve.md#sterowanie-otwarciem-zaworu) oraz [bezpośrednie sterowanie zaworem](self-regulation.md#samoregulacja-z-bezpośrednim-sterowaniem-zaworem).
 
 ## Grzejnik grzeje nawet po przekroczeniu zadanej temperatury lub nie grzeje, gdy temperatura w pomieszczeniu jest znacznie niższa od zadanej.
 
 ### `Termostat na przełączniku` lub `termostat na zaworze`
-W przypadku `termostatu na przełączniku` lub `termostatu na zaworze`, ten problem wskazuje po prostu, że parametry algorytmu TPI nie są poprawnie skonfigurowane. Zobacz: [Algorytm TPI](algorithms.md#the-tpi-algorithm) i popraw ustwienia.
+W przypadku VTherm `over_switch` lub `over_valve` sprawdź zmierzone temperatury, obliczone zapotrzebowanie i ustawienia algorytmu. Aby dostosować TPI, zobacz [algorytm TPI](algorithms.md). Dla zaworu sprawdź również [różnice między zapotrzebowaniem a otwarciem](#procent-vtherm-i-stopień-otwarcia-zaworu-różnią-się).
 
 ### `Termostat na klimacie`
-W przypadku `termostatu na klimacie`, regulacja jest realizowana bezpośrednio przez urządzenie `climate`, a _VTherm_ tylko przesyła do niego ustawienia. Jeśli więc grzejnik grzeje, mimo że temperatura żądana została przekroczona, prawdopodobnie jego wewnętrzny pomiar temperatury jest błędny. Często zdarza się tak w przypadku termostatów i klimatyzatorów rewersyjnych z wewnętrznym czujnikiem temperatury, umieszczonym zbyt blisko elementu grzejnego (przez co zimą jest zbyt zimno).
+Przy bezpośrednim sterowaniu zaworem najpierw sprawdź [różnice między zapotrzebowaniem a otwarciem](#procent-vtherm-i-stopień-otwarcia-zaworu-różnią-się).
+
+Bez bezpośredniego sterowania zaworem bazowa encja `climate` reguluje się sama na podstawie wartości zadanej przesyłanej przez VTherm. Jeśli grzejnik grzeje powyżej wartości zadanej, sprawdź wewnętrzny pomiar temperatury urządzenia: może różnić się od temperatury pomieszczenia, zwłaszcza gdy czujnik znajduje się blisko elementu grzejnego.
 
 Przykłady dyskusji na te tematy: [#348](https://github.com/jmcollin78/versatile_thermostat/issues/348), [#316](https://github.com/jmcollin78/versatile_thermostat/issues/316), [#312](https://github.com/jmcollin78/versatile_thermostat/discussions/312), [#278](https://github.com/jmcollin78/versatile_thermostat/discussions/278)
 

@@ -10,6 +10,9 @@ For help diagnosing or explaining a situation, or searching the documentation, t
   - [The central boiler is not working](#the-central-boiler-is-not-working)
   - [Only the first radiator heats](#only-the-first-radiator-heats)
   - [VTherm percentage and valve opening degree differ](#vtherm-percentage-and-valve-opening-degree-differ)
+    - [Which values should be compared?](#which-values-should-be-compared)
+    - [Understanding valve thresholds](#understanding-valve-thresholds)
+    - [Finding the cause of a discrepancy](#finding-the-cause-of-a-discrepancy)
   - [The radiator heats even though the setpoint temperature is exceeded, or it does not heat when the room temperature is well below the setpoint](#the-radiator-heats-even-though-the-setpoint-temperature-is-exceeded-or-it-does-not-heat-when-the-room-temperature-is-well-below-the-setpoint)
     - [Type `over_switch` or `over_valve`](#type-over_switch-or-over_valve)
     - [Type `over_climate`](#type-over_climate)
@@ -100,19 +103,61 @@ This is completely normal and intentional. It is described here: [For a thermost
 
 ## VTherm percentage and valve opening degree differ
 
-With an `over_climate` VTherm using direct valve control, the `valve_open_percent` attribute is the raw demand calculated by VTherm. The opening degree sent to the valve may differ: the valve settings (`opening_threshold`, `max_closing_degree`, `minimum_opening_degrees` and `max_opening_degrees`) transform this demand to account for the selected calibration.
+This section applies to `over_valve` VTherms and `over_climate` VTherms with **direct valve control**. For an `over_climate` without direct control, the underlying `climate` controls its own valve; the valve thresholds described here do not apply.
 
-There is also a link between the regulation threshold and the opening threshold: `regulation_threshold` is used as the minimum opening threshold when it is higher than the configured `opening_threshold`. Therefore, even with the other valve settings at their defaults (0 to 100), a non-zero regulation threshold can remap the demand. For example, with a threshold of 5%, a VTherm demand of 12% can result in an opening degree of 7% being sent to the valve. At 0%, the two values remain aligned in this configuration.
+A difference between VTherm's demand, the valve command, the reported opening and `hvac_action` does not necessarily indicate a problem: these values represent different things.
 
-This difference is expected and does not, by itself, mean that the valve is stuck or incorrectly calibrated. Check the configured thresholds and limits before triggering an alert based only on a comparison of these two values. Setting `regulation_threshold` to 0 may restore alignment when the other settings are neutral, but it reduces filtering of small variations and may increase the number of commands sent. For details about the settings, see [self-regulation with direct valve control](self-regulation.md#self-regulation-with-direct-valve-control).
+### Which values should be compared?
+
+In **Developer Tools > States**, find the VTherm `climate` entity and its configured underlying entities. Record the values at the same time, then examine their history around the discrepancy:
+
+| Value | Meaning |
+| --- | --- |
+| `hvac_mode` | Thermostat mode (`heat`, `cool`, `off`...). It does not by itself mean that the valve is active. |
+| `on_percent` | Algorithm power demand, expressed between 0 and 1: `0.4` corresponds to 40%. |
+| `valve_open_percent` | Demand percentage retained by VTherm after filtering, before conversion using each valve's settings. It is not necessarily the opening sent to or reported by the device. |
+| `last_sent_opening_value` | Last opening value sent or handled for the valve. For direct `over_climate` control, see `vtherm_over_climate_valve.underlying_valves`; for `over_valve` with valve control settings, see `vtherm_over_valve.underlying_valves`. |
+| Opening `number` entity state | Opening reported to Home Assistant by the device integration. It does not by itself guarantee the physical position or actual water flow. Also check its `min` and `max` attributes. |
+| `hvac_action` | Activity inferred by VTherm from observed states: `heating`, `cooling`, `idle` or `off`, for example. It does not directly measure the heat produced. |
+| `specific_states` | Compare `should_device_be_active` with `is_device_active`, and check `device_actives`, `devices_calling_for_boiler`, `messages`, `hvac_off_reason` and `is_sleeping`. The lists identify the devices concerned. |
+
+For an `over_climate` with direct control, also check the **mode** and `hvac_action` of the `climate` paired with each valve. With several valves, compare each entity: minimum and maximum settings follow the order of the underlying devices, and the same demand can produce different openings.
+
+### Understanding valve thresholds
+
+| Setting | Effect |
+| --- | --- |
+| Regulation threshold (`auto_regulation_dpercent`, also called `regulation_threshold`) | Filters small demand changes; a new demand below the threshold is reduced to zero. For `over_climate` with direct control, it also raises the effective opening threshold when it exceeds the configured threshold. The effective value is shown in `vtherm_over_climate_valve.valve_regulation.opening_threshold_degree`. |
+| Minimum regulation period (`auto_regulation_period_min`) | Can delay a change to the retained demand. Compare with `last_calculation_timestamp`; some forced commands bypass this wait. |
+| Opening threshold (`opening_threshold_degree`, also called `opening_threshold`) | A positive demand **below** this threshold uses the closed position. At equality, conversion uses the opening range. This threshold applies to demand, not directly to observed opening. |
+| Maximum closing (`max_closing_degree`) | The closed position is `100 - max_closing_degree`: with 90, an opening of 10% can be normal even without demand. |
+| Minimum and maximum openings (`min_opening_degrees` and `max_opening_degrees`) | Define the conversion range for each valve. Conversion interpolates between these limits, also respects the closing floor and rounds the value; it does not merely add a minimum or apply a cap. Entity limits can also apply. |
+
+For example, with one valve, an effective opening threshold of 5%, a minimum of 0%, a maximum of 100% and maximum closing of 100%, a retained demand of 12% produces an opening command of about 7%. With the same limits and a threshold of 0%, the command would be 12%. Setting the regulation threshold to 0 can therefore reduce this difference, but can also increase the number of commands: consider your device before changing settings.
+
+Another example: with `max_closing_degree` set to 80, the floor is 20%. A demand below the threshold can therefore produce an opening of 20% while the valve is considered inactive. Even at the opening threshold, the command can remain at this floor if the calculated conversion does not exceed it.
+
+### Finding the cause of a discrepancy
+
+1. **Calculated demand and `valve_open_percent` differ**: check the regulation threshold and period, and the last regulation time. A small change can be filtered and a command can be delayed. Also check power limits and any safety modes or restrictions reported in `specific_states.messages`.
+2. **`valve_open_percent` and the command differ**: check the **effective** opening threshold, maximum closing, the minimum and maximum openings for the valve, and its entity's `min` and `max` bounds. The difference may be the normal result of the conversion above. A plugin can also modify or handle a valve command in direct control.
+3. **The command and opening entity state differ**: check that the correct entity is configured and that it is neither `unknown` nor `unavailable`. Consult the history and allow time for the device to receive and report the command. Also check communication, automations or plugins acting on the entity, and the device integration's logs. A `number` state matching the command does not prove that the valve has moved mechanically.
+4. **The valve is open but `hvac_action` is `idle` or `off`**: compare the reported opening with `100 - max_closing_degree`. At or below that value, the valve is not considered active even if it is not at 0%. For `over_valve`, the entity's minimum can raise this activity floor. Also check the mode, `is_sleeping` and, with direct control, the mode of the paired `climate`. In sleep mode, VTherm can request opening while showing `off`; direct-control valve recalibration also shows `off` during the operation.
+5. **`hvac_action` is `heating` or `cooling`, but demand appears low or zero**: activity depends on the **reported** opening, not just the current demand. A closing command may be pending or not applied. Compare values in the history. With direct control, the underlying `climate`'s `hvac_action` can also differ from VTherm's, which considers the reported opening and the `climate` mode; some devices evaluate their own activity from their internal temperature.
+6. **The valve is active but the central boiler does not start**: observed activity and boiler demand are distinct. With direct control, a boiler call requires, among other things, VTherm mode `heat` or `cool`, positive calculated demand, an active valve and a paired `climate` not known to be `off`. Compare `device_actives` and `devices_calling_for_boiler`, then check VTherm's participation and boiler thresholds in [the central boiler section](#the-central-boiler-is-not-working).
+7. **Values remain inconsistent or unavailable**: check `is_ready`, `not_initialized_entities` and `unavailable_underlying_entities` in VTherm's attributes. Record the VTherm type, settings, values and their times, then [download the logs](feature-logs-collector.md) covering the discrepancy. Redact personal information before sharing them.
+
+For configuration details, see [`over_valve`](over-valve.md#valve-opening-control) or [direct valve control](self-regulation.md#self-regulation-by-direct-valve-control).
 
 ## The radiator heats even though the setpoint temperature is exceeded, or it does not heat when the room temperature is well below the setpoint
 
 ### Type `over_switch` or `over_valve`
-With a VTherm of type `over_switch` or `over_valve`, this issue simply indicates that the TPI algorithm parameters are not properly configured. See [TPI Algorithm](algorithms.md#the-tpi-algorithm) to optimize the settings.
+With an `over_switch` or `over_valve` VTherm, check the measured temperatures, calculated demand and algorithm settings. With TPI, see [TPI Algorithm](algorithms.md#the-tpi-algorithm) to optimize the settings. For a valve, also check [differences between demand and opening](#vtherm-percentage-and-valve-opening-degree-differ).
 
 ### Type `over_climate`
-With a VTherm of type `over_climate`, the regulation is handled directly by the underlying `climate`, and VTherm simply transmits the setpoints to it. So if the radiator is heating even though the setpoint temperature is exceeded, it is likely that its internal temperature measurement is biased. This often happens with TRVs and reversible air conditioners that have an internal temperature sensor, either too close to the heating element (so it's too cold in winter).
+With direct valve control, first check [differences between demand and opening](#vtherm-percentage-and-valve-opening-degree-differ).
+
+Without direct valve control, the underlying `climate` regulates itself using the setpoint sent by VTherm. If the radiator heats above the setpoint, check the device's internal temperature measurement: it may differ from the room temperature, particularly when the sensor is close to the heating element.
 
 Examples of discussions on these topics: [#348](https://github.com/jmcollin78/versatile_thermostat/issues/348), [#316](https://github.com/jmcollin78/versatile_thermostat/issues/316), [#312](https://github.com/jmcollin78/versatile_thermostat/discussions/312), [#278](https://github.com/jmcollin78/versatile_thermostat/discussions/278)
 

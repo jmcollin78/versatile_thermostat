@@ -32,7 +32,7 @@ The service performs these steps for the targeted entity:
 7. For each valve: force closing to 100% (send mapped value to the `number` entity). Wait `delay_seconds`.
 8. Restore the original requested state and update states/attributes.
 
-During the procedure VTherm sends direct values to the valve `number` entities, bypassing normal algorithm thresholds and protections. The service runs in background and returns immediately: `{"message": "calibrage en cours"}`.
+During the procedure VTherm sends direct values to the valve `number` entities, bypassing normal algorithm thresholds. The service runs in background and returns immediately: `{"message": "calibrage en cours"}`.
 
 The delay between steps is specified by the caller. The service accepts a value between `0` and `300` seconds (0–5 minutes). In practice 10–60 seconds is usually appropriate depending on valve speed; 10 s is a good starting point for most electric actuators.
 
@@ -79,6 +79,8 @@ The service schema limits the value to `0`–`300` seconds.
 
 - The operation runs as a background task. The caller receives an immediate acknowledgement and can follow progress in Home Assistant logs.
 - At the end of the operation the requested state (`requested_state`) is restored (HVAC mode, target temperature and preset if present) and states are updated. The VTherm should return to its original state assuming sensors remain stable.
+- During recalibration, a reported-open valve remains represented in `is_device_active` and `device_actives` when its opening exceeds the configured closed-position limit. `hvac_action` is forced to `off`, and no valve is eligible to call the central boiler until recalibration ends.
+- Incorrect-state repair is suspended through state restoration; its normal delays and cooldown apply afterwards. Delayed climate corrections wait until restoration completes. Other protections remain active.
 
 ## Automation examples
 

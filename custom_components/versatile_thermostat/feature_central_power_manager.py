@@ -199,6 +199,14 @@ class FeatureCentralPowerManager(BaseFeatureManager):
             total_power_gain = 0
 
             for vtherm in vtherms_sorted:
+                if vtherm.is_sleeping and (vtherm.is_over_valve or vtherm.have_valve_regulation):
+                    _LOGGER.debug(
+                        "%s - not shedding sleeping valve thermostat %s",
+                        self,
+                        vtherm.name,
+                    )
+                    continue
+
                 if vtherm.is_device_active and not vtherm.power_manager.is_overpowering_detected:
                     device_power = vtherm.power_manager.device_power
                     total_power_gain += device_power

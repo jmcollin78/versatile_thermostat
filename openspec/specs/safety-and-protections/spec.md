@@ -33,7 +33,7 @@ The `set_safety` service SHALL update `delay_min`, `min_on_percent`, and `defaul
 - **THEN** the thermostat transitions its effective HVAC mode to `off` with reason `hvac_off_safety_detection`
 
 ### Requirement: Repair of incorrect underlying device state
-When `repair_incorrect_state` is enabled, the thermostat SHALL check each underlying entity on control cycles starting 30 seconds after readiness, skip any underlying commanded within the last 10 seconds, re-send divergent switch state, climate HVAC mode, or valve opening (tolerance `0.5%`), and pause repairs for 4 cycles after 5 consecutive repair cycles before resetting and retrying.
+With `repair_incorrect_state` enabled, the thermostat SHALL check each underlying on control cycles starting 30 seconds after readiness and skip entities commanded within 10 seconds. It SHALL repair divergent switch state, climate mode, or valve opening (tolerance `0.5%`). After 5 consecutive repair cycles, it SHALL pause for 4 cycles, reset the count, and retry. Repair SHALL suspend during direct-valve recalibration and resume after saved-state restoration.
 
 #### Scenario: Divergent switch repaired after startup and grace delays
 - **GIVEN** an `over_switch` thermostat with `repair_incorrect_state: true` that has been ready for over 30 seconds and last commanded its switch over 10 seconds ago
@@ -44,6 +44,23 @@ When `repair_incorrect_state` is enabled, the thermostat SHALL check each underl
 - **GIVEN** an underlying device that fails to adopt repaired state for 5 consecutive control cycles
 - **WHEN** the 6th through 9th control cycles run
 - **THEN** repair attempts are skipped with error logs, and repair attempts resume after the cooldown resets
+
+#### Scenario: Periodic cycle during valve recalibration
+- **GIVEN** a direct-valve thermostat with incorrect-state repair enabled is recalibrating, its underlying climates are in `heat`, and its valves report full opening
+- **WHEN** a control cycle runs before the opening delay has elapsed
+- **THEN** incorrect-state repair sends no climate-mode or valve-position command
+- **AND** incorrect-state repair does not shorten the configured opening delay
+- **AND** the thermostat reports `hvac_action` as `off` and contributes no boiler demand
+
+#### Scenario: Suspended cycles do not consume repair attempts
+- **GIVEN** incorrect-state repair has a consecutive-repair count or cooldown in progress
+- **WHEN** a control cycle occurs while the thermostat is recalibrating its valves
+- **THEN** the suspended check does not change the repair count or advance the cooldown
+
+#### Scenario: Repair resumes after recalibration
+- **GIVEN** a direct-valve thermostat has completed recalibration and restored its saved requested state
+- **WHEN** a later eligible control cycle observes an underlying state that diverges from the restored expectation
+- **THEN** incorrect-state repair follows its normal startup, command-grace, and cooldown rules
 
 ### Requirement: Underlying switch expectation adoption and OFF safety
 A cycling `over_switch` underlying SHALL keep its expected ON/OFF state unknown until the first state it can decode against its configured ON and OFF command values, adopt that observation without issuing any command, and stay inactive for keep-alive and repair while the expectation is unknown; it SHALL skip an ON repair while the thermostat HVAC mode is `off` or its demand (`on_percent`) is zero, and SHALL turn the switch off when the thermostat is `off` and the switch is observed active.
@@ -80,3 +97,16 @@ The `lock` and `unlock` services SHALL persist lock state across restarts, valid
 - **GIVEN** a locked thermostat configured with `lock_code: "1234"` and `auto_relock_sec: 30`
 - **WHEN** `unlock` is called with `"0000"`, and then called with `"1234"`
 - **THEN** the first call raises an error keeping the thermostat locked, and the second call unlocks the thermostat and re-locks it automatically after 30 seconds
+
+### Requirement: Applied power reporting in safety mode
+While safety mode is active, a proportional thermostat SHALL report the applied `on_percent` (`safety_default_on_percent`, capped by `max_on_percent`) in the `power_percent` attribute, the power percentage sensor and `mean_cycle_power`, and SHALL accumulate energy from that applied value. `calculated_on_percent` SHALL keep reporting the demand calculated by the algorithm.
+
+#### Scenario: Power metrics follow the safety default
+- **GIVEN** an `over_valve` thermostat with `device_power` 120 W, `safety_default_on_percent=0.1` and a calculated demand of `1.0`
+- **WHEN** safety mode is active
+- **THEN** the valve is commanded to 10%, `power_percent` and the power percentage sensor report 10, `mean_cycle_power` is 12 W and `calculated_on_percent` stays `1.0`
+
+#### Scenario: Energy accumulates the applied power
+- **GIVEN** the same thermostat in safety mode with a 5-minute cycle
+- **WHEN** one cycle of energy is accumulated
+- **THEN** cumulative energy increases by 1 Wh (12 W over 5 minutes)

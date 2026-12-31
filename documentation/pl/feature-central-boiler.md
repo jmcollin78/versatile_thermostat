@@ -2,6 +2,7 @@
 
 - [Sterowanie kotłem głównym](#le-contrôle-dune-chaudière-centrale-controlling-a-central-boiler)
   - [Zasady](#principle)
+    - [Udział mocy w zapotrzebowaniu kotła](#udział-mocy-w-zapotrzebowaniu-kotła)
   - [Konfiguracja](#configuration)
     - [Jak znaleźć właściwą akcję?](#how-to-find-the-right-action)
   - [Decyzja wtyczki](#decyzja-wtyczki)
@@ -11,8 +12,6 @@
 Możesz sterować kotłem głównym. Jak długo możliwe jest jego załączanie lub wyłączanie z poziomu Home Assistanta, integracja `Versatile Thermostat` będzie w stanie kontrolować go bezpośrednio.
 
 ## Zasady
-
-<please update translation from English version>
 
 Podstawowa zasada działania jest następująca:
 1. Dodawana jest nowa encja typu `binary_sensor`, domyślnie nazwana `binary_sensor.central_configuration_central_boiler`.
@@ -28,15 +27,20 @@ Podstawowa zasada działania jest następująca:
 
 Kocioł główny zostanie uruchomiony, gdy zostanie osiągnięty lub przekroczony którykolwiek z dwóch progów: próg liczby aktywnych urządzeń podrzędnych **lub** próg żądanej mocy. Obowiązuje logiczne „LUB”. Ustawienie progu na zero wyłącza odpowiadające mu kryterium.
 
-> **Uwaga dotycząca progu liczby aktywnych urządzeń podrzędnych:** W przypadku termostatu _VTherm_ sterującego zaworami zliczany jest ich stan aktywności. Ustawienia zaworów, w szczególności próg otwarcia, decydują więc o tym, czy zawór zostanie uwzględniony.
+> **Uwaga dotycząca progu liczby aktywnych urządzeń podrzędnych:** W przypadku termostatów `over_climate`, również z bezpośrednim sterowaniem zaworami, zliczane są urządzenia z `devices_calling_for_boiler`, a nie z `device_actives`. Termostat klimatyczny sterowany nastawą musi zgłaszać działanie grzewcze lub chłodzące w obsługiwanym trybie. Przy bezpośrednim sterowaniu zaworami VTherm musi działać w trybie HEAT lub COOL, zapotrzebowanie musi być dodatnie, a aktywny zawór musi być sparowany z encją `climate`, która nie jest wyłączona; tryb uśpienia i rekalibracja wykluczają takie urządzenie. Pozostałe typy termostatów zachowują dotychczasowe zliczanie aktywnych urządzeń.
 
-> **Ostrzeżenie dotyczące progu mocy:** Jest on obliczany na podstawie mocy żądanej przez algorytm, niezależnie od stopnia otwarcia zaworów. Żądana moc może być niezerowa, mimo że skonfigurowane progi otwarcia powodują, iż zawory nie są uznawane za aktywne. Dlatego próg mocy nie jest zalecany dla termostatów _VTherm_ sterujących zaworami.
+> **Uwaga dotycząca progu mocy:** W przypadku `over_climate` do zapotrzebowania kotła dodawana jest pełna wartość `mean_cycle_power`, jeśli `devices_calling_for_boiler` nie jest puste; w przeciwnym razie wkład wynosi zero. Filtr nie zmienia wartości `mean_cycle_power` wyświetlanej przez termostat. Na przykład wyświetlane 300 W daje wkład 0 W, gdy żadne urządzenie nie zgłasza zapotrzebowania, i pełne 300 W, gdy zgłasza je co najmniej jedno urządzenie; moc nie jest dzielona między urządzenia. W pozostałych typach termostatów opartych na TPI żądana moc może być niezerowa, mimo że progi otwarcia nie pozwalają uznać zaworów za aktywne.
 
 Dzięki temu masz zawsze pod ręką informacje potrzebne do zarządzania i dostosowywania uruchamiania kotła.
 
 Wszystkie te encje są powiązane z konfiguracją centralną.
 
 ![Boiler Control Entities](images/entitites-central-boiler.png)
+
+### Udział mocy w zapotrzebowaniu kotła
+Sposób obliczania mocy zależy od typu _VTherm_:
+1. W termostatach opartych na TPI, z wyjątkiem `over_climate`, aktywna moc jest równa mocy skonfigurowanej dla urządzenia pomnożonej przez `on_percent` z algorytmu TPI. Zmienia się więc wraz z żądaną mocą grzewczą. Moc nie ma jednostki; należy używać tej samej jednostki we wszystkich termostatach _VTherm_.
+2. W przypadku `over_climate` wkład do zapotrzebowania kotła jest albo pełny, albo zerowy: odpowiada całej wartości `mean_cycle_power`, jeśli co najmniej jedno urządzenie podrzędne znajduje się na liście `devices_calling_for_boiler`; w przeciwnym razie wynosi zero. Filtr wpływa wyłącznie na wkład do sensora kotła, a nie na wartość `mean_cycle_power` wyświetlaną przez termostat.
 
 ## Konfiguracja
 Aby skonfigurować tę funkcję, użyj konfiguracji centralnej (patrz: [konfiguracja](#configuration)) i zaznacz pole `Dodaj kocioł główny`:

@@ -32,7 +32,7 @@ Služba provede následující kroky pro cílovou entitu:
 7. Pro každý ventil: vynutí zavření na 100% (pošle namapovanou hodnotu na `number` entitu). Počká `delay_seconds`.
 8. Obnoví původní `requested_state` a aktualizuje stavy/atributy.
 
-Během postupu VTherm posílá přímo hodnoty na `number` entity a obchází běžné prahové hodnoty algoritmu a ochrany. Služba běží na pozadí a okamžitě vrací `{"message": "calibrage en cours"}`.
+Během postupu VTherm posílá přímo hodnoty na `number` entity a obchází běžné prahové hodnoty algoritmu. Služba běží na pozadí a okamžitě vrací `{"message": "calibrage en cours"}`.
 
 Zpoždění mezi kroky určí volající. Služba přijímá hodnotu mezi `0` a `300` sekundami (0–5 minut). V praxi je vhodných 10–60 sekund v závislosti na rychlosti ventilu; 10 s je dobrý výchozí bod.
 
@@ -79,6 +79,8 @@ Schéma služby omezuje hodnotu na `0`–`300` sekund.
 
 - Operace běží jako background task. Volající obdrží okamžité potvrzení a průběh může sledovat v Home Assistant logu.
 - Na konci operace je obnoven `requested_state` (HVAC režim, cílová teplota a predvolba pokud je přítomna) a stavy se aktualizují. VTherm by se měl vrátit do původního stavu, pokud jsou senzory stabilní.
+- Během kalibrace zůstává ventil hlášený jako otevřený v `is_device_active` a `device_actives`, pokud jeho otevření překračuje nakonfigurovanou mez zavření. `hvac_action` je vynucen na `off` a žádný ventil nemůže požadovat centrální kotel až do konce kalibrace.
+- Oprava nesprávných stavů je pozastavena až do obnovení stavu a poté pokračuje podle běžných prodlev a pauz. Odložené opravy entit climate čekají na dokončení obnovení. Ostatní ochrany zůstávají aktivní.
 
 ## Příklady automatizací
 

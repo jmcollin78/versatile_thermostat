@@ -3,6 +3,7 @@
 """ Test the over_climate Vtherm """
 from unittest.mock import AsyncMock, MagicMock, patch, call, PropertyMock
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import logging
 import pytest
@@ -934,7 +935,7 @@ async def test_ignore_temp_outside_minmax_range(
             "climate.mock_climate",  # the underlying climate entity id
         )
         assert entity.target_temperature == 17
-        assert entity.hvac_action == HVACAction.IDLE
+        assert entity.hvac_action == HVACAction.OFF
 
     entity.remove_thermostat()
 
@@ -1310,6 +1311,7 @@ async def test_delayed_temperature_resend_uses_effective_setpoint(
 ):
     thermostat = MagicMock(spec=ThermostatOverClimate)
     thermostat.external_manager = ExternalManager(thermostat)
+    thermostat.repair_incorrect_state_manager = FeatureRepairIncorrectStateManager(thermostat, hass)
     thermostat.get_underlying_hvac_mode.side_effect = lambda hvac_mode: hvac_mode
     # the delayed repair only runs while the VTherm still expects heat or cool
     thermostat.vtherm_hvac_mode = VThermHvacMode_HEAT
@@ -1424,6 +1426,7 @@ async def test_repair_resends_conforming_temperature_and_restarts_grace(hass: Ho
     under._state_manager.get_state = MagicMock(return_value=State(under.entity_id, HVACMode.OFF, attributes=attributes))
     thermostat.all_underlying_entities = [under]
     manager = FeatureRepairIncorrectStateManager(thermostat, hass)
+    thermostat.repair_incorrect_state_manager = manager
     manager.post_init({CONF_REPAIR_INCORRECT_STATE: True})
     manager._ready_start_time = now - timedelta(seconds=31)
     callbacks = []
@@ -1676,10 +1679,14 @@ async def test_under_climate_is_device_active(
     under.state_manager.get_state = MagicMock(return_value=under_state)
 
     # Use patch.object to avoid permanently modifying the UnderlyingClimate class
+    reported_hvac_action = hvac_action
+    if reported_hvac_action is None:
+        reported_hvac_action = under_state.attributes.get("hvac_action")
+
     with patch.object(type(under), "is_initialized", new_callable=PropertyMock, return_value=True), \
          patch.object(type(under), "underlying_target_temperature", new_callable=PropertyMock, return_value=target_temp), \
          patch.object(type(under), "underlying_current_temperature", new_callable=PropertyMock, return_value=current_temp), \
-         patch.object(type(under), "underlying_hvac_action", new_callable=PropertyMock, return_value=hvac_action):
+         patch.object(type(under), "underlying_hvac_action", new_callable=PropertyMock, return_value=reported_hvac_action):
 
         # Test the is_device_active property with the given configuration
         result = under.is_device_active
@@ -1690,6 +1697,98 @@ async def test_under_climate_is_device_active(
         f"hvac_mode={hvac_mode}, hvac_action={hvac_action}, "
         f"state={under_state}, target_temp={target_temp}, current_temp={current_temp}"
     )
+
+
+@pytest.mark.parametrize(
+    "mode, reported_action, expected_action, expected_active",
+    [
+        (HVACMode.OFF, HVACAction.HEATING, HVACAction.OFF, False),
+        (HVACMode.HEAT, HVACAction.HEATING, HVACAction.HEATING, True),
+        (HVACMode.HEAT, HVACAction.PREHEATING, HVACAction.HEATING, True),
+        (HVACMode.HEAT, "preheating", HVACAction.HEATING, True),
+        (HVACMode.HEAT, HVACAction.DEFROSTING, HVACAction.DEFROSTING, True),
+        (HVACMode.HEAT, "defrosting", HVACAction.DEFROSTING, True),
+        (HVACMode.HEAT, HVACAction.FAN, HVACAction.FAN, True),
+        (HVACMode.HEAT, HVACAction.IDLE, HVACAction.IDLE, False),
+        (HVACMode.HEAT, "unknown", None, False),
+        (HVACMode.HEAT, None, None, False),
+        (STATE_UNAVAILABLE, HVACAction.HEATING, None, False),
+    ],
+)
+async def test_under_climate_effective_action_and_observed_activity(hass: HomeAssistant, mode, reported_action, expected_action, expected_active):
+    """Unknown actions and unavailable modes are not treated as active observations."""
+    climate = await create_and_register_mock_climate(hass, "mock_climate", "MockClimateName")
+    under = UnderlyingClimate(hass, climate, climate.entity_id)
+    under.state_manager.get_state = MagicMock(
+        return_value=State(
+            climate.entity_id,
+            mode,
+            attributes={"hvac_action": reported_action},
+        )
+    )
+    under._thermostat = SimpleNamespace(target_temperature=None, current_temperature=None)
+
+    with patch.object(type(under), "is_initialized", new_callable=PropertyMock, return_value=True):
+        assert under.hvac_action == expected_action
+        assert under.is_device_active is expected_active
+        thermostat = SimpleNamespace(
+            vtherm_hvac_mode=VThermHvacMode_HEAT,
+            _underlyings=[under],
+        )
+        calling_devices = ThermostatOverClimate.devices_calling_for_boiler.fget(thermostat)
+        assert calling_devices == ([climate.entity_id] if expected_action in (HVACAction.HEATING, HVACAction.COOLING) else [])
+
+
+@pytest.mark.parametrize(
+    "actions, expected_action",
+    [
+        ([HVACAction.HEATING, HVACAction.IDLE], HVACAction.HEATING),
+        ([HVACAction.HEATING, HVACAction.COOLING], None),
+        ([HVACAction.HEATING, None], HVACAction.HEATING),
+        ([HVACAction.HEATING, HVACAction.FAN], HVACAction.HEATING),
+        ([HVACAction.PREHEATING], HVACAction.HEATING),
+        (["preheating"], HVACAction.HEATING),
+        ([HVACAction.HEATING, HVACAction.DEFROSTING], HVACAction.HEATING),
+        ([HVACAction.DEFROSTING], HVACAction.DEFROSTING),
+        ([HVACAction.DEFROSTING, HVACAction.FAN], None),
+        ([HVACAction.DEFROSTING, HVACAction.DRYING], None),
+        ([HVACAction.FAN, HVACAction.DRYING], None),
+        ([HVACAction.FAN, HVACAction.IDLE], HVACAction.FAN),
+        ([HVACAction.OFF, HVACAction.OFF], HVACAction.OFF),
+        ([None, "unknown"], None),
+    ],
+)
+def test_overclimate_hvac_action_aggregation(actions, expected_action):
+    """Aggregate only known actions using thermal and nonthermal priorities."""
+    thermostat = MagicMock(spec=ThermostatOverClimate)
+    underlyings = [MagicMock(hvac_action=action) for action in actions]
+
+    result = ThermostatOverClimate.calculate_hvac_action(thermostat, underlyings)
+
+    assert result == expected_action
+    assert thermostat._attr_hvac_action == expected_action
+
+
+@pytest.mark.parametrize(
+    "mode, actions, expected_devices",
+    [
+        (VThermHvacMode_HEAT, [HVACAction.HEATING, HVACAction.FAN], ["climate.heating"]),
+        (VThermHvacMode_HEAT, [HVACAction.COOLING], ["climate.cooling"]),
+        (VThermHvacMode_AUTO, [HVACAction.COOLING], ["climate.cooling"]),
+        (VThermHvacMode_FAN_ONLY, [HVACAction.HEATING], []),
+        (VThermHvacMode_OFF, [HVACAction.HEATING], []),
+    ],
+)
+def test_overclimate_boiler_eligibility_is_separate_from_activity(mode, actions, expected_devices):
+    """Only thermal actions in supported heating modes are eligible for boiler demand."""
+    thermostat = SimpleNamespace(
+        vtherm_hvac_mode=mode,
+        _underlyings=[SimpleNamespace(entity_id=f"climate.{action.lower()}", hvac_action=action) for action in actions],
+    )
+
+    calling_devices = ThermostatOverClimate.devices_calling_for_boiler.fget(thermostat)
+    assert calling_devices == expected_devices
+    assert ThermostatOverClimate.is_calling_for_boiler.fget(SimpleNamespace(devices_calling_for_boiler=calling_devices)) is bool(expected_devices)
 
 
 async def test_repeated_turn_off_preserves_last_mode(

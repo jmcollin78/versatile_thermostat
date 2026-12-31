@@ -32,7 +32,7 @@ Der Dienst führt die folgenden Schritte für die Ziel-Entität aus:
 7. Für jedes Ventil: Schließen auf 100% erzwingen (den gemappten Wert an die `number`-Entität senden). `delay_seconds` warten.
 8. Den ursprünglichen `requested_state` wiederherstellen und Zustände/Attribute aktualisieren.
 
-Während des Verfahrens sendet VTherm direkte Werte an die `number`-Entitäten, wobei normale Algorithmus-Schwellen und Schutzmechanismen umgangen werden. Der Dienst läuft im Hintergrund und gibt sofort `{"message": "calibrage en cours"}` zurück.
+Während des Verfahrens sendet VTherm direkte Werte an die `number`-Entitäten und umgeht dabei die normalen Algorithmus-Schwellen. Der Dienst läuft im Hintergrund und gibt sofort `{"message": "calibrage en cours"}` zurück.
 
 Die Verzögerung zwischen den Schritten wird vom Aufrufer festgelegt. Der Dienst akzeptiert Werte zwischen `0` und `300` Sekunden (0–5 Minuten). In der Praxis sind 10–60 Sekunden je nach Ventilgeschwindigkeit angemessen; 10 s ist ein guter Ausgangspunkt.
 
@@ -79,6 +79,8 @@ Das Service-Schema begrenzt den Wert auf `0`–`300` Sekunden.
 
 - Die Operation läuft als Hintergrundtask. Der Aufrufer erhält eine sofortige Bestätigung und kann den Fortschritt in den Home Assistant-Logs verfolgen.
 - Am Ende der Operation wird der `requested_state` wiederhergestellt (HVAC-Modus, Zieltemperatur und Preset falls vorhanden) und die Zustände werden aktualisiert. VTherm sollte in seinen ursprünglichen Zustand zurückkehren, sofern die Sensorwerte stabil bleiben.
+- Während der Neukalibrierung bleibt ein als geöffnet gemeldetes Ventil in `is_device_active` und `device_actives` enthalten, wenn seine Öffnung den konfigurierten Schließgrenzwert überschreitet. `hvac_action` wird auf `off` gesetzt und bis zum Ende der Neukalibrierung ist kein Ventil für eine Zentralboiler-Anforderung geeignet.
+- Die Reparatur abweichender Zustände wird bis zur Wiederherstellung des Zustands ausgesetzt und anschließend nach den üblichen Verzögerungen und Pausen fortgesetzt. Verzögerte Climate-Korrekturen warten auf die Wiederherstellung. Andere Schutzmechanismen bleiben aktiv.
 
 ## Automatisierungsbeispiele
 

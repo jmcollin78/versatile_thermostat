@@ -10,6 +10,9 @@ Pour vous aider à diagnostiquer ou expliquer une situation, ou à rechercher da
   - [La chaudière centrale ne fonctionne pas](#la-chaudière-centrale-ne-fonctionne-pas)
   - [Seul le premier radiateur chauffe](#seul-le-premier-radiateur-chauffe)
   - [Le pourcentage VTherm et le degré d'ouverture de la vanne diffèrent](#le-pourcentage-vtherm-et-le-degré-douverture-de-la-vanne-diffèrent)
+    - [Quelles valeurs comparer ?](#quelles-valeurs-comparer-)
+    - [Comprendre les seuils de la vanne](#comprendre-les-seuils-de-la-vanne)
+    - [Rechercher la cause d'un écart](#rechercher-la-cause-dun-écart)
   - [Le radiateur chauffe alors que la température de consigne est dépassée ou ne chauffe pas alors que la température de la pièce est bien en-dessous de la consigne](#le-radiateur-chauffe-alors-que-la-température-de-consigne-est-dépassée-ou-ne-chauffe-pas-alors-que-la-température-de-la-pièce-est-bien-en-dessous-de-la-consigne)
     - [Type `over_switch` ou `over_valve`](#type-over_switch-ou-over_valve)
     - [Type `over_climate`](#type-over_climate)
@@ -90,19 +93,61 @@ Cela est tout à fait normal et voulu. C'est décrit ici : [Pour un thermostat d
 
 ## Le pourcentage VTherm et le degré d'ouverture de la vanne diffèrent
 
-Avec un _VTherm_ `over_climate` utilisant le contrôle direct de la vanne, l'attribut `valve_open_percent` indique la demande brute calculée par _VTherm_. Le degré d'ouverture envoyé à la vanne peut être différent : les paramètres de réglage de la vanne (`opening_threshold`, `max_closing_degree`, `minimum_opening_degrees` et `max_opening_degrees`) transforment cette demande pour tenir compte de la calibration choisie.
+Cette section concerne les _VTherm_ `over_valve` et `over_climate` avec **contrôle direct de la vanne**. Pour un `over_climate` sans contrôle direct, c'est le `climate` sous-jacent qui pilote sa vanne ; les seuils de vanne décrits ici ne s'appliquent pas.
 
-Il existe aussi un lien entre le seuil de régulation et le seuil d'ouverture : le `regulation_threshold` est utilisé comme seuil d'ouverture minimal lorsqu'il est supérieur au `opening_threshold` configuré. Ainsi, même avec les autres paramètres de vanne à leurs valeurs par défaut (0 à 100), un seuil de régulation non nul peut remapper la demande. Par exemple, avec un seuil de 5 %, une demande VTherm de 12 % peut produire un degré d'ouverture envoyé de 7 %. À 0 %, les deux valeurs restent alignées dans cette configuration.
+Un écart entre la demande de _VTherm_, la commande de vanne, l'ouverture rapportée et `hvac_action` n'indique pas nécessairement un problème : ces valeurs ne représentent pas la même chose.
 
-Cet écart est donc attendu et ne signifie pas, à lui seul, que la vanne est bloquée ou mal calibrée. Vérifiez les seuils et les limites configurés avant de déclencher une alerte fondée uniquement sur la comparaison de ces deux valeurs. Mettre `regulation_threshold` à 0 peut rétablir leur alignement lorsque les autres paramètres sont neutres, mais réduit le filtrage des petites variations et peut augmenter le nombre de commandes envoyées. Pour le détail des réglages, consultez [l'auto-régulation par contrôle direct de la vanne](self-regulation.md#auto-régulation-par-contrôle-direct-de-la-vanne).
+### Quelles valeurs comparer ?
+
+Dans **Outils de développement > États**, recherchez l'entité `climate` du _VTherm_ et les entités sous-jacentes configurées. Relevez les valeurs au même moment, puis consultez leur historique autour de l'écart :
+
+| Valeur | Signification |
+| --- | --- |
+| `hvac_mode` | Mode demandé au thermostat (`heat`, `cool`, `off`...). Il ne signifie pas à lui seul que la vanne est active. |
+| `on_percent` | Demande de puissance de l'algorithme, exprimée entre 0 et 1 : `0.4` correspond à 40 %. |
+| `valve_open_percent` | Pourcentage de demande retenu par _VTherm_ après filtrage, avant conversion selon les paramètres propres à chaque vanne. Ce n'est pas nécessairement l'ouverture envoyée ni celle rapportée par l'équipement. |
+| `last_sent_opening_value` | Dernière valeur d'ouverture envoyée ou prise en charge pour la vanne. Pour le contrôle direct `over_climate`, elle figure dans `vtherm_over_climate_valve.underlying_valves` ; pour `over_valve` avec paramètres de contrôle de vanne, dans `vtherm_over_valve.underlying_valves`. |
+| État de l'entité `number` d'ouverture | Ouverture rapportée à Home Assistant par l'intégration de l'équipement. Elle ne garantit pas à elle seule la position physique du mécanisme ni la circulation effective de l'eau. Vérifiez aussi ses attributs `min` et `max`. |
+| `hvac_action` | Activité déduite par _VTherm_ des états observés : `heating`, `cooling`, `idle` ou `off`, notamment. Elle ne mesure pas directement la chaleur produite. |
+| `specific_states` | Comparez notamment `should_device_be_active` à `is_device_active`, ainsi que `device_actives`, `devices_calling_for_boiler`, `messages`, `hvac_off_reason` et `is_sleeping`. Les listes permettent d'identifier les équipements concernés. |
+
+Pour un `over_climate` avec contrôle direct, vérifiez également le **mode** et le `hvac_action` du `climate` associé à chaque vanne. Pour plusieurs vannes, comparez chacune de leurs entités : les réglages minimum et maximum suivent l'ordre des sous-jacents et une même demande peut produire des ouvertures différentes.
+
+### Comprendre les seuils de la vanne
+
+| Réglage | Effet |
+| --- | --- |
+| Seuil de régulation (`auto_regulation_dpercent`, appelé aussi `regulation_threshold`) | Filtre les petites variations de demande ; une nouvelle demande inférieure au seuil est ramenée à zéro. Pour `over_climate` avec contrôle direct, il relève aussi le seuil d'ouverture effectif lorsqu'il est supérieur au seuil configuré. Ce dernier est visible dans `vtherm_over_climate_valve.valve_regulation.opening_threshold_degree`. |
+| Période minimale de régulation (`auto_regulation_period_min`) | Peut retarder une modification de la demande retenue. Comparez avec `last_calculation_timestamp` ; certaines commandes forcées ne suivent pas cette attente. |
+| Seuil d'ouverture (`opening_threshold_degree`, aussi appelé `opening_threshold`) | Une demande positive **inférieure** à ce seuil utilise la position de fermeture. À égalité, la conversion utilise la plage d'ouverture. Ce seuil porte sur la demande et non directement sur l'ouverture observée. |
+| Fermeture maximale (`max_closing_degree`) | La position de fermeture correspond à `100 - max_closing_degree` : avec 90, une ouverture de 10 % peut être normale même sans demande. |
+| Ouvertures minimale et maximale (`min_opening_degrees` et `max_opening_degrees`) | Elles définissent la plage utilisée pour convertir la demande de chaque vanne. La conversion interpole entre ces limites, respecte également le plancher de fermeture et arrondit la valeur ; elle ne se limite donc pas à ajouter un minimum ou à appliquer un plafond. Les limites de l'entité peuvent aussi intervenir. |
+
+Par exemple, pour une seule vanne avec seuil d'ouverture effectif de 5 %, minimum de 0 %, maximum de 100 % et fermeture maximale de 100 %, une demande retenue de 12 % donne une commande d'ouverture d'environ 7 %. Avec les mêmes limites et un seuil de 0 %, la commande serait de 12 %. Mettre le seuil de régulation à 0 peut donc réduire cet écart, mais aussi augmenter le nombre de commandes : ne modifiez pas les réglages sans tenir compte de votre équipement.
+
+Autre exemple : avec `max_closing_degree` à 80, le plancher est de 20 %. Une demande sous le seuil peut donc donner une ouverture de 20 % tout en étant considérée comme inactive. Même à l'égalité du seuil d'ouverture, la commande peut rester à ce plancher si la conversion calculée ne le dépasse pas.
+
+### Rechercher la cause d'un écart
+
+1. **La demande calculée et `valve_open_percent` diffèrent** : vérifiez le seuil et la période de régulation, ainsi que l'heure de la dernière régulation. Une petite variation peut être filtrée et une commande peut être différée. Vérifiez aussi les limites de puissance et les éventuels modes sécurité ou restrictions indiqués dans `specific_states.messages`.
+2. **`valve_open_percent` et la commande diffèrent** : vérifiez le seuil d'ouverture **effectif**, la fermeture maximale, les ouvertures minimale et maximale de la vanne concernée, puis les bornes `min` et `max` de son entité. L'écart peut être le résultat normal de la conversion ci-dessus. Un plugin peut aussi modifier ou prendre en charge une commande de vanne en contrôle direct.
+3. **La commande et l'état de l'entité d'ouverture diffèrent** : vérifiez que la bonne entité est configurée et qu'elle n'est ni `unknown` ni `unavailable`. Consultez l'historique et laissez à l'équipement le temps de recevoir et de rapporter la commande. Vérifiez aussi la communication, les automatismes ou plugins qui agissent sur cette entité, et les journaux de l'intégration du matériel. Un état `number` conforme à la commande ne prouve pas pour autant que la vanne s'est mécaniquement déplacée.
+4. **La vanne est ouverte mais `hvac_action` vaut `idle` ou `off`** : comparez l'ouverture rapportée à `100 - max_closing_degree`. À cette valeur ou en dessous, elle n'est pas considérée comme active, même si elle n'est pas à 0 %. Pour `over_valve`, le minimum de l'entité peut relever ce plancher d'activité. Vérifiez aussi le mode, `is_sleeping` et, en contrôle direct, le mode du `climate` associé. En mode sommeil, _VTherm_ peut demander l'ouverture tout en affichant `off` ; le recalibrage des vannes en contrôle direct affiche également `off` pendant l'opération.
+5. **`hvac_action` vaut `heating` ou `cooling`, mais la demande paraît faible ou nulle** : l'activité dépend de l'ouverture **rapportée**, pas uniquement de la demande actuelle. Une commande de fermeture peut être en attente ou ne pas avoir été appliquée. Comparez les valeurs dans l'historique. En contrôle direct, le `hvac_action` du `climate` sous-jacent peut aussi être différent de celui de _VTherm_, qui tient compte de l'ouverture rapportée et du mode du `climate` ; certains équipements évaluent leur propre activité à partir de leur température interne.
+6. **La vanne est active mais la chaudière centrale ne démarre pas** : activité observée et demande de chaudière sont distinctes. En contrôle direct, la demande de chaudière nécessite notamment un mode _VTherm_ `heat` ou `cool`, une demande calculée positive, une vanne active et un `climate` associé qui n'est pas connu comme `off`. Comparez `device_actives` et `devices_calling_for_boiler`, puis vérifiez la participation du _VTherm_ et les seuils de la chaudière dans [la section chaudière centrale](#la-chaudière-centrale-ne-fonctionne-pas).
+7. **Les valeurs restent incohérentes ou indisponibles** : vérifiez `is_ready`, `not_initialized_entities` et `unavailable_underlying_entities` dans les attributs du _VTherm_. Relevez le type de _VTherm_, les réglages, les valeurs et leurs heures, puis [téléchargez les logs](feature-logs-collector.md) couvrant l'écart. Masquez les informations personnelles avant de les partager.
+
+Pour le détail de la configuration, consultez [`over_valve`](over-valve.md#contrôle-de-louverture-de-la-vanne) ou [le contrôle direct de la vanne](self-regulation.md#auto-régulation-par-contrôle-direct-de-la-vanne).
 
 ## Le radiateur chauffe alors que la température de consigne est dépassée ou ne chauffe pas alors que la température de la pièce est bien en-dessous de la consigne
 
 ### Type `over_switch` ou `over_valve`
-Avec un _VTherm_ de type `over_switch` ou `over_valve`, ce défaut montre juste que les paramètres de l'algorithme TPI sont mal réglés. Voir [Algorithme TPI](algorithms.md#lalgorithme-tpi) pour optimiser les réglages.
+Avec un _VTherm_ de type `over_switch` ou `over_valve`, vérifiez les températures mesurées, la demande calculée et les paramètres de l'algorithme. Avec TPI, voir [Algorithme TPI](algorithms.md#lalgorithme-tpi) pour optimiser les réglages. Pour une vanne, vérifiez aussi [les écarts entre demande et ouverture](#le-pourcentage-vtherm-et-le-degré-douverture-de-la-vanne-diffèrent).
 
 ### Type `over_climate`
-Avec un _VTherm_ de type `over_climate`, la régulation est faite par le `climate` sous-jacent directement et _VTherm_ se contente de lui transmettre les consignes. Donc si le radiateur chauffe alors que la température de consigne est dépassée, c'est certainement que sa mesure de température interne est biaisée. Ca arrive très souvent avec les TRV et les clims réversibles qui ont un capteur de température interne, soit trop près de l'élément de chauffe (donc trop froid l'hiver).
+Avec le contrôle direct de la vanne, vérifiez d'abord [les écarts entre demande et ouverture](#le-pourcentage-vtherm-et-le-degré-douverture-de-la-vanne-diffèrent).
+
+Sans contrôle direct de la vanne, le `climate` sous-jacent effectue sa propre régulation à partir de la consigne transmise par _VTherm_. Si le radiateur chauffe alors que la consigne est dépassée, vérifiez notamment la mesure de température interne de l'équipement : elle peut différer de celle de la pièce, en particulier lorsque le capteur est proche de l'élément de chauffe.
 
 Exemple de discussion autour de ces sujets: [#348](https://github.com/jmcollin78/versatile_thermostat/issues/348), [#316](https://github.com/jmcollin78/versatile_thermostat/issues/316), [#312](https://github.com/jmcollin78/versatile_thermostat/discussions/312), [#278](https://github.com/jmcollin78/versatile_thermostat/discussions/278)
 

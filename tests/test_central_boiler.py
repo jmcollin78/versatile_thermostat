@@ -71,10 +71,12 @@ async def test_total_power_active_boiler_sensor_converts_to_central_unit(
 
     first_entity = MagicMock()
     first_entity.name = "1500 W heater"
+    first_entity.is_over_climate = False
     first_entity.power_manager.mean_cycle_power = 1500.0
     first_entity.activable_underlying_entities = [MagicMock(entity_id="switch.first")]
     second_entity = MagicMock()
     second_entity.name = "2 kW heater"
+    second_entity.is_over_climate = False
     second_entity.power_manager.mean_cycle_power = 2000.0
     second_entity.activable_underlying_entities = [MagicMock(entity_id="switch.second")]
 
@@ -94,6 +96,56 @@ async def test_total_power_active_boiler_sensor_converts_to_central_unit(
 
     assert sensor._attr_native_value == 3.5
     assert sensor._attr_active_device_ids == ["switch.first", "switch.second"]
+
+
+async def test_over_climate_power_uses_full_power_only_when_boiler_eligible(
+    hass: HomeAssistant,
+):
+    """One eligible underlying contributes the full climate power, not a per-device share."""
+    from custom_components.versatile_thermostat.feature_central_power_manager import (
+        FeatureCentralPowerManager,
+    )
+
+    async def refresh_central_boiler_attributes():
+        return None
+
+    central_power_manager = FeatureCentralPowerManager(hass, MagicMock())
+    api = MagicMock()
+    api.central_power_manager = central_power_manager
+    api.central_boiler_manager.refresh_central_boiler_custom_attributes = refresh_central_boiler_attributes
+
+    entity = MagicMock()
+    entity.name = "Climate with multiple underlyings"
+    entity.is_over_climate = True
+    entity.devices_calling_for_boiler = ["climate.first"]
+    entity.is_sleeping = False
+    entity.power_manager.mean_cycle_power = 300.0
+    entity.activable_underlying_entities = [
+        MagicMock(entity_id="climate.first"),
+        MagicMock(entity_id="climate.second"),
+    ]
+
+    sensor = object.__new__(TotalPowerActiveDeviceForBoilerSensor)
+    sensor._hass = hass
+    sensor._entities = [entity]
+    sensor._attr_translation_key = None
+    sensor._attr_name = "Total active power for boiler"
+    sensor.async_write_ha_state = MagicMock()
+
+    with patch(
+        "custom_components.versatile_thermostat.sensor.VersatileThermostatAPI.get_vtherm_api",
+        return_value=api,
+    ):
+        await sensor.calculate_total_power(None)
+        assert sensor._attr_native_value == 300
+        assert sensor._attr_active_device_ids == ["climate.first"]
+
+        entity.devices_calling_for_boiler = []
+        await sensor.calculate_total_power(None)
+
+    assert entity.power_manager.mean_cycle_power == 300
+    assert sensor._attr_native_value == 0
+    assert sensor._attr_active_device_ids == []
 
 
 async def test_central_boiler_power_threshold_uses_the_sensor_unit(
@@ -1498,12 +1550,13 @@ async def test_update_central_boiler_state_simple_climate_valve_regulation(
 
     fake_underlying_climate.set_hvac_mode(VThermHvacMode_HEAT)
     fake_underlying_climate.set_hvac_action(HVACAction.IDLE)
+    fake_opening_degree.set_native_value(0)
 
     # Wait for state event propagation
     await hass.async_block_till_done()
 
-    # The underlying is idle but the valve are closed -> OFF
-    await wait_for_local_condition(lambda: entity.hvac_action == HVACAction.OFF, 10)
+    # The underlying is idle and the reported valve opening is closed.
+    await wait_for_local_condition(lambda: entity.hvac_action == HVACAction.IDLE, 10)
     await wait_for_local_condition(lambda: api.central_boiler_manager.nb_active_device_for_boiler == 0, 10)
     await wait_for_local_condition(lambda: boiler_binary_sensor.state == STATE_OFF, 10)
     await wait_for_local_condition(lambda: nb_device_active_sensor.state == 0, 10)

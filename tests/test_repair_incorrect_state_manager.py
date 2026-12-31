@@ -1,6 +1,7 @@
 # pylint: disable=unused-argument, line-too-long, protected-access
 """Test the FeatureRepairIncorrectStateManager"""
 
+import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 from unittest.mock import PropertyMock, AsyncMock, MagicMock, patch
@@ -137,6 +138,7 @@ async def test_real_underlying_repair_grace_and_direct_check(hass: HomeAssistant
         underlying._last_sent_opening_value = 40
     thermostat.all_underlying_entities = [underlying]
     manager = FeatureRepairIncorrectStateManager(thermostat, hass)
+    thermostat.repair_incorrect_state_manager = manager
     manager.post_init({CONF_REPAIR_INCORRECT_STATE: True})
     manager._ready_start_time = now - timedelta(seconds=31)
     with (
@@ -159,6 +161,218 @@ async def test_real_underlying_repair_grace_and_direct_check(hass: HomeAssistant
             await scheduled[0][1](None)
             assert service.await_count >= 1
             assert service.await_args_list[0].args[1] == "set_hvac_mode"
+
+
+@pytest.mark.parametrize("initial_count", [2, REPAIR_MAX_ATTEMPTS])
+async def test_suspended_checks_preserve_repair_count(hass: HomeAssistant, initial_count):
+    """Suspended cycles do not check devices or advance normal or cooldown counts."""
+    now = datetime.now(timezone.utc)
+    thermostat = MagicMock(name="thermostat", now=now, is_ready=True)
+    thermostat.all_underlying_entities = [
+        MagicMock(last_command_sent_datetime=now - timedelta(seconds=30), check_and_repair=AsyncMock(return_value=True))
+    ]
+    manager = FeatureRepairIncorrectStateManager(thermostat, hass)
+    manager.post_init({CONF_REPAIR_INCORRECT_STATE: True})
+    manager._ready_start_time = now - timedelta(seconds=31)
+    manager._consecutive_repair_count = initial_count
+
+    async with manager.suspend_repairs():
+        assert await manager.check_and_repair() is False
+        assert manager._consecutive_repair_count == initial_count
+        thermostat.all_underlying_entities[0].check_and_repair.assert_not_awaited()
+
+    assert await manager.check_and_repair() is (initial_count < REPAIR_MAX_ATTEMPTS)
+    assert manager._consecutive_repair_count == initial_count + 1
+
+
+@pytest.mark.parametrize("initial_count", [2, 2 * REPAIR_MAX_ATTEMPTS - 1])
+async def test_suspension_drains_inflight_repairs_and_defers_climate_correction(hass: HomeAssistant, initial_count):
+    """An interrupted cycle stops after its in-flight repair without changing its count."""
+    now = datetime.now(timezone.utc)
+    thermostat = MagicMock(name="thermostat", now=now, is_ready=True)
+    entered, finish = asyncio.Event(), asyncio.Event()
+    waiting_for_idle, suspended, resume = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+    async def repair_first():
+        entered.set()
+        await finish.wait()
+        return True
+
+    underlyings = [
+        MagicMock(entity_id="climate.first", last_command_sent_datetime=now - timedelta(seconds=30), check_and_repair=AsyncMock(side_effect=repair_first)),
+        MagicMock(entity_id="number.second", last_command_sent_datetime=now - timedelta(seconds=30), check_and_repair=AsyncMock(return_value=True)),
+    ]
+    thermostat.all_underlying_entities = underlyings
+    manager = FeatureRepairIncorrectStateManager(thermostat, hass)
+    manager.post_init({CONF_REPAIR_INCORRECT_STATE: True})
+    manager._ready_start_time = now - timedelta(seconds=31)
+    manager._consecutive_repair_count = initial_count
+    wait_idle = manager._repairs_idle.wait
+
+    async def observe_idle_wait():
+        waiting_for_idle.set()
+        return await wait_idle()
+
+    async def exclusive_operation():
+        async with manager.suspend_repairs():
+            suspended.set()
+            await resume.wait()
+
+    async with asyncio.TaskGroup() as tasks:
+        check = tasks.create_task(manager.check_and_repair())
+        await entered.wait()
+        with patch.object(manager._repairs_idle, "wait", side_effect=observe_idle_wait):
+            tasks.create_task(exclusive_operation())
+            await waiting_for_idle.wait()
+            assert not suspended.is_set()
+            assert await manager.check_and_repair() is False
+            finish.set()
+            assert await check is True
+            await suspended.wait()
+
+        interrupted_count = manager._consecutive_repair_count
+        underlyings[1].check_and_repair.assert_not_awaited()
+        deferred = AsyncMock()
+        callback_started = asyncio.Event()
+
+        async def run_callback():
+            callback_started.set()
+            await manager.run_deferred_repair(deferred)
+
+        callback = tasks.create_task(run_callback())
+        await callback_started.wait()
+        assert not callback.done()
+        resume.set()
+
+    deferred.assert_awaited_once()
+    assert interrupted_count == initial_count
+
+
+async def test_suspension_waits_for_inflight_deferred_repair(hass: HomeAssistant):
+    """A climate correction already sending commands completes before exclusivity."""
+    manager = FeatureRepairIncorrectStateManager(MagicMock(), hass)
+    entered, finish = asyncio.Event(), asyncio.Event()
+    waiting_for_idle, suspended, resume = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    wait_idle = manager._repairs_idle.wait
+
+    async def repair():
+        entered.set()
+        await finish.wait()
+
+    async def observe_idle_wait():
+        waiting_for_idle.set()
+        return await wait_idle()
+
+    async def exclusive_operation():
+        async with manager.suspend_repairs():
+            suspended.set()
+            await resume.wait()
+
+    async with asyncio.TaskGroup() as tasks:
+        tasks.create_task(manager.run_deferred_repair(repair))
+        await entered.wait()
+        with patch.object(manager._repairs_idle, "wait", side_effect=observe_idle_wait):
+            tasks.create_task(exclusive_operation())
+            await waiting_for_idle.wait()
+            assert not suspended.is_set()
+            finish.set()
+            await suspended.wait()
+        resume.set()
+
+
+async def test_overlapping_checks_after_cooldown_keep_both_attempts(hass: HomeAssistant):
+    """Concurrent retry cycles do not reset the repair count more than once."""
+    now = datetime.now(timezone.utc)
+    thermostat = MagicMock(name="thermostat", now=now, is_ready=True)
+    both_entered, finish = asyncio.Event(), asyncio.Event()
+    entered = 0
+
+    async def repair():
+        nonlocal entered
+        entered += 1
+        if entered == 2:
+            both_entered.set()
+        await finish.wait()
+        return True
+
+    thermostat.all_underlying_entities = [
+        MagicMock(entity_id="switch.test", last_command_sent_datetime=now - timedelta(seconds=30), check_and_repair=AsyncMock(side_effect=repair))
+    ]
+    manager = FeatureRepairIncorrectStateManager(thermostat, hass)
+    manager.post_init({CONF_REPAIR_INCORRECT_STATE: True})
+    manager._ready_start_time = now - timedelta(seconds=31)
+    manager._consecutive_repair_count = 2 * REPAIR_MAX_ATTEMPTS - 1
+
+    async with asyncio.TaskGroup() as tasks:
+        tasks.create_task(manager.check_and_repair())
+        tasks.create_task(manager.check_and_repair())
+        await both_entered.wait()
+        finish.set()
+
+    assert manager._consecutive_repair_count == 2
+
+
+async def test_delayed_climate_correction_rechecks_mode_after_suspension(hass: HomeAssistant):
+    """A queued mode correction does not send its obsolete command after restoration."""
+    now = datetime.now(timezone.utc)
+    thermostat = MagicMock(name="thermostat", now=now, is_ready=True)
+    thermostat.external_manager = ExternalManager(thermostat)
+    thermostat.vtherm_hvac_mode = VThermHvacMode_HEAT
+    thermostat.get_underlying_hvac_mode.side_effect = lambda value: value
+    thermostat.power_manager.check_power_available = AsyncMock(return_value=(True, None))
+    manager = FeatureRepairIncorrectStateManager(thermostat, hass)
+    thermostat.repair_incorrect_state_manager = manager
+    underlying = UnderlyingClimate(hass, thermostat, "climate.test")
+    underlying._state_manager.get_state = MagicMock(return_value=State(underlying.entity_id, HVACMode.OFF))
+    scheduled = []
+    waiting = asyncio.Event()
+    wait_allowed = manager._repairs_allowed.wait
+
+    async def observe_allowed_wait():
+        waiting.set()
+        return await wait_allowed()
+
+    with (
+        patch("homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock) as service,
+        patch("custom_components.versatile_thermostat.underlyings.async_call_later", side_effect=lambda hass, delay, cb: scheduled.append(cb) or (lambda: None)),
+        patch.object(manager._repairs_allowed, "wait", side_effect=observe_allowed_wait),
+    ):
+        await underlying.set_hvac_mode(VThermHvacMode_HEAT)
+        assert len(scheduled) == 1
+        async with manager.suspend_repairs():
+            callback = asyncio.create_task(scheduled[0](None))
+            await waiting.wait()
+            service.assert_not_awaited()
+            thermostat.vtherm_hvac_mode = VThermHvacMode_OFF
+        await callback
+        service.assert_not_awaited()
+
+
+async def test_suspension_releases_after_failure_and_cancellation(hass: HomeAssistant):
+    """Failed or cancelled exclusive work does not leave repair suspended."""
+    manager = FeatureRepairIncorrectStateManager(MagicMock(), hass)
+    with pytest.raises(RuntimeError, match="operation failed"):
+        async with manager.suspend_repairs():
+            raise RuntimeError("operation failed")
+    assert manager._repairs_allowed.is_set()
+
+    suspended = asyncio.Event()
+    never = asyncio.Event()
+
+    async def exclusive_operation():
+        async with manager.suspend_repairs():
+            suspended.set()
+            await never.wait()
+
+    task = asyncio.create_task(exclusive_operation())
+    await suspended.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert manager._repairs_allowed.is_set()
+    repair = AsyncMock()
+    await manager.run_deferred_repair(repair)
+    repair.assert_awaited_once()
 
 
 @pytest.mark.parametrize("kind", ["switch", "climate", "valve", "regulation"])

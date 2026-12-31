@@ -28,16 +28,11 @@ from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
 
 from .vtherm_central_api import VersatileThermostatAPI
 from .underlyings import UnderlyingClimate
+from .hvac_action import aggregate_hvac_actions, is_active_hvac_action
 from .vtherm_hvac_mode import VThermHvacMode
 
 _LOGGER = get_vtherm_logger(__name__)
 
-HVAC_ACTION_ON = [  # pylint: disable=invalid-name
-    HVACAction.COOLING,
-    HVACAction.DRYING,
-    HVACAction.FAN,
-    HVACAction.HEATING,
-]
 
 class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
     """Representation of a base class for a Versatile Thermostat over a climate"""
@@ -58,9 +53,7 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         )
     )
 
-    def __init__(
-        self, hass: HomeAssistant, unique_id: str, name: str, entry_infos: ConfigData
-    ):
+    def __init__(self, hass: HomeAssistant, unique_id: str, name: str, entry_infos: ConfigData):
         """Initialize the thermostat over switch."""
         self._auto_regulation_mode: str | None = None
         self._regulation_algo = None
@@ -127,26 +120,34 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
     @overrides
     def calculate_hvac_action(self, under_list: list = None) -> HVACAction | None:
         """Calculate an hvac action based on the hvac_action of the list in argument"""
-        # if one not IDLE or OFF -> return it
-        # else if one IDLE -> IDLE
-        # else OFF
         if under_list is None:
             under_list = self._underlyings
 
-        one_idle = False
-        for under in under_list:
-            if (action := under.hvac_action) not in [
-                HVACAction.IDLE,
-                HVACAction.OFF,
-            ]:
-                self._attr_hvac_action = action
-                return
-            if under.hvac_action == HVACAction.IDLE:
-                one_idle = True
-        if one_idle:
-            self._attr_hvac_action = HVACAction.IDLE
-        else:
-            self._attr_hvac_action = HVACAction.OFF
+        action = aggregate_hvac_actions([under.hvac_action for under in under_list])
+        self._attr_hvac_action = action
+        return action
+
+    @property
+    def devices_calling_for_boiler(self) -> list[str]:
+        """Return active thermal underlyings eligible to call the central boiler."""
+        if self.vtherm_hvac_mode not in (
+            VThermHvacMode_HEAT,
+            VThermHvacMode_COOL,
+            VThermHvacMode_AUTO,
+        ):
+            return []
+
+        thermal_actions = (HVACAction.HEATING, HVACAction.COOLING)
+        return [
+            under.entity_id
+            for under in self._underlyings
+            if under.hvac_action in thermal_actions
+        ]
+
+    @property
+    def is_calling_for_boiler(self) -> bool:
+        """Return whether any underlying is eligible to call the central boiler."""
+        return bool(self.devices_calling_for_boiler)
 
     @property
     def _setpoint_modifiers(self) -> list:
@@ -687,7 +688,9 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         # Interpretation of hvac action
         if new_hvac_action:
             old_hvac_action = old_state.attributes.get("hvac_action") if old_state and old_state.attributes else None
-            if old_hvac_action not in HVAC_ACTION_ON and new_hvac_action in HVAC_ACTION_ON:
+            old_action_active = is_active_hvac_action(old_hvac_action)
+            new_action_active = is_active_hvac_action(new_hvac_action)
+            if not old_action_active and new_action_active:
                 self._underlying_climate_start_hvac_action_date = self.now  # self.get_last_updated_date_or_now(new_state) the event has the system date
                 self._underlying_climate_mean_power_cycle = self.power_manager.mean_cycle_power
                 _LOGGER.info(
@@ -697,7 +700,7 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
                 )
                 changes = True
 
-            if old_hvac_action in HVAC_ACTION_ON and new_hvac_action not in HVAC_ACTION_ON:
+            if old_action_active and not new_action_active:
                 self.incremente_energy()
                 changes = True
 

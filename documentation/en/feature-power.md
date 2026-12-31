@@ -1,6 +1,7 @@
 # Power Management - Load Shedding
 
 - [Power Management - Load Shedding](#power-management---load-shedding)
+  - [Sleep mode and automation migration](#sleep-mode-and-automation-migration)
   - [Example Use Case](#example-use-case)
   - [Configuring Power Management](#configuring-power-management)
 
@@ -16,6 +17,12 @@ The behavior of this feature is as follows:
 **WARNING:** This is **not a safety feature** but an optimization function to manage consumption at the expense of some heating degradation. Overconsumption is still possible depending on the frequency of your consumption sensor updates and the actual power used by your equipment. Always maintain a safety margin.
 
 For an `over_switch` VTherm controlling multiple heaters, each relay is evaluated separately. A relay whose Home Assistant state already reports heating is not counted again as marginal startup power. If that heater's consumption is not yet included in the measurement, the configured threshold may be temporarily exceeded. This software management does not replace electrical protection or protect the circuit breaker.
+
+## Sleep mode and automation migration
+
+A VTherm controlling a direct valve (`over_valve` or `over_climate` with direct valve regulation) is not load-shed while it is in sleep mode and contributes no estimated shedding gain, even if Home Assistant reports the valve as open. An open report describes observed activity; it does not prove the physical valve position or heat transfer.
+
+`device_actives` and `is_device_active` describe observed activity. If an automation used them as a proxy for central boiler demand, use `devices_calling_for_boiler` or `is_calling_for_boiler` instead. No stored configuration migration is required, but update automations and dashboards that relied on the previous relationship between observed activity and boiler demand.
 
 ## Example Use Case
 1. You have an electric meter limited to 11 kW,

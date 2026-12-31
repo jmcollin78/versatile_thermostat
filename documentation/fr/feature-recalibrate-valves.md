@@ -32,7 +32,7 @@ Le service suit ces étapes pour l'entité ciblée :
 7. Pour chaque valve : force la fermeture à 100% (valeur complémentaire sur l'entité `number`). Attend `delay_seconds`.
 8. Restaure l'état demandé initial et met à jour les états/attributs.
 
-Pendant la procédure, le système force directement les entités `number` des vannes en ignorant les seuils et protections automatiques normales (seuils d'ouverture, min/max de l'algorithme). Le service exécute l'opération en tâche de fond et renvoie immédiatement une réponse d'accusé : `{"message": "calibrage en cours"}`.
+Pendant la procédure, le système force directement les entités `number` des vannes en ignorant les seuils habituels de l'algorithme (seuils d'ouverture, min/max). Le service exécute l'opération en tâche de fond et renvoie immédiatement une réponse d'accusé : `{"message": "calibrage en cours"}`.
 
 Le délai entre chaque étape est spécifié par l'utilisateur lors de l'appel du service. La valeur par défaut est de 60 sec pour laisser le temps à la vanne de s'ouvrir ou de se fermer totalement. Le maximum est paramétré à 5 min (300 sec). Le minimum est de 30 sec.
 
@@ -79,6 +79,8 @@ Le schéma du service limite la valeur entre `30` et `300` secondes.
 
 - L'opération est exécutée en tâche de fond. L'appelant reçoit une confirmation immédiate et peut suivre la progression via les logs Home Assistant.
 - À la fin de l'opération, l'état demandé (`requested_state`) est restauré (mode HVAC, température cible et preset si présents) et les états sont mis à jour. Le _VTherm_ doit revenir à sa position initiale, à condition que les capteurs restent stables, bien sûr.
+- Pendant le recalibrage, une vanne signalée ouverte reste représentée dans `is_device_active` et `device_actives` si son ouverture dépasse la limite de fermeture configurée. `hvac_action` est forcé à `off` et aucune vanne n'est éligible à la demande de chaudière centrale avant la fin du recalibrage.
+- La réparation des états incorrects est suspendue jusqu'à la restauration de l'état, puis reprend selon ses délais et pauses habituels. Les corrections différées des climates attendent la fin de la restauration. Les autres protections restent actives.
 
 ## Exemples d'automatisation
 

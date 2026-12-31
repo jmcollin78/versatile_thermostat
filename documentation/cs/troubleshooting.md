@@ -9,6 +9,9 @@ S diagnostikou či vysvětlením situace nebo vyhledáváním v dokumentaci vám
   - [Centrální kotel nefunguje](#centrální-kotel-nefunguje)
   - [Topí jen první radiátor](#topí-jen-první-radiátor)
   - [Procento VTherm a stupeň otevření ventilu se liší](#procento-vtherm-a-stupeň-otevření-ventilu-se-liší)
+    - [Které hodnoty porovnat?](#které-hodnoty-porovnat)
+    - [Jak fungují prahy ventilu](#jak-fungují-prahy-ventilu)
+    - [Hledání příčiny rozdílu](#hledání-příčiny-rozdílu)
   - [Radiátor topí, i když je překročena cílová teplota, nebo netopí, když je teplota místnosti výrazně pod cílem](#radiátor-topí-i-když-je-překročena-cílová-teplota-nebo-netopí-když-je-teplota-místnosti-výrazně-pod-cílem)
     - [Typ `over_switch` nebo `over_valve`](#typ-over_switch-nebo-over_valve)
     - [Typ `over_climate`](#typ-over_climate)
@@ -129,19 +132,61 @@ To je zcela normální a záměrné. Je to popsáno zde: [Pro termostat typu ```
 
 ## Procento VTherm a stupeň otevření ventilu se liší
 
-U VTherm typu `over_climate` s přímým řízením ventilu představuje atribut `valve_open_percent` nezpracovaný požadavek vypočítaný integrací VTherm. Stupeň otevření odeslaný ventilu se může lišit: nastavení ventilu (`opening_threshold`, `max_closing_degree`, `minimum_opening_degrees` a `max_opening_degrees`) tento požadavek upravují podle zvolené kalibrace.
+Tato část platí pro VTherm `over_valve` a `over_climate` s **přímým řízením ventilu**. U `over_climate` bez přímého řízení ovládá ventil podkladové zařízení `climate`; zde popsané prahy ventilu se nepoužijí.
 
-Existuje také souvislost mezi regulačním prahem a prahem otevření: `regulation_threshold` se použije jako minimální práh otevření, pokud je vyšší než nakonfigurovaný `opening_threshold`. I při výchozích hodnotách ostatních nastavení ventilu (0 až 100) proto může nenulový regulační práh požadavek změnit. Například při prahu 5 % může požadavek VTherm 12 % vést k odeslání stupně otevření 7 %. Při hodnotě 0 % jsou v této konfiguraci obě hodnoty shodné.
+Rozdíl mezi požadavkem VTherm, příkazem ventilu, hlášeným otevřením a `hvac_action` nemusí znamenat problém: tyto hodnoty vyjadřují různé věci.
 
-Tento rozdíl je očekávaný a sám o sobě neznamená, že je ventil zaseknutý nebo špatně kalibrovaný. Než spustíte upozornění založené pouze na porovnání těchto dvou hodnot, zkontrolujte nakonfigurované prahy a limity. Nastavení `regulation_threshold` na 0 může při neutrálních ostatních nastaveních obnovit shodu, ale omezí filtrování malých změn a může zvýšit počet odeslaných příkazů. Podrobnosti o nastavení najdete v části [samoregulace s přímým řízením ventilu](self-regulation.md#samo-regulace-přímým-ovládáním-ventilu).
+### Které hodnoty porovnat?
+
+V **Nástroje pro vývojáře > Stavy** vyhledejte entitu `climate` termostatu VTherm a nakonfigurované podkladové entity. Zaznamenejte hodnoty ve stejný okamžik a prohlédněte jejich historii kolem pozorovaného rozdílu:
+
+| Hodnota | Význam |
+| --- | --- |
+| `hvac_mode` | Režim termostatu (`heat`, `cool`, `off`...). Sám o sobě neznamená, že je ventil aktivní. |
+| `on_percent` | Požadavek výkonu algoritmu mezi 0 a 1: `0.4` odpovídá 40 %. |
+| `valve_open_percent` | Procento požadavku zachované VTherm po filtrování, před převodem podle nastavení jednotlivých ventilů. Nemusí se rovnat odeslanému ani hlášenému otevření. |
+| `last_sent_opening_value` | Poslední hodnota otevření odeslaná pro ventil nebo zpracovaná jiným způsobem. U přímého řízení `over_climate` je v `vtherm_over_climate_valve.underlying_valves`; u `over_valve` s nastavením řízení ventilu v `vtherm_over_valve.underlying_valves`. |
+| Stav entity `number` pro otevření | Otevření hlášené integrací zařízení do Home Assistant. Samo o sobě nezaručuje skutečnou mechanickou polohu ani průtok vody. Zkontrolujte také atributy `min` a `max`. |
+| `hvac_action` | Aktivita odvozená VTherm z pozorovaných stavů, například `heating`, `cooling`, `idle` nebo `off`. Neměří přímo vyrobené teplo. |
+| `specific_states` | Porovnejte `should_device_be_active` s `is_device_active` a zkontrolujte `device_actives`, `devices_calling_for_boiler`, `messages`, `hvac_off_reason` a `is_sleeping`. Seznamy určují příslušná zařízení. |
+
+U `over_climate` s přímým řízením zkontrolujte také **režim** a `hvac_action` zařízení `climate` přiřazeného ke každému ventilu. Při více ventilech porovnejte jednotlivé entity: minimální a maximální hodnoty odpovídají pořadí podkladových zařízení a stejný požadavek může vést k různému otevření.
+
+### Jak fungují prahy ventilu
+
+| Nastavení | Účinek |
+| --- | --- |
+| Regulační práh (`auto_regulation_dpercent`, též `regulation_threshold`) | Filtruje malé změny požadavku; nový požadavek pod prahem se nastaví na nulu. U `over_climate` s přímým řízením také zvýší efektivní práh otevření, pokud je vyšší než nastavený práh. Efektivní hodnota je v `vtherm_over_climate_valve.valve_regulation.opening_threshold_degree`. |
+| Minimální doba regulace (`auto_regulation_period_min`) | Může oddálit změnu zachovaného požadavku. Porovnejte `last_calculation_timestamp`; některé vynucené příkazy toto čekání obcházejí. |
+| Práh otevření (`opening_threshold_degree`, též `opening_threshold`) | Kladný požadavek **pod** tímto prahem používá zavřenou polohu. Při rovnosti převod použije rozsah otevření. Práh se vztahuje k požadavku, nikoli přímo k pozorovanému otevření. |
+| Maximální zavření (`max_closing_degree`) | Zavřená poloha odpovídá `100 - max_closing_degree`: při hodnotě 90 může být otevření 10 % normální i bez požadavku. |
+| Minimální a maximální otevření (`min_opening_degrees` a `max_opening_degrees`) | Určují rozsah převodu pro každý ventil. Převod interpoluje mezi těmito mezemi, respektuje i dolní mez zavření a výsledek zaokrouhluje; nejde jen o přičtení minima nebo omezení maxima. Mohou se uplatnit i meze entity. |
+
+Například u jednoho ventilu s efektivním prahem otevření 5 %, minimem 0 %, maximem 100 % a maximálním zavřením 100 % vede zachovaný požadavek 12 % k příkazu otevření asi 7 %. Při stejných mezích a prahu 0 % by příkaz činil 12 %. Nastavení regulačního prahu na 0 může rozdíl zmenšit, ale také zvýšit počet příkazů: před změnou nastavení zohledněte své zařízení.
+
+Další příklad: při `max_closing_degree` 80 je dolní mez 20 %. Požadavek pod prahem tedy může vést k otevření 20 %, přestože je ventil považován za neaktivní. I při rovnosti s prahem otevření může příkaz zůstat na této mezi, pokud ji vypočtený převod nepřekročí.
+
+### Hledání příčiny rozdílu
+
+1. **Vypočtený požadavek a `valve_open_percent` se liší**: zkontrolujte regulační práh, dobu regulace a čas poslední regulace. Malá změna může být odfiltrována a příkaz odložen. Zkontrolujte také omezení výkonu a bezpečnostní režimy či omezení uvedená v `specific_states.messages`.
+2. **`valve_open_percent` a příkaz se liší**: zkontrolujte **efektivní** práh otevření, maximální zavření, minimální a maximální otevření daného ventilu a meze `min` a `max` jeho entity. Rozdíl může být běžným výsledkem výše uvedeného převodu. Při přímém řízení může příkaz ventilu také upravit nebo převzít plugin.
+3. **Příkaz a stav entity otevření se liší**: ověřte správnou konfiguraci entity a zda není `unknown` ani `unavailable`. Prohlédněte historii a poskytněte zařízení čas na přijetí a nahlášení příkazu. Zkontrolujte také komunikaci, automatizace či pluginy působící na entitu a logy integrace zařízení. Shoda stavu `number` s příkazem nedokazuje mechanický pohyb ventilu.
+4. **Ventil je otevřený, ale `hvac_action` je `idle` nebo `off`**: porovnejte hlášené otevření s `100 - max_closing_degree`. Při této hodnotě nebo pod ní není ventil považován za aktivní, i když není na 0 %. U `over_valve` může tuto mez aktivity zvýšit minimum entity. Zkontrolujte také režim, `is_sleeping` a při přímém řízení režim přiřazeného `climate`. V režimu spánku může VTherm požadovat otevření a zároveň zobrazovat `off`; během rekalibrace ventilů s přímým řízením se také zobrazuje `off`.
+5. **`hvac_action` je `heating` nebo `cooling`, ale požadavek vypadá malý nebo nulový**: aktivita závisí na **hlášeném** otevření, nejen na aktuálním požadavku. Příkaz zavření může čekat nebo nebyl proveden. Porovnejte hodnoty v historii. Při přímém řízení se může lišit i `hvac_action` podkladového `climate` od hodnoty VTherm, který zohledňuje hlášené otevření a režim `climate`; některá zařízení hodnotí vlastní aktivitu podle vnitřní teploty.
+6. **Ventil je aktivní, ale centrální kotel se nespustí**: pozorovaná aktivita a požadavek kotle se liší. Při přímém řízení vyžaduje požadavek kotle mimo jiné režim VTherm `heat` nebo `cool`, kladný vypočtený požadavek, aktivní ventil a přiřazené `climate`, které není známé jako `off`. Porovnejte `device_actives` a `devices_calling_for_boiler` a poté zkontrolujte účast VTherm a prahy kotle v [části o centrálním kotli](#centrální-kotel-nefunguje).
+7. **Hodnoty zůstávají nesourodé nebo nedostupné**: zkontrolujte atributy VTherm `is_ready`, `not_initialized_entities` a `unavailable_underlying_entities`. Zaznamenejte typ VTherm, nastavení, hodnoty a časy a potom [stáhněte logy](feature-logs-collector.md) z daného období. Před sdílením odstraňte osobní údaje.
+
+Podrobnosti o konfiguraci najdete v části [`over_valve`](over-valve.md#řízení-otevření-ventilu) nebo [přímé řízení ventilu](self-regulation.md#samo-regulace-přímým-ovládáním-ventilu).
 
 ## Radiátor topí, i když je překročena cílová teplota, nebo netopí, když je teplota místnosti výrazně pod cílem
 
 ### Typ `over_switch` nebo `over_valve`
-U VTherm typu `over_switch` nebo `over_valve` tento problém jednoduše indikuje, že parametry algoritmu TPI nejsou správně nakonfigurované. Viz [Algoritmus TPI](#algoritmus-tpi) pro optimalizaci nastavení.
+U VTherm `over_switch` nebo `over_valve` zkontrolujte naměřené teploty, vypočtený požadavek a nastavení algoritmu. Pro nastavení TPI viz [algoritmus TPI](algorithms.md). U ventilu zkontrolujte také [rozdíly mezi požadavkem a otevřením](#procento-vtherm-a-stupeň-otevření-ventilu-se-liší).
 
 ### Typ `over_climate`
-U VTherm typu `over_climate` je regulace řešena přímo podkladovým `climate` a VTherm mu jednoduše předává setpointy. Takže pokud radiátor topí, i když je překročena cílová teplota, je pravděpodobné, že jeho vnitřní měření teploty je zkreslené. To se často stává u TRV a reverzibilních klimatizací, které mají vnitřní teplotní senzor, buď příliš blízko topného prvku (takže je v zimě příliš chladno).
+Při přímém řízení ventilu nejprve zkontrolujte [rozdíly mezi požadavkem a otevřením](#procento-vtherm-a-stupeň-otevření-ventilu-se-liší).
+
+Bez přímého řízení ventilu se podkladové `climate` reguluje samo podle cílové teploty zaslané VTherm. Pokud radiátor topí nad cílovou teplotou, zkontrolujte vnitřní měření zařízení: může se lišit od teploty v místnosti, zejména je-li senzor blízko topného prvku.
 
 Příklady diskusí na tato témata: [#348](https://github.com/jmcollin78/versatile_thermostat/issues/348), [#316](https://github.com/jmcollin78/versatile_thermostat/issues/316), [#312](https://github.com/jmcollin78/versatile_thermostat/discussions/312), [#278](https://github.com/jmcollin78/versatile_thermostat/discussions/278)
 

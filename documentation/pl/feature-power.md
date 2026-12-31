@@ -1,6 +1,7 @@
 # Zarządzanie energią i redukcja obciążenia
 
 - [Zarządzanie energią i redukcja obciążenia](#power-management---load-shedding)
+    - [Tryb uśpienia i migracja automatyzacji](#tryb-uśpienia-i-migracja-automatyzacji)
     - [Przykład użycia:](#example-use-case)
   - [Konfiguracja zarządzania energią](#configuring-power-management)
 
@@ -15,6 +16,12 @@ Zachowanie tej funkcji jest następujące:
 **Ostrzeżenie:** To nie jest **funkcja bezpieczeństwa**, lecz mechanizm optymalizacji zużycia energii kosztem pewnego pogorszenia ogrzewania. Nadmierne zużycie energii nadal jest możliwe, w zależności od częstotliwości aktualizacji czujnika zużycia oraz rzeczywistej mocy pobieranej przez urządzenia. Zawsze należy zachować margines bezpieczeństwa.
 
 W termostacie _VTherm_ typu `over_switch` sterującym wieloma grzejnikami każdy przekaźnik jest oceniany osobno. Przekaźnik, którego stan w Home Assistant wskazuje już grzanie, nie dodaje krańcowej mocy rozruchowej. Pomiar może być opóźniony: jeśli pobór mocy tego grzejnika nie jest jeszcze w nim uwzględniony, skonfigurowany próg może zostać tymczasowo przekroczony. Ta funkcja programowa nie zastępuje zabezpieczenia elektrycznego i nie chroni wyłącznika nadprądowego.
+
+## Tryb uśpienia i migracja automatyzacji
+
+Termostat VTherm bezpośrednio sterujący zaworem (`over_valve` lub `over_climate` z bezpośrednią regulacją zaworu) nie jest odłączany w ramach redukcji obciążenia w trybie uśpienia i nie zwiększa szacowanego zysku z redukcji, nawet jeśli Home Assistant zgłasza otwarty zawór. Taki odczyt opisuje obserwowaną aktywność; nie potwierdza fizycznego położenia zaworu ani przepływu ciepła.
+
+`device_actives` i `is_device_active` opisują obserwowaną aktywność. Jeśli automatyzacja używa ich jako wskaźnika zapotrzebowania na centralny kocioł, zamiast nich użyj `devices_calling_for_boiler` lub `is_calling_for_boiler`. Migracja zapisanej konfiguracji nie jest wymagana, ale zaktualizuj automatyzacje i pulpity, które opierały się na dotychczasowym powiązaniu obserwowanej aktywności z zapotrzebowaniem na kocioł.
 
 ### Przykład użycia:
 1. Masz licznik energii elektrycznej ograniczony do 11 kW,
