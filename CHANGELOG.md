@@ -4,6 +4,10 @@ All notable changes to Versatile Thermostat are recorded in this file. It is the
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow `MAJOR.MINOR.PATCH`. Versions are listed newest first. The published releases, their assets, the complete list of merged pull requests and the comparison links between versions are on the [GitHub releases page](https://github.com/jmcollin78/versatile_thermostat/releases/).
 
+## [Unreleased]
+
+- **Window detection**: add an optional setting to discard direct start requests while the window turn-off action is active.
+
 ## [14.0.0-beta1] - 2026-12-30
 
 > **Breaking changes & compatibility warnings**:

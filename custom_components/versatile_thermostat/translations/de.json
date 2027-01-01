@@ -176,7 +176,8 @@
           "window_auto_close_threshold": "Untere Temperaturabfallschwelle zum Beenden der automatischen Erkennung (in °/Stunden)",
           "window_auto_max_duration": "Maximale Dauer einer automatischen Abschaltung (in min)",
           "use_window_central_config": "Zentrale Fensteröffnungskonfiguration verwenden",
-          "window_action": "Aktion"
+          "window_action": "Aktion",
+          "window_block_start_requests": "Startanforderungen bei offenem Fenster blockieren"
         },
         "data_description": {
           "window_sensor_entity_id": "Leer lassen, wenn kein Fenstersensor verhanden ist und/oder die automatische Erkennung genutzt werden soll",
@@ -186,7 +187,8 @@
           "window_auto_close_threshold": "Empfohlener Wert: 0. Leer lassen, wenn die automatische Erkennung nicht verwendet wird.",
           "window_auto_max_duration": "Empfohlener Wert: 60 (eine Stunde). Leer lassen, wenn die automatische Erkennung nicht verwendet wird",
           "use_window_central_config": "Bei aktivieren dieser Option wird die zentrale Fensterkonfiguration verwenden. Abwählen, um eine spezifische Konfiguration für Fensteröffnung bei diesem VTherm zu verwenden",
-          "window_action": "Auszuführende Aktion, wenn das Fenster als offen erkannt wird"
+          "window_action": "Auszuführende Aktion, wenn das Fenster als offen erkannt wird",
+          "window_block_start_requests": "Wenn die Fensteraktion den Thermostat ausschaltet, werden direkte Startanforderungen bei ausgeschaltetem angefordertem Modus verworfen. Standardmäßig deaktiviert."
         }
       },
       "motion": {
@@ -526,7 +528,8 @@
           "window_auto_close_threshold": "Untere Temperaturabfallschwelle für das Ende der automatischen Erkennung (in °/Stunden)",
           "window_auto_max_duration": "Maximale Dauer einer automatischen Abschaltung (in Minuten)",
           "use_window_central_config": "Zentrale Fensteröffnungskonfiguration verwenden",
-          "window_action": "Aktion"
+          "window_action": "Aktion",
+          "window_block_start_requests": "Startanforderungen bei offenem Fenster blockieren"
         },
         "data_description": {
           "window_sensor_entity_id": "Leer lassen, wenn kein Fenstersensor vorhanden ist, dafür aber die automatische Erkennung verwendet werden soll.",
@@ -536,7 +539,8 @@
           "window_auto_close_threshold": "Empfohlener Wert: 0. Das Feld leer lassen, wenn die automatische Erkennung nicht verwendet wird.",
           "window_auto_max_duration": "Empfohlener Wert: 60 (1 Stunde). Das Feld leer lassen, wenn die automatische Erkennung nicht verwendet wird",
           "use_window_central_config": "Ist diese Option aktiviert, wird die zentrale Konfiguration verwendet. Wenn deaktiviert, sind Attribute einzugeben, um eine spezifische Öffnungskonfiguration zu verwenden",
-          "window_action": "Aktion, die ausgeführt werden soll, wenn öffnen erkannt wird"
+          "window_action": "Aktion, die ausgeführt werden soll, wenn öffnen erkannt wird",
+          "window_block_start_requests": "Wenn die Fensteraktion den Thermostat ausschaltet, werden direkte Startanforderungen bei ausgeschaltetem angefordertem Modus verworfen. Standardmäßig deaktiviert."
         }
       },
       "motion": {

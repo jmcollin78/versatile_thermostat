@@ -177,7 +177,8 @@
                     "window_auto_close_threshold": "Soglia di aumento della temperatura per il rilevamento automatico della chiusura della finestra (in °/ora)",
                     "window_auto_max_duration": "Durata massima del rilevamento automatico della finestra aperta (in min.)",
                     "use_window_central_config": "Uitilizzare Configurazione centralizzata della finestra",
-                    "window_action": "Azione"
+                    "window_action": "Azione",
+                    "window_block_start_requests": "Blocca le richieste di avvio con finestra aperta"
                 },
                 "data_description": {
                     "window_sensor_entity_id": "Lasciare vuoto se non si desidera utilizzare alcun sensore finestra e si desidera utilizzare il rilevamento automatico",
@@ -187,7 +188,8 @@
                     "window_auto_close_threshold": "Valore consigliato: 0. Lasciare vuoto se non si utilizza il rilevamento automatico dell'apertura della finestra",
                     "window_auto_max_duration": "Valore consigliato: 60 (1 ora). Lasciare vuoto se non si utilizza il rilevamento automatico dell'apertura della finestra",
                     "use_window_central_config": "Selezionare per utilizzare la configurazione centralizzata della finestra. Deselezionare per utilizzare una configurazione della finestra specifica per questo VTherm",
-                    "window_action": "Azione da eseguire se la finestra viene rilevata come aperta"
+                    "window_action": "Azione da eseguire se la finestra viene rilevata come aperta",
+                    "window_block_start_requests": "Quando l'azione finestra spegne il termostato, ignora le richieste dirette di avvio se la modalità richiesta è spenta. Disattivato per impostazione predefinita."
                 }
             },
             "motion": {
@@ -528,7 +530,8 @@
                     "window_auto_close_threshold": "Soglia di aumento della temperatura per il rilevamento automatico della chiusura della finestra (in °/ora)",
                     "window_auto_max_duration": "Durata massima del rilevamento automatico della finestra aperta (in min.)",
                     "use_window_central_config": "Uitilizzare Configurazione centralizzata della finestra",
-                    "window_action": "Azione"
+                    "window_action": "Azione",
+                    "window_block_start_requests": "Blocca le richieste di avvio con finestra aperta"
                 },
                 "data_description": {
                     "window_sensor_entity_id": "Lasciare vuoto se non si desidera utilizzare alcun sensore finestra e si desidera utilizzare il rilevamento automatico",
@@ -538,7 +541,8 @@
                     "window_auto_close_threshold": "Valore consigliato: 0. Lasciare vuoto se non si utilizza il rilevamento automatico dell'apertura della finestra",
                     "window_auto_max_duration": "Valore consigliato: 60 (1 ora). Lasciare vuoto se non si utilizza il rilevamento automatico dell'apertura della finestra",
                     "use_window_central_config": "Selezionare per utilizzare la configurazione avanzata centrale. Deselezionare per utilizzare una configurazione avanzata specifica per questo VTherm..",
-                    "window_action": "Azione da eseguire se la finestra viene rilevata come aperta"
+                    "window_action": "Azione da eseguire se la finestra viene rilevata come aperta",
+                    "window_block_start_requests": "Quando l'azione finestra spegne il termostato, ignora le richieste dirette di avvio se la modalità richiesta è spenta. Disattivato per impostazione predefinita."
                 }
             },
             "motion": {

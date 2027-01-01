@@ -176,7 +176,8 @@
                     "window_auto_close_threshold": "Práh zvýšení teploty pro ukončení automatické detekce (v °/hodina)",
                     "window_auto_max_duration": "Maximální doba automatické detekce otevřeného okna (v min)",
                     "use_window_central_config": "Použít centrální konfiguraci oken",
-                    "window_action": "Akce"
+                    "window_action": "Akce",
+                    "window_block_start_requests": "Blokovat požadavky na spuštění při otevřeném okně"
                 },
                 "data_description": {
                     "window_sensor_entity_id": "Ponechte prázdné, pokud se nemá používat senzor okna a má se používat automatická detekce",
@@ -186,7 +187,8 @@
                     "window_auto_close_threshold": "Doporučená hodnota: 0. Ponechte prázdné, pokud se automatická detekce otevřeného okna nepoužívá",
                     "window_auto_max_duration": "Doporučená hodnota: 60 (jedna hodina). Ponechte prázdné, pokud se automatická detekce otevřeného okna nepoužívá",
                     "use_window_central_config": "Vyberte pro použití centrální konfigurace oken. Odškrtněte pro použití specifické konfigurace oken pro tento VTherm",
-                    "window_action": "Akce, která se má provést při detekci otevřeného okna"
+                    "window_action": "Akce, která se má provést při detekci otevřeného okna",
+                    "window_block_start_requests": "Když akce okna vypne termostat, přímé požadavky na spuštění při vypnutém požadovaném režimu se zahodí. Ve výchozím stavu vypnuto."
                 }
             },
             "motion": {
@@ -526,7 +528,8 @@
                     "window_auto_close_threshold": "Práh zvýšení teploty pro ukončení automatické detekce (v °/hodina)",
                     "window_auto_max_duration": "Maximální doba automatické detekce otevřeného okna (v min)",
                     "use_window_central_config": "Použít centrální konfiguraci oken",
-                    "window_action": "Akce"
+                    "window_action": "Akce",
+                    "window_block_start_requests": "Blokovat požadavky na spuštění při otevřeném okně"
                 },
                 "data_description": {
                     "window_sensor_entity_id": "Ponechte prázdné, pokud se nemá používat senzor okna a má se používat automatická detekce",
@@ -536,6 +539,7 @@
                     "window_auto_max_duration": "Doporučená hodnota: 60 (jedna hodina). Ponechte prázdné, pokud se automatická detekce otevřeného okna nepoužívá",
                     "use_window_central_config": "Zaškrtněte pro použití centrální konfigurace oken. Odšktněte pro použití specifické konfigurace oken pro tento VTherm",
                     "window_action": "Akce, která se má provést při detekci otevřeného okna",
+                    "window_block_start_requests": "Když akce okna vypne termostat, přímé požadavky na spuštění při vypnutém požadovaném režimu se zahodí. Ve výchozím stavu vypnuto.",
                     "window_auto_open_threshold": "Doporučená hodnota: mezi 3 a 10. Pokud není použita automatická detekce otevření okna, ponechte prázdné"
                 }
             },

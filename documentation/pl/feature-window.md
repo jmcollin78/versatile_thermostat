@@ -30,6 +30,8 @@ Podobnie, gdy detektor wykryje zamknięcie:
 1. termostat czeka określony czas.
 2. jeśli okno jest nadal zamknięte po upływie tego czasu, wówczas przywracany jest z pamięci zapisany wcześniej, poprzedni stan termostatu (ogrzewanie/chłodzenie, aktualne ustawienia, temperatura docelowa, itp.)
 
+Opcja **Blokuj żądania uruchomienia przy otwartym oknie** jest domyślnie wyłączona i można ją ustawić lokalnie lub odziedziczyć z centralnej konfiguracji okien. Gdy opcja jest włączona i aktywna jest akcja okna _Wyłącz_, VTherm odrzuca bezpośrednie żądanie uruchomienia, jeśli żądany tryb jest wyłączony. Połączone żądanie uruchomienia i zmiany temperatury jest odrzucane w całości. Samodzielna zmiana temperatury i jawne żądanie wyłączenia są akceptowane. Tryb aktywny żądany przed otwarciem okna może zostać wznowiony po zakończeniu detekcji. Reguła używa przetworzonego stanu okna, uwzględnia opóźnienie zamknięcia i detekcję automatyczną oraz respektuje obejście okna.
+
 ## Tryb `Auto`
 W trybie `auto` konfiguracja wygląda następująco:
 

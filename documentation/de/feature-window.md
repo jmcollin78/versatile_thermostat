@@ -30,6 +30,8 @@ Wenn der Melder auf offen schaltet:
 1. _VTherm_ wartet die angegebene Wartezeit ab.
 2. Wenn das Fenster nach der Verzögerung immer noch geschlossen ist, wird der Zustand vor dem Öffnen des Fensters wiederhergestellt.
 
+Die Option **Startanforderungen bei offenem Fenster blockieren** ist standardmäßig deaktiviert und kann lokal oder über die zentrale Fensterkonfiguration eingestellt werden. Ist sie aktiviert und die Fensteraktion _Ausschalten_ aktiv, verwirft VTherm eine direkte Startanforderung, wenn der angeforderte Modus ausgeschaltet ist. Eine kombinierte Start- und Temperaturanforderung wird vollständig verworfen. Reine Temperaturanforderungen und ausdrückliche Ausschaltanforderungen werden angenommen. Ein bereits vor dem Öffnen angeforderter aktiver Modus kann nach Ende der Erkennung fortgesetzt werden. Die Regel verwendet den verarbeiteten Fensterzustand einschließlich Schließverzögerung und automatischer Erkennung und berücksichtigt den Fenster-Bypass.
+
 ## Auto-Modus
 Im Automatikmodus sieht die Konfiguration wie folgt aus:
 

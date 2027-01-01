@@ -30,7 +30,7 @@ from vtherm_api.log_collector import get_vtherm_logger
 from .const import *  # pylint: disable=wildcard-import, unused-wildcard-import
 from .commons import write_event_log
 from .commons_type import ConfigData
-from .vtherm_hvac_mode import VThermHvacMode
+from .vtherm_hvac_mode import VThermHvacMode, VThermHvacMode_OFF
 
 from .base_manager import BaseFeatureManager
 from .open_window_algorithm import WindowOpenDetectionAlgorithm
@@ -60,6 +60,7 @@ class FeatureWindowManager(BaseFeatureManager):
         self._window_auto_algo: WindowOpenDetectionAlgorithm = None
         self._is_window_bypass: bool = False
         self._window_action: str = None
+        self._block_start_requests = False
         self._window_delay_sec: int | None = 0
         self._window_off_delay_sec: int | None = 0
         self._is_configured: bool = False
@@ -76,6 +77,7 @@ class FeatureWindowManager(BaseFeatureManager):
         self._window_state = STATE_UNAVAILABLE
 
         self._window_sensor_entity_id = entry_infos.get(CONF_WINDOW_SENSOR)
+        self._block_start_requests = entry_infos.get(CONF_WINDOW_BLOCK_START_REQUESTS, False)
         self._window_delay_sec = entry_infos.get(CONF_WINDOW_DELAY)
         # default is the WINDOW_ON delay if not configured
         self._window_off_delay_sec = entry_infos.get(CONF_WINDOW_OFF_DELAY, self._window_delay_sec)
@@ -395,6 +397,7 @@ class FeatureWindowManager(BaseFeatureManager):
                         "window_state": self.window_state,
                         "window_auto_state": self.window_auto_state,
                         "window_action": self.window_action,
+                        CONF_WINDOW_BLOCK_START_REQUESTS: self._block_start_requests,
                         "is_window_bypass": self._is_window_bypass,
                         "window_sensor_entity_id": self._window_sensor_entity_id,
                         "window_delay_sec": self._window_delay_sec,
@@ -455,6 +458,16 @@ class FeatureWindowManager(BaseFeatureManager):
         return self._is_configured and (
             self._window_state == STATE_ON or self._window_auto_state == STATE_ON
         ) and not self._is_window_bypass
+
+    def blocks_start_request(self, hvac_mode: VThermHvacMode | str) -> bool:
+        """Return whether window turn-off blocks a direct request to start from off."""
+        return (
+            self._block_start_requests
+            and self._window_action == CONF_WINDOW_TURN_OFF
+            and self.is_window_detected
+            and self._vtherm.requested_hvac_mode == VThermHvacMode_OFF
+            and hvac_mode != VThermHvacMode_OFF
+        )
 
     @property
     def window_sensor_entity_id(self) -> bool:

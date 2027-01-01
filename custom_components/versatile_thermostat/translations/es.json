@@ -176,7 +176,8 @@
           "window_auto_close_threshold": "Umbral de aumento de temperatura para finalizar la detección automática (°/h)",
           "window_auto_max_duration": "Duración máxima de la detección automática de ventana abierta (minutos)",
           "use_window_central_config": "Usar la configuración central de ventanas",
-          "window_action": "Acción"
+          "window_action": "Acción",
+          "window_block_start_requests": "Bloquear pedidos de encendido con la ventana abierta"
         },
         "data_description": {
           "window_sensor_entity_id": "Déjalo vacío si no vas a utilizar un sensor de ventana y quieres usar la detección automática.",
@@ -186,7 +187,8 @@
           "window_auto_close_threshold": "Valor recomendado: 0. Déjalo vacío si no utilizas la detección automática de ventanas abiertas.",
           "window_auto_max_duration": "Valor recomendado: 60 (una hora). Déjalo vacío si no utilizas la detección automática de ventanas abiertas.",
           "use_window_central_config": "Marca esta opción para usar la configuración central de ventanas. Desmárcala para usar una configuración específica en este VTherm.",
-          "window_action": "Acción que se realizará al detectar una ventana abierta"
+          "window_action": "Acción que se realizará al detectar una ventana abierta",
+          "window_block_start_requests": "Cuando la acción de ventana apaga el termostato, descarta pedidos directos de encendido si el modo solicitado está apagado. Desactivado por defecto."
         }
       },
       "motion": {
@@ -526,7 +528,8 @@
           "window_auto_close_threshold": "Umbral de aumento de temperatura para finalizar la detección automática (°/h)",
           "window_auto_max_duration": "Duración máxima de la detección automática de ventana abierta (minutos)",
           "use_window_central_config": "Usar la configuración central de ventanas",
-          "window_action": "Acción"
+          "window_action": "Acción",
+          "window_block_start_requests": "Bloquear pedidos de encendido con la ventana abierta"
         },
         "data_description": {
           "window_sensor_entity_id": "Déjalo vacío si no vas a utilizar un sensor de ventana y quieres usar la detección automática.",
@@ -536,7 +539,8 @@
           "window_auto_close_threshold": "Valor recomendado: 0. Déjalo vacío si no utilizas la detección automática de ventanas abiertas.",
           "window_auto_max_duration": "Valor recomendado: 60 (una hora). Déjalo vacío si no utilizas la detección automática de ventanas abiertas.",
           "use_window_central_config": "Marca esta opción para usar la configuración central de ventanas. Desmárcala para usar una configuración específica en este VTherm.",
-          "window_action": "Acción que debe realizarse al detectar una ventana abierta"
+          "window_action": "Acción que debe realizarse al detectar una ventana abierta",
+          "window_block_start_requests": "Cuando la acción de ventana apaga el termostato, descarta pedidos directos de encendido si el modo solicitado está apagado. Desactivado por defecto."
         }
       },
       "motion": {

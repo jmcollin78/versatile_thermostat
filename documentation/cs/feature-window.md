@@ -30,6 +30,8 @@ Podobně, když detektor přepne na zavřeno:
 1. _VTherm_ čeká specifikované zpoždění.
 2. Pokud je okno stále zavřené po zpoždění, stav před otevřením okna je obnoven.
 
+Volba **Blokovat požadavky na spuštění při otevřeném okně** je ve výchozím stavu vypnutá a lze ji nastavit místně nebo převzít z centrální konfigurace okna. Je-li zapnutá a aktivní akce okna _Vypnout_, VTherm zahodí přímý požadavek na spuštění, pokud je požadovaný režim vypnutý. Kombinovaný požadavek na spuštění a změnu teploty se zahodí celý. Samostatná změna teploty i výslovný požadavek na vypnutí jsou přijaty. Aktivní režim požadovaný před otevřením okna může po ukončení detekce pokračovat. Pravidlo používá vyhodnocený stav okna včetně zpoždění zavření a automatické detekce a respektuje obejití okna.
+
 ## Auto režim
 V auto režimu je konfigurace následující:
 

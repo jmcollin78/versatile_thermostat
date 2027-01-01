@@ -176,7 +176,8 @@
           "window_auto_close_threshold": "Próg wzrostu temperatury dla automatycznej detekcji zamknięcia okna (w °/godz.)",
           "window_auto_max_duration": "Maksymalny czas trwania detekcji otwarcia okna (w min)",
           "use_window_central_config": "Użyj centralnej konfiguracji okna",
-          "window_action": "Akcja"
+          "window_action": "Akcja",
+          "window_block_start_requests": "Blokuj żądania uruchomienia przy otwartym oknie"
         },
         "data_description": {
           "window_sensor_entity_id": "Pozostaw puste, jeśli nie chcesz używać sensora okna i chcesz użyć automatycznej detekcji",
@@ -186,7 +187,8 @@
           "window_auto_close_threshold": "Zalecana wartość: 0. Pozostaw puste, jeśli automatyczna detekcja otwarcia okna nie jest używana",
           "window_auto_max_duration": "Zalecana wartość: 60 (w min.). Pozostaw puste, jeśli automatyczna detekcja otwarcia okna nie jest używana",
           "use_window_central_config": "Wybierz, aby użyć centralnej konfiguracji okna. Wyłącz wybór, aby użyć konfiguracji okna dedykowanej dla tego termostatu",
-          "window_action": "Akcja do wykonania, gdy wykryte zostanie otwarcie okna"
+          "window_action": "Akcja do wykonania, gdy wykryte zostanie otwarcie okna",
+          "window_block_start_requests": "Gdy akcja okna wyłącza termostat, odrzucaj bezpośrednie żądania uruchomienia przy wyłączonym żądanym trybie. Domyślnie wyłączone."
         }
       },
       "motion": {
@@ -526,7 +528,8 @@
           "window_auto_close_threshold": "Próg wzrostu temperatury dla automatycznej detekcji zamknięcia okna (w °/godz.)",
           "window_auto_max_duration": "Maksymalny czas trwania detekcji otwarcia okna (w min)",
           "use_window_central_config": "Użyj centralnej konfiguracji okna",
-          "window_action": "Akcja"
+          "window_action": "Akcja",
+          "window_block_start_requests": "Blokuj żądania uruchomienia przy otwartym oknie"
         },
         "data_description": {
           "window_sensor_entity_id": "Pozostaw puste, jeśli nie chcesz używać sensora okna i chcesz użyć automatycznej detekcji",
@@ -536,7 +539,8 @@
           "window_auto_close_threshold": "Zalecana wartość: 0. Pozostaw puste, jeśli automatyczna detekcja otwarcia okna nie jest używana",
           "window_auto_max_duration": "Zalecana wartość: 60 (jedna godzina). Pozostaw puste, jeśli automatyczna detekcja otwarcia okna nie jest używana",
           "use_window_central_config": "Wybierz, aby użyć centralnej konfiguracji okna. Wyłącz wybór, aby użyć konfiguracji okna dedykowanej dla tego termostatu",
-          "window_action": "Akcja do wykonania, gdy wykryte zostanie otwarte okno"
+          "window_action": "Akcja do wykonania, gdy wykryte zostanie otwarte okno",
+          "window_block_start_requests": "Gdy akcja okna wyłącza termostat, odrzucaj bezpośrednie żądania uruchomienia przy wyłączonym żądanym trybie. Domyślnie wyłączone."
         }
       },
       "motion": {

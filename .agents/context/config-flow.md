@@ -57,7 +57,7 @@ There is no `strings.json`: `translations/en.json` is the source file and the ot
 - A central configuration is a config entry of type `CONF_THERMOSTAT_CENTRAL_CONFIG`; `VersatileThermostatAPI.find_central_configuration()` returns it.
 - Inheritable groups: main, tpi, window, motion, power, presets, presence, advanced, lock, central mode (flags `CONF_USE_*_CENTRAL_CONFIG`, `CONF_USE_CENTRAL_MODE`).
 - Per-VTherm form of a group (e.g. window): `STEP_WINDOW_DATA_SCHEMA` holds only the `use central` checkbox. When unchecked, `async_step_<group>` routes to `async_step_spec_<group>`, which shows the full schema under the same translation `step_id`, using `self._infos[COMES_FROM]` as a marker so that the second pass of the same step knows it comes from `spec_*`. The `next_step` of each `spec_*` differs (menu, the step itself, or the next feature step): read it before changing it.
-- The central entry uses the full `STEP_CENTRAL_*` schema directly, with no checkbox.
+- The central entry uses the full `STEP_CENTRAL_*` schema directly, with no checkbox. The window start-blocking option is in both window detail schemas so it is available for local sensor-based setups and follows regular window inheritance.
 - Runtime merge (`clean_central_config_doublon`): when a flag is true, every key of the matching `STEP_CENTRAL_*` schema is deleted from the VTherm copy, then the VTherm copy is layered over a copy of the central `data`. Consequences:
   - a new option of an inheritable group must be added to the `STEP_CENTRAL_<GROUP>_*` schema, or a stale local value would shadow the central one;
   - an option that must stay local even when the group is central needs the `excluded_keys` argument (precedent: `CONF_POWER_UNIT` for power);

@@ -22,7 +22,7 @@ The integration SHALL provide a menu-driven flow for creating and updating entri
 #### Scenario: Disabling a feature cleans stale keys on finalize
 - **GIVEN** a thermostat previously configured with window detection where the user disables the window feature
 - **WHEN** the user finalizes the options flow
-- **THEN** window sensor, threshold, and central-config inheritance keys for that feature are removed from saved entry data
+- **THEN** window sensor, threshold, start-blocking setting, and central-config inheritance keys for that feature are removed from saved entry data
 
 ### Requirement: Configuration input validation
 The config and options flows SHALL validate entity existence, mutually exclusive window detection methods, central configuration availability, boiler service templates, valve entity cardinality and opening bounds, virtual switch command syntax, and 4-digit lock codes.
@@ -61,6 +61,12 @@ When a thermostat enables central configuration inheritance for a parameter grou
 - **GIVEN** no central configuration entry exists
 - **WHEN** a user enables a central inheritance flag or central boiler participation
 - **THEN** the form rejects the submission with error `no_central_config`
+
+#### Scenario: Window start blocking follows the chosen configuration
+- **GIVEN** central Window settings enable discarding starts during window turn-off
+- **WHEN** a thermostat inherits those settings
+- **THEN** it uses the central value even if its entry contains a stale local value
+- **AND** a thermostat using local Window settings retains its local choice
 
 ### Requirement: Global YAML configuration
 The integration SHALL accept global optional parameters under `versatile_thermostat:` in `configuration.yaml` for expert self-regulation (`auto_regulation_expert`), safety outdoor sensor check (`safety_mode`), global power cap (`max_on_percent`), short EMA smoothing (`short_ema_params`), log buffer retention (`log_buffer_max_age_hours`, default 4 hours), and Assist LLM exposure (`llm_mode`, default `all`).

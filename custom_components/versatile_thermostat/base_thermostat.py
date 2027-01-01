@@ -1731,14 +1731,13 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         """Set new target hvac mode. Uses the HA VThermHvacMode enum to respect the original type."""
         write_event_log(_LOGGER, self, f"Set hvac mode: {hvac_mode}")
 
-        if hvac_mode is None:
+        if hvac_mode is None or (_external_command and self._window_manager.blocks_start_request(hvac_mode)):
             return
 
         if _external_command:
             self._on_external_command_received()
             await async_notify_external_command(self, ExternalCommandKind.HVAC_MODE)
 
-        # Change the requested state
         self._state_manager.requested_state.set_hvac_mode(hvac_mode)
         await self.update_states(force=False)
 
@@ -1830,14 +1829,13 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         )
         if temperature is None:
             return
-
         if hvac_mode is not None:
             self._valid_mode_or_raise("hvac", str(hvac_mode), self.hvac_modes)
-
+            if self._window_manager.blocks_start_request(hvac_mode):
+                return
         self._on_external_command_received()
         await async_notify_external_command(self, ExternalCommandKind.TEMPERATURE)
 
-        # The previous preset must be read before the requested state is changed
         previous_preset = self._state_manager.requested_state.preset
         if hvac_mode is not None:
             self._state_manager.requested_state.set_hvac_mode(hvac_mode)

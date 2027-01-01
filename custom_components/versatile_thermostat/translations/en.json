@@ -176,7 +176,8 @@
                     "window_auto_close_threshold": "Temperature increase threshold for end of automatic detection (in °/hours)",
                     "window_auto_max_duration": "Maximum duration of automatic window open detection (in min)",
                     "use_window_central_config": "Use central window configuration",
-                    "window_action": "Action"
+                    "window_action": "Action",
+                    "window_block_start_requests": "Block start requests while window is open"
                 },
                 "data_description": {
                     "window_sensor_entity_id": "Leave empty if no window sensor should be used and to use the automatic detection",
@@ -186,7 +187,8 @@
                     "window_auto_close_threshold": "Recommended value: 0. Leave empty if automatic window open detection is not used",
                     "window_auto_max_duration": "Recommended value: 60 (one hour). Leave empty if automatic window open detection is not used",
                     "use_window_central_config": "Select to use the central window configuration. Deselect to use a specific window configuration for this VTherm",
-                    "window_action": "Action to perform if window is deteted as open"
+                    "window_action": "Action to perform if window is deteted as open",
+                    "window_block_start_requests": "When the window action turns the thermostat off, discard direct requests to start it while its requested mode is off. Disabled by default."
                 }
             },
             "motion": {
@@ -526,7 +528,8 @@
                     "window_auto_close_threshold": "Temperature increase threshold for end of automatic detection (in °/hours)",
                     "window_auto_max_duration": "Maximum duration of automatic window open detection (in min)",
                     "use_window_central_config": "Use central window configuration",
-                    "window_action": "Action"
+                    "window_action": "Action",
+                    "window_block_start_requests": "Block start requests while window is open"
                 },
                 "data_description": {
                     "window_sensor_entity_id": "Leave empty if no window sensor should be used and to use the automatic detection",
@@ -536,7 +539,8 @@
                     "window_auto_close_threshold": "Recommended value: 0. Leave empty if automatic window open detection is not used",
                     "window_auto_max_duration": "Recommended value: 60 (one hour). Leave empty if automatic window open detection is not used",
                     "use_window_central_config": "Check to use the central window configuration. Uncheck to use a specific window configuration for this VTherm",
-                    "window_action": "Action to do if window is deteted as open"
+                    "window_action": "Action to do if window is deteted as open",
+                    "window_block_start_requests": "When the window action turns the thermostat off, discard direct requests to start it while its requested mode is off. Disabled by default."
                 }
             },
             "motion": {

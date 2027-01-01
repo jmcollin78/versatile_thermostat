@@ -1159,8 +1159,8 @@ class VersatileThermostatBaseConfigFlow(FlowHandler):
         """Finalize the creation. Should be overriden by underlyings"""
         if not self._infos[CONF_USE_WINDOW_FEATURE]:
             self._infos[CONF_USE_WINDOW_CENTRAL_CONFIG] = False
-            if CONF_WINDOW_SENSOR in self._infos:
-                del self._infos[CONF_WINDOW_SENSOR]
+            self._infos.pop(CONF_WINDOW_SENSOR, None)
+            self._infos.pop(CONF_WINDOW_BLOCK_START_REQUESTS, None)
             if CONF_WINDOW_AUTO_CLOSE_THRESHOLD in self._infos:
                 del self._infos[CONF_WINDOW_AUTO_CLOSE_THRESHOLD]
             if CONF_WINDOW_AUTO_OPEN_THRESHOLD in self._infos:

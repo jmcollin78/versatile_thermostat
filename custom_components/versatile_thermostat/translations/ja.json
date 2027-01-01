@@ -176,7 +176,8 @@
                     "window_auto_close_threshold": "自動検知を終了する温度上昇しきい値（°/時間）",
                     "window_auto_max_duration": "窓の自動開放検知の最大継続時間（分）",
                     "use_window_central_config": "一括窓設定を使用",
-                    "window_action": "アクション"
+                    "window_action": "アクション",
+                    "window_block_start_requests": "窓が開いている間は開始要求をブロック"
                 },
                 "data_description": {
                     "window_sensor_entity_id": "窓センサーを使用せず自動検知を使用する場合は、空欄にしてください",
@@ -186,7 +187,8 @@
                     "window_auto_close_threshold": "推奨値：0。窓の自動開放検知を使用しない場合は空欄にしてください",
                     "window_auto_max_duration": "推奨値：60（1 時間）。窓の自動開放検知を使用しない場合は空欄にしてください",
                     "use_window_central_config": "一括窓設定を使用する場合は選択してください。この VTherm 専用の窓設定を使用する場合は選択を外してください",
-                    "window_action": "窓が開放されたと検知したときに実行するアクションです"
+                    "window_action": "窓が開放されたと検知したときに実行するアクションです",
+                    "window_block_start_requests": "窓のアクションでサーモスタットが停止している間、要求モードがオフなら直接の開始要求を破棄します。初期設定は無効です。"
                 }
             },
             "motion": {
@@ -526,7 +528,8 @@
                     "window_auto_close_threshold": "自動検知を終了する温度上昇しきい値（°/時間）",
                     "window_auto_max_duration": "窓の自動開放検知の最大継続時間（分）",
                     "use_window_central_config": "一括窓設定を使用",
-                    "window_action": "アクション"
+                    "window_action": "アクション",
+                    "window_block_start_requests": "窓が開いている間は開始要求をブロック"
                 },
                 "data_description": {
                     "window_sensor_entity_id": "窓センサーを使用せず自動検知を使用する場合は、空欄にしてください",
@@ -536,7 +539,8 @@
                     "window_auto_close_threshold": "推奨値：0。窓の自動開放検知を使用しない場合は空欄にしてください",
                     "window_auto_max_duration": "推奨値：60（1 時間）。窓の自動開放検知を使用しない場合は空欄にしてください",
                     "use_window_central_config": "一括窓設定を使用する場合はチェックを入れてください。この VTherm 専用の窓設定を使用する場合はチェックを外してください",
-                    "window_action": "窓が開放されたと検知したときに実行するアクションです"
+                    "window_action": "窓が開放されたと検知したときに実行するアクションです",
+                    "window_block_start_requests": "窓のアクションでサーモスタットが停止している間、要求モードがオフなら直接の開始要求を破棄します。初期設定は無効です。"
                 }
             },
             "motion": {

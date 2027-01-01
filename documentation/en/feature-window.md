@@ -30,6 +30,8 @@ Similarly, when the detector switches to closed:
 1. _VTherm_ waits for the specified delay.
 2. If the window is still closed after the delay, the state before the window opening is restored.
 
+The **Block start requests while window is open** option is disabled by default and can be configured locally or inherited from the central window configuration. When enabled, while the _Turn off_ window action is active, VTherm discards a direct request to start a thermostat whose requested mode is off. A request containing both a start and a temperature change is discarded together. A temperature-only request and an explicit off request are accepted. If an active mode was requested before the window opened, it can resume after detection ends. The rule uses the processed window state, including the closing delay and automatic detection, and respects window bypass.
+
 ## Auto Mode
 In auto mode, the configuration is as follows:
 

@@ -176,7 +176,8 @@
                     "window_auto_close_threshold": "自動偵測結束的溫度上升閾值（單位 °／小時）",
                     "window_auto_max_duration": "自動開窗偵測的最長持續時間（分鐘）",
                     "use_window_central_config": "使用中央開窗設定",
-                    "window_action": "動作"
+                    "window_action": "動作",
+                    "window_block_start_requests": "視窗開啟時阻止啟動要求"
                 },
                 "data_description": {
                     "window_sensor_entity_id": "未使用窗戶感測器、改用自動偵測時請留空",
@@ -186,7 +187,8 @@
                     "window_auto_close_threshold": "建議值：0。若未使用自動開窗偵測請留空",
                     "window_auto_max_duration": "建議值：60（一小時）。若未使用自動開窗偵測請留空",
                     "use_window_central_config": "選擇以使用中央開窗設定。取消選擇則為此 VTherm 使用專屬的開窗設定",
-                    "window_action": "偵測到窗戶開啟時要執行的動作"
+                    "window_action": "偵測到窗戶開啟時要執行的動作",
+                    "window_block_start_requests": "當視窗動作關閉恆溫器且要求模式為關閉時，忽略直接啟動要求。預設停用。"
                 }
             },
             "motion": {
@@ -526,7 +528,8 @@
                     "window_auto_close_threshold": "自動偵測結束的溫度上升閾值（單位 °／小時）",
                     "window_auto_max_duration": "自動開窗偵測的最長持續時間（分鐘）",
                     "use_window_central_config": "使用中央開窗設定",
-                    "window_action": "動作"
+                    "window_action": "動作",
+                    "window_block_start_requests": "視窗開啟時阻止啟動要求"
                 },
                 "data_description": {
                     "window_sensor_entity_id": "未使用窗戶感測器、改用自動偵測時請留空",
@@ -536,7 +539,8 @@
                     "window_auto_close_threshold": "建議值：0。若未使用自動開窗偵測請留空",
                     "window_auto_max_duration": "建議值：60（一小時）。若未使用自動開窗偵測請留空",
                     "use_window_central_config": "勾選以使用中央開窗設定。取消勾選則為此 VTherm 使用專屬的開窗設定",
-                    "window_action": "偵測到窗戶開啟時要執行的動作"
+                    "window_action": "偵測到窗戶開啟時要執行的動作",
+                    "window_block_start_requests": "當視窗動作關閉恆溫器且要求模式為關閉時，忽略直接啟動要求。預設停用。"
                 }
             },
             "motion": {

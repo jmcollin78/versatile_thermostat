@@ -30,6 +30,8 @@ Pareil, lorsque le détecteur passe à fermé :
 1. _VTherm_ attend le délai indiqué,
 2. si l'ouverture est toujours fermée au bout du délai, l'état avant ouverture mémorisé est restauré.
 
+L'option **Bloquer les demandes de démarrage lorsque la fenêtre est ouverte** est désactivée par défaut et peut être configurée localement ou héritée de la configuration centrale des fenêtres. Lorsqu'elle est activée et que l'action fenêtre _Éteindre_ est active, VTherm ignore une demande directe de démarrage si le mode demandé du thermostat est éteint. Une demande combinant démarrage et changement de température est entièrement ignorée. Une demande de température seule et une demande explicite d'arrêt restent acceptées. Si un mode actif était demandé avant l'ouverture, il peut reprendre à la fin de la détection. La règle utilise l'état de fenêtre traité, notamment le délai de fermeture et la détection automatique, et respecte le contournement de fenêtre.
+
 ## Le mode auto
 En mode auto, la configuration est la suivante:
 

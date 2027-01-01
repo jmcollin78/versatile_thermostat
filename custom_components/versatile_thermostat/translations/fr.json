@@ -177,7 +177,8 @@
           "window_auto_close_threshold": "Seuil bas de chute de température pour la fin de détection automatique (en °/heure)",
           "window_auto_max_duration": "Durée maximum d'une extinction automatique (en min)",
           "use_window_central_config": "Utiliser la configuration centrale des ouvertures",
-          "window_action": "Action"
+          "window_action": "Action",
+          "window_block_start_requests": "Bloquer les demandes de démarrage lorsque la fenêtre est ouverte"
         },
         "data_description": {
           "window_sensor_entity_id": "Laissez vide si vous n'avez de détecteur et pour utiliser la détection automatique",
@@ -187,7 +188,8 @@
           "window_auto_close_threshold": "Valeur recommandée: 0. Laissez vide si vous n'utilisez pas la détection automatique",
           "window_auto_max_duration": "Valeur recommandée: 60 (1 heure). Laissez vide si vous n'utilisez pas la détection automatique",
           "use_window_central_config": "Cochez pour utiliser la configuration centrale des ouvertures. Décochez et saisissez les attributs pour utiliser une configuration spécifique des ouvertures",
-          "window_action": "Action a effectuer si la fenêtre est détectée comme ouverte"
+          "window_action": "Action a effectuer si la fenêtre est détectée comme ouverte",
+          "window_block_start_requests": "Lorsque l'action fenêtre éteint le thermostat, ignorer les demandes directes de démarrage si son mode demandé est éteint. Désactivé par défaut."
         }
       },
       "motion": {
@@ -528,7 +530,8 @@
           "window_auto_close_threshold": "Seuil bas de chute de température pour la fin de détection automatique (en °/heure)",
           "window_auto_max_duration": "Durée maximum d'une extinction automatique (en min)",
           "use_window_central_config": "Utiliser la configuration centrale des ouvertures",
-          "window_action": "Action"
+          "window_action": "Action",
+          "window_block_start_requests": "Bloquer les demandes de démarrage lorsque la fenêtre est ouverte"
         },
         "data_description": {
           "window_sensor_entity_id": "Laissez vide si vous n'avez de détecteur et pour utiliser la détection automatique",
@@ -538,7 +541,8 @@
           "window_auto_close_threshold": "Valeur recommandée: 0. Laissez vide si vous n'utilisez pas la détection automatique",
           "window_auto_max_duration": "Valeur recommandée: 60 (1 heure). Laissez vide si vous n'utilisez pas la détection automatique",
           "use_window_central_config": "Cochez pour utiliser la configuration centrale des ouvertures. Décochez et saisissez les attributs pour utiliser une configuration spécifique des ouvertures",
-          "window_action": "Action a effectuer si la fenêtre est détectée comme ouverte"
+          "window_action": "Action a effectuer si la fenêtre est détectée comme ouverte",
+          "window_block_start_requests": "Lorsque l'action fenêtre éteint le thermostat, ignorer les demandes directes de démarrage si son mode demandé est éteint. Désactivé par défaut."
         }
       },
       "motion": {

@@ -190,7 +190,8 @@
           "window_auto_close_threshold": "Κατώφλι αύξησης θερμοκρασίας για τέλος αυτόματης ανίχνευσης (σε °/λεπτό)",
           "window_auto_max_duration": "Μέγιστη διάρκεια αυτόματης ανίχνευσης ανοίγματος παραθύρου (σε λεπτά)",
           "use_window_central_config": "Use central window configuration",
-          "window_action": "Action"
+          "window_action": "Action",
+          "window_block_start_requests": "Αποκλεισμός αιτημάτων εκκίνησης με ανοιχτό παράθυρο"
         },
         "data_description": {
           "window_sensor_entity_id": "Αφήστε κενό αν δεν πρέπει να χρησιμοποιηθεί αισθητήρας παραθύρου",
@@ -200,7 +201,8 @@
           "window_auto_close_threshold": "Συνιστώμενη τιμή: 0. Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου",
           "window_auto_max_duration": "Συνιστώμενη τιμή: 60 (μία ώρα). Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου",
           "use_window_central_config": "Select to use the central window configuration. Deselect to use a specific window configuration for this VTherm",
-          "window_action": "Action to perform if window is deteted as open"
+          "window_action": "Action to perform if window is deteted as open",
+          "window_block_start_requests": "Όταν η ενέργεια παραθύρου απενεργοποιεί τον θερμοστάτη, απορρίπτονται τα άμεσα αιτήματα εκκίνησης αν η ζητούμενη λειτουργία είναι ανενεργή. Απενεργοποιημένο από προεπιλογή."
         }
       },
       "motion": {
@@ -551,7 +553,8 @@
           "window_auto_close_threshold": "Όριο αύξησης θερμοκρασίας για τέλος αυτόματης ανίχνευσης (σε °/λεπτό)",
           "window_auto_max_duration": "Μέγιστη διάρκεια αυτόματης ανίχνευσης ανοίγματος παραθύρου (σε λεπτά)",
           "use_window_central_config": "Use central window configuration",
-          "window_action": "Action"
+          "window_action": "Action",
+          "window_block_start_requests": "Αποκλεισμός αιτημάτων εκκίνησης με ανοιχτό παράθυρο"
         },
         "data_description": {
           "window_sensor_entity_id": "Αφήστε κενό αν δεν πρέπει να χρησιμοποιηθεί αισθητήρας παραθύρου",
@@ -561,7 +564,8 @@
           "window_auto_close_threshold": "Συνιστώμενη τιμή: 0. Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου",
           "window_auto_max_duration": "Συνιστώμενη τιμή: 60 (μία ώρα). Αφήστε κενό αν δεν χρησιμοποιείται αυτόματη ανίχνευση ανοίγματος παραθύρου",
           "use_window_central_config": "Check to use the central window configuration. Uncheck to use a specific window configuration for this VTherm",
-          "window_action": "Action to do if window is deteted as open"
+          "window_action": "Action to do if window is deteted as open",
+          "window_block_start_requests": "Όταν η ενέργεια παραθύρου απενεργοποιεί τον θερμοστάτη, απορρίπτονται τα άμεσα αιτήματα εκκίνησης αν η ζητούμενη λειτουργία είναι ανενεργή. Απενεργοποιημένο από προεπιλογή."
         }
       },
       "motion": {
