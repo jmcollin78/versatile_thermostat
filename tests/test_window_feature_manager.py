@@ -1011,3 +1011,125 @@ async def test_window_feature_manager_restore_bypass_off_stays_off(
     assert window_manager.is_window_bypass is False
 
     window_manager.stop_listening()
+
+
+@pytest.mark.parametrize("saved_window_state", [None, STATE_ON])
+async def test_window_off_delay_after_restart(
+    hass: HomeAssistant,
+    saved_window_state,
+):
+    """A restored open window uses the full off delay after restart."""
+    fake_vtherm = MagicMock(spec=BaseThermostat)
+    type(fake_vtherm).name = PropertyMock(return_value="the name")
+    type(fake_vtherm).async_get_last_state = AsyncMock(
+        return_value=State(
+            "climate.the_vtherm",
+            HVACMode.HEAT,
+            attributes={"window_manager": {"window_state": saved_window_state}},
+        )
+    )
+    type(fake_vtherm).auto_start_stop_manager = PropertyMock(return_value=None)
+    fake_vtherm.update_states = AsyncMock()
+    fake_vtherm.update_custom_attributes = MagicMock()
+
+    window_manager = FeatureWindowManager(fake_vtherm, hass)
+    window_manager.post_init(
+        {
+            CONF_WINDOW_SENSOR: "sensor.the_window_sensor",
+            CONF_USE_WINDOW_FEATURE: True,
+            CONF_WINDOW_DELAY: 11,
+            CONF_WINDOW_OFF_DELAY: 37,
+            CONF_WINDOW_ACTION: CONF_WINDOW_TURN_OFF,
+        }
+    )
+    hass.states.async_set("sensor.the_window_sensor", STATE_OFF)
+
+    scheduled = []
+
+    def capture_timer(_hass, delay, callback):
+        cancel_timer = MagicMock()
+        scheduled.append((delay, callback, cancel_timer))
+        return cancel_timer
+
+    with patch(
+        "custom_components.versatile_thermostat.feature_window_manager.async_call_later",
+        side_effect=capture_timer,
+    ), patch("homeassistant.helpers.condition.state", return_value=True):
+        await window_manager.start_listening()
+        changed = await window_manager.refresh_state()
+
+        if saved_window_state == STATE_ON:
+            assert changed is False
+            assert window_manager.window_state == STATE_ON
+            assert len(scheduled) == 1
+            assert scheduled[0][0] == timedelta(seconds=37)
+            fake_vtherm.update_states.assert_not_awaited()
+
+            await scheduled[0][1](None)
+            assert window_manager.window_state == STATE_OFF
+            fake_vtherm.update_states.assert_awaited_once_with(True)
+        else:
+            assert changed is True
+            assert scheduled == []
+            assert window_manager.window_state == STATE_OFF
+            fake_vtherm.update_states.assert_awaited_once_with(True)
+
+    window_manager.stop_listening()
+
+
+async def test_window_off_delay_event_is_not_bypassed_by_startup_refresh(
+    hass: HomeAssistant,
+):
+    """Startup refresh does not bypass a close timer started by the sensor event."""
+    fake_vtherm = MagicMock(spec=BaseThermostat)
+    type(fake_vtherm).name = PropertyMock(return_value="the name")
+    type(fake_vtherm).async_get_last_state = AsyncMock(
+        return_value=State(
+            "climate.the_vtherm",
+            HVACMode.HEAT,
+            attributes={"window_manager": {"window_state": STATE_ON}},
+        )
+    )
+    type(fake_vtherm).auto_start_stop_manager = PropertyMock(return_value=None)
+    fake_vtherm.update_states = AsyncMock()
+    fake_vtherm.update_custom_attributes = MagicMock()
+
+    window_manager = FeatureWindowManager(fake_vtherm, hass)
+    window_manager.post_init(
+        {
+            CONF_WINDOW_SENSOR: "sensor.the_window_sensor",
+            CONF_USE_WINDOW_FEATURE: True,
+            CONF_WINDOW_DELAY: 11,
+            CONF_WINDOW_OFF_DELAY: 37,
+            CONF_WINDOW_ACTION: CONF_WINDOW_TURN_OFF,
+        }
+    )
+    hass.states.async_set("sensor.the_window_sensor", STATE_UNKNOWN)
+
+    scheduled = []
+
+    def capture_timer(_hass, delay, callback):
+        cancel_timer = MagicMock()
+        scheduled.append((delay, callback, cancel_timer))
+        return cancel_timer
+
+    with patch(
+        "custom_components.versatile_thermostat.feature_window_manager.async_call_later",
+        side_effect=capture_timer,
+    ), patch("homeassistant.helpers.condition.state", return_value=True):
+        await window_manager.start_listening()
+        hass.states.async_set("sensor.the_window_sensor", STATE_OFF)
+        await hass.async_block_till_done()
+        changed = await window_manager.refresh_state()
+
+        assert changed is False
+        assert window_manager.window_state == STATE_ON
+        assert len(scheduled) == 1
+        assert scheduled[0][0] == timedelta(seconds=37)
+        fake_vtherm.update_states.assert_not_awaited()
+
+        await scheduled[0][1](None)
+
+    assert window_manager.window_state == STATE_OFF
+    fake_vtherm.update_states.assert_awaited_once_with(True)
+    window_manager.stop_listening()

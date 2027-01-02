@@ -30,6 +30,8 @@ Wenn der Melder auf offen schaltet:
 1. _VTherm_ wartet die angegebene Wartezeit ab.
 2. Wenn das Fenster nach der Verzögerung immer noch geschlossen ist, wird der Zustand vor dem Öffnen des Fensters wiederhergestellt.
 
+Nach einem Neustart von Home Assistant bleibt die Fensteraktion aktiv, wenn ein offenes Fenster bereits erkannt wurde und der Sensor geschlossen meldet. Die vollständige Schließverzögerung beginnt, sobald der Sensor erstmals wieder mit dem Zustand `off` verfügbar ist.
+
 ## Auto-Modus
 Im Automatikmodus sieht die Konfiguration wie folgt aus:
 

@@ -30,6 +30,8 @@ Pareil, lorsque le détecteur passe à fermé :
 1. _VTherm_ attend le délai indiqué,
 2. si l'ouverture est toujours fermée au bout du délai, l'état avant ouverture mémorisé est restauré.
 
+Après un redémarrage de Home Assistant, si l'ouverture avait déjà été détectée et que le capteur indique fermé, _VTherm_ conserve l'action liée à l'ouverture. Le délai complet de fermeture recommence lorsque le capteur redevient disponible avec l'état `off`.
+
 ## Le mode auto
 En mode auto, la configuration est la suivante:
 

@@ -30,6 +30,8 @@ Similarly, when the detector switches to closed:
 1. _VTherm_ waits for the specified delay.
 2. If the window is still closed after the delay, the state before the window opening is restored.
 
+After a Home Assistant restart, if an open window had already been detected and the sensor reports closed, _VTherm_ keeps the window action in effect. The full closing delay starts when the sensor first becomes available with state `off`.
+
 ## Auto Mode
 In auto mode, the configuration is as follows:
 

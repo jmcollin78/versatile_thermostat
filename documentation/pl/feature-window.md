@@ -30,6 +30,8 @@ Podobnie, gdy detektor wykryje zamknięcie:
 1. termostat czeka określony czas.
 2. jeśli okno jest nadal zamknięte po upływie tego czasu, wówczas przywracany jest z pamięci zapisany wcześniej, poprzedni stan termostatu (ogrzewanie/chłodzenie, aktualne ustawienia, temperatura docelowa, itp.)
 
+Po ponownym uruchomieniu Home Assistanta działanie związane z otwartym oknem pozostaje aktywne, jeśli otwarte okno zostało już wykryte, a czujnik zgłasza zamknięcie. Pełne opóźnienie zamknięcia rozpoczyna się ponownie, gdy czujnik po raz pierwszy stanie się dostępny ze stanem `off`.
+
 ## Tryb `Auto`
 W trybie `auto` konfiguracja wygląda następująco:
 
