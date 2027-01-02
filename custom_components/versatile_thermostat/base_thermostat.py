@@ -1650,6 +1650,16 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         return self.have_valve_regulation
 
     @property
+    def has_sync_entities(self) -> bool:
+        """True if the Thermostat synchronizes room temperature to underlying device entities."""
+        return False
+
+    @property
+    def is_active_in_safety_mode(self) -> bool:
+        """True if the Thermostat stays active (rather than turning off) in safety mode when default power > 0."""
+        return not self.is_over_climate or self.have_valve_regulation or self.has_sync_entities
+
+    @property
     def power_percent(self) -> float | None:
         """Get the effective on_percent as a percentage value. valid only for Vtherm with a TPI algo.
         Reads on_percent so that safety mode and max_on_percent limits are reflected."""
@@ -2105,7 +2115,7 @@ class BaseThermostat(ClimateEntity, RestoreEntity, Generic[T]):
         if timestamp and await self._safety_manager.refresh_and_update_if_changed():
             return False
 
-        if self._safety_manager.is_safety_detected and self.is_over_climate:
+        if self._safety_manager.is_safety_detected and self.is_over_climate and not self.have_valve_regulation:
             _LOGGER.debug("%s - End of cycle (safety and over climate)", self)
 
             return True

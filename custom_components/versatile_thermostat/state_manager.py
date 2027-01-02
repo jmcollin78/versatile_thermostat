@@ -132,7 +132,10 @@ class StateManager:
             vtherm.set_hvac_off_reason(HVAC_OFF_REASON_CENTRAL_MODE)
             vtherm.set_hvac_mode_reason(HVAC_OFF_REASON_CENTRAL_MODE)
 
-        elif vtherm.safety_manager.is_safety_detected and (vtherm.is_over_climate or vtherm.safety_manager.safety_default_on_percent <= 0.0):
+        elif vtherm.safety_manager.is_safety_detected and (
+            not vtherm.is_active_in_safety_mode
+            or vtherm.safety_manager.safety_default_on_percent <= 0.0
+        ):
             self._current_state.set_hvac_mode(VThermHvacMode_OFF)
             vtherm.set_hvac_off_reason(HVAC_OFF_REASON_SAFETY)
             vtherm.set_hvac_mode_reason(HVAC_OFF_REASON_SAFETY)
@@ -324,7 +327,15 @@ class StateManager:
     def update_current_temp_from_requested(self, vtherm: "BaseThermostat"):
         """Update the current temperature from the requested state preset if any."""
         if self._current_state.preset == VThermPreset.SAFETY:
-            self._current_state.set_target_temperature(vtherm.find_preset_temp(self._requested_state.preset))
+            if self._requested_state.preset != VThermPreset.NONE:
+                self._current_state.set_target_temperature(vtherm.find_preset_temp(self._requested_state.preset))
+            elif self._requested_state.target_temperature is not None:
+                self._current_state.set_target_temperature(self._requested_state.target_temperature)
+            else:
+                if vtherm.ac_mode:
+                    self._current_state.set_target_temperature(vtherm.max_temp)
+                else:
+                    self._current_state.set_target_temperature(vtherm.min_temp)
         elif self._current_state.preset != VThermPreset.NONE:
             self._current_state.set_target_temperature(vtherm.find_preset_temp(self._current_state.preset))
         elif self._requested_state.target_temperature is not None:

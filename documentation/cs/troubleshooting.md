@@ -215,9 +215,9 @@ Tyto parametry jsou citlivé a poměrně obtížné na úpravu. Použijte je pro
 
 ## Proč můj Versatile Thermostat přechází do bezpečnostního režimu?
 
-Bezpečnostní režim je dostupný pouze pro typy VTherm `over_switch` a `over_valve`. Nastává, když jeden ze dvou teploměrů (poskytujících buď teplotu místnosti nebo vnější teplotu) neposlal hodnotu více než `safety_delay_min` minut a radiátor topil alespoň `safety_min_on_percent`. Viz [bezpečnostní režim](feature-advanced.md#safety-mode)
+Bezpečnostní režim je dostupný pro typy VTherm `over_switch`, `over_valve` a `over_climate` s přímým řízením ventilu nebo synchronizací teploty zařízení. Nastává, když jeden ze dvou teploměrů (poskytujících teplotu místnosti nebo vnější teplotu) neposlal hodnotu déle než `safety_delay_min` minut (a u proporcionálních typů byl požadavek na vytápění alespoň `safety_min_on_percent`). U synchronizovaného `over_climate` bezpečnostní režim zastaví odesílání neaktuální teploty do zařízení až do přijetí nového měření. Viz [bezpečnostní režim](feature-advanced.md#safety-mode)
 
-Protože algoritmus spoléhá na měření teploty, pokud je VTherm už nedostává, existuje riziko přehřátí a požáru. Aby se tomu zabránilo, když jsou detekované výše uvedené podmínky, vytápění je omezeno na parametr `safety_default_on_percent`. Tato hodnota by proto měla být rozumně nízká (10% je dobrá hodnota). Pomáhá vyhnout se požáru při současném zabránění úplnému vypnutí radiátoru (riziko zamrznutí).
+Protože algoritmus spoléhá na měření teploty, pokud je VTherm už nedostává, existuje riziko přehřátí a požáru. Aby se tomu zabránilo, když jsou detekované výše uvedené podmínky, vytápění je omezeno na parametr `safety_default_on_percent`. Tato hodnota by proto měla být rozumně nízká (10% je dobrá hodnota). Pomáhá vyhnout se požáru při současném zabránění úplnému vypnutí radiátoru (riziko zamrznutí). U termostatů `over_climate` s přímou regulací ventilu je otevření ventilu rovněž omezeno na `safety_default_on_percent` (nebo se vypne při 0 %); u termostatů `over_climate` se synchronizací teploty zařízení přestane VTherm odesílat zastaralá měření a předává původní cílovou teplotu, dokud nepřijde nové měření (nebo se vypne, pokud je `safety_default_on_percent` 0 %).
 
 Všechny tyto parametry jsou konfigurovány na poslední stránce konfigurace VTherm: "Pokročilá nastavení".
 

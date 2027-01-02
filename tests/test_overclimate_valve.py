@@ -929,7 +929,8 @@ async def test_over_climate_valve_period_min(hass: HomeAssistant, fake_temp_sens
             CONF_USE_POWER_FEATURE: False,
         }
         | MOCK_DEFAULT_CENTRAL_CONFIG
-        | MOCK_ADVANCED_CONFIG,
+        | MOCK_ADVANCED_CONFIG
+        | {CONF_SAFETY_DELAY_MIN: 60},
     )
 
     # Create the underlying climate entity

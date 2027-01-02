@@ -15,7 +15,7 @@ A thermostat SHALL maintain a requested state capturing user or external intent 
 - **THEN** the effective state returns to heating in `comfort` preset without requiring a new user command
 
 ### Requirement: Effective HVAC mode priority order
-When resolving the effective HVAC mode, the thermostat SHALL apply overrides in strict priority order: inhibition, central mode `Stopped`, safety off (climate thermostats or proportional thermostats with zero default power), open window mode action, external auto-start/stop stop mode, central mode `Cool only` / `Heat only` / `Frost protection`, and finally the requested HVAC mode.
+When resolving the effective HVAC mode, the thermostat SHALL apply overrides in strict priority order: inhibition, central mode `Stopped`, safety off (unmanaged climate thermostats or safety-eligible thermostats with zero default power), open window mode action, external auto-start/stop stop mode, central mode `Cool only` / `Heat only` / `Frost protection`, and finally the requested HVAC mode.
 
 #### Scenario: Inhibition overrides all other modes
 - **GIVEN** a thermostat requested to heat with an active window or central mode

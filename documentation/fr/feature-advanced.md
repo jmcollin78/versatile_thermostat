@@ -61,7 +61,7 @@ Un défi particulier vient des capteurs à pile qui n'envoient leurs données qu
 
 ### Limitations
 
-- **_VTherm_ de type `over_climate` régulé en interne** : le mode sécurité est automatiquement désactivé. En effet, il n'y a pas de risque de danger si l'équipement se régule lui-même (il maintient sa propre température). Le seul risque est une température inconfortable, pas un danger physique.
+- **_VTherm_ de type `over_climate` régulé sur sa propre sonde** : le mode sécurité est automatiquement désactivé lorsqu'aucun contrôle direct de vanne ni aucune synchronisation de la température interne de l'équipement ne sont activés. L'équipement se régule alors sur sa propre sonde interne et le seul risque est une température inconfortable. Avec le contrôle direct de vanne, le mode sécurité applique `safety_default_on_percent` à l'ouverture de la vanne ; avec la synchronisation de la température interne, le mode sécurité cesse d'envoyer une température figée afin que l'équipement revienne sur sa propre sonde.
 
 ## Configuration
 

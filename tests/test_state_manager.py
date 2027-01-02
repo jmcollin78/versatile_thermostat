@@ -488,6 +488,7 @@ async def test_state_manager_calculate_hvac_mode(
     fake_vtherm = MagicMock(spec=BaseThermostat)
     type(fake_vtherm).name = PropertyMock(return_value="the name")
     type(fake_vtherm).is_over_climate = PropertyMock(return_value=is_over_climate)
+    type(fake_vtherm).is_active_in_safety_mode = PropertyMock(return_value=not is_over_climate)
     type(fake_vtherm).vtherm_hvac_modes = PropertyMock(return_value=[VThermHvacMode_HEAT, VThermHvacMode_COOL, VThermHvacMode_OFF, VThermHvacMode_FAN_ONLY])
     type(fake_vtherm).vtherm_preset_modes = PropertyMock(return_value=[VThermPreset.ECO, VThermPreset.COMFORT, VThermPreset.NONE, VThermPreset.FROST, VThermPreset.BOOST])
     type(fake_vtherm).is_sleeping = PropertyMock(return_value=False)
@@ -791,3 +792,89 @@ async def test_state_manager_calculate_current_target_temperature(
         fake_vtherm.set_temperature_reason.assert_called_with(expected_temperature_reason)
     else:
         fake_vtherm.set_temperature_reason.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("have_valve_regulation", "has_sync_entities", "safety_default_percent", "expected_changed", "expected_hvac_mode", "expected_off_reason"),
+    [
+        (False, False, 0.1, True, VThermHvacMode_OFF, HVAC_OFF_REASON_SAFETY),
+        (True, False, 0.1, False, VThermHvacMode_HEAT, None),
+        (True, False, 0.0, True, VThermHvacMode_OFF, HVAC_OFF_REASON_SAFETY),
+        (False, True, 0.1, False, VThermHvacMode_HEAT, None),
+        (False, True, 0.0, True, VThermHvacMode_OFF, HVAC_OFF_REASON_SAFETY),
+    ],
+)
+async def test_state_manager_safety_over_climate_modes(
+    hass: HomeAssistant,
+    have_valve_regulation: bool,
+    has_sync_entities: bool,
+    safety_default_percent: float,
+    expected_changed: bool,
+    expected_hvac_mode: VThermHvacMode,
+    expected_off_reason: str | None,
+) -> None:
+    """Keep synchronized and valve-regulated over_climate active in safety mode when default power is positive."""
+    fake_vtherm = MagicMock(spec=BaseThermostat)
+    type(fake_vtherm).name = PropertyMock(return_value="the name")
+    type(fake_vtherm).is_over_climate = PropertyMock(return_value=True)
+    type(fake_vtherm).have_valve_regulation = PropertyMock(return_value=have_valve_regulation)
+    type(fake_vtherm).has_sync_entities = PropertyMock(return_value=has_sync_entities)
+    type(fake_vtherm).is_active_in_safety_mode = PropertyMock(return_value=have_valve_regulation or has_sync_entities)
+    type(fake_vtherm).vtherm_hvac_modes = PropertyMock(return_value=[VThermHvacMode_HEAT, VThermHvacMode_OFF])
+    type(fake_vtherm).vtherm_preset_modes = PropertyMock(return_value=[VThermPreset.ECO, VThermPreset.COMFORT])
+    type(fake_vtherm).is_sleeping = PropertyMock(return_value=False)
+    type(fake_vtherm).hvac_off_reason = PropertyMock(return_value=None)
+    type(fake_vtherm).is_inhibited = PropertyMock(return_value=False)
+    type(fake_vtherm).last_central_mode = PropertyMock(return_value=CENTRAL_MODE_AUTO)
+    fake_vtherm.set_hvac_off_reason = MagicMock()
+    fake_vtherm.set_hvac_mode_reason = MagicMock()
+
+    fake_vtherm.safety_manager = MagicMock()
+    type(fake_vtherm.safety_manager).is_safety_detected = PropertyMock(return_value=True)
+    type(fake_vtherm.safety_manager).safety_default_on_percent = PropertyMock(return_value=safety_default_percent)
+
+    fake_vtherm.window_manager = MagicMock()
+    type(fake_vtherm.window_manager).is_window_detected = PropertyMock(return_value=False)
+    fake_vtherm.auto_start_stop_manager = MagicMock()
+    type(fake_vtherm.auto_start_stop_manager).is_auto_stop_detected = PropertyMock(return_value=False)
+
+    state_manager = StateManager()
+    state_manager.requested_state.set_state(hvac_mode=VThermHvacMode_HEAT, preset=VThermPreset.COMFORT, target_temperature=19)
+    state_manager.current_state.set_state(hvac_mode=VThermHvacMode_HEAT, preset=VThermPreset.COMFORT, target_temperature=19)
+    state_manager.requested_state.reset_changed()
+    state_manager.current_state.reset_changed()
+
+    changed = await state_manager.calculate_current_hvac_mode(fake_vtherm)
+    assert changed is expected_changed
+    assert state_manager.current_state.hvac_mode == expected_hvac_mode
+    if expected_off_reason is not None:
+        fake_vtherm.set_hvac_off_reason.assert_called_with(expected_off_reason)
+    else:
+        fake_vtherm.set_hvac_off_reason.assert_not_called()
+
+
+async def test_state_manager_safety_preserves_manual_target_temperature(hass: HomeAssistant) -> None:
+    """When requested preset is NONE, safety mode preserves the manual target temperature instead of min_temp."""
+    fake_vtherm = MagicMock(spec=BaseThermostat)
+    type(fake_vtherm).name = PropertyMock(return_value="the name")
+    type(fake_vtherm).ac_mode = PropertyMock(return_value=False)
+    type(fake_vtherm).min_temp = PropertyMock(return_value=7.0)
+    type(fake_vtherm).max_temp = PropertyMock(return_value=35.0)
+    fake_vtherm.find_preset_temp = MagicMock(return_value=7.0)
+
+    state_manager = StateManager()
+    state_manager.requested_state.set_state(
+        hvac_mode=VThermHvacMode_HEAT,
+        preset=VThermPreset.NONE,
+        target_temperature=21.0,
+    )
+    state_manager.current_state.set_state(
+        hvac_mode=VThermHvacMode_HEAT,
+        preset=VThermPreset.SAFETY,
+        target_temperature=21.0,
+    )
+
+    state_manager.update_current_temp_from_requested(fake_vtherm)
+
+    assert state_manager.current_state.target_temperature == 21.0
+    fake_vtherm.find_preset_temp.assert_not_called()

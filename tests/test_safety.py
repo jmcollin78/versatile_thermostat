@@ -1,6 +1,7 @@
 # pylint: disable=wildcard-import, unused-wildcard-import, protected-access, unused-argument, line-too-long
 
-""" Test the Security featrure """
+"""Test the Security featrure"""
+
 from unittest.mock import patch, call, PropertyMock, MagicMock
 from datetime import timedelta, datetime
 import logging
@@ -91,16 +92,8 @@ async def test_safety_feature_manager_post_init(
     assert custom_attributes["is_safety_configured"] is is_configured
 
     if safety_manager.is_configured:
-        expected_min_on_percent = (
-            safety_min_on_percent
-            if safety_min_on_percent is not None
-            else DEFAULT_SAFETY_MIN_ON_PERCENT
-        )
-        expected_default_on_percent = (
-            safety_default_on_percent
-            if safety_default_on_percent is not None
-            else DEFAULT_SAFETY_DEFAULT_ON_PERCENT
-        )
+        expected_min_on_percent = safety_min_on_percent if safety_min_on_percent is not None else DEFAULT_SAFETY_MIN_ON_PERCENT
+        expected_default_on_percent = safety_default_on_percent if safety_default_on_percent is not None else DEFAULT_SAFETY_DEFAULT_ON_PERCENT
         assert safety_manager.safety_min_on_percent == expected_min_on_percent
         assert safety_manager.safety_default_on_percent == expected_default_on_percent
         assert custom_attributes["safety_manager"]["safety_state"] is state
@@ -223,9 +216,7 @@ async def test_security_feature(
 
     # 1. creates a thermostat and check that security is off
     now: datetime = datetime.now(tz=tz)
-    entity: ThermostatOverSwitch = await create_thermostat(
-        hass, entry, "climate.theoverswitchmockname"
-    )
+    entity: ThermostatOverSwitch = await create_thermostat(hass, entry, "climate.theoverswitchmockname")
     assert entity
 
     await set_all_climate_preset_temp(hass, entity, temps, "theoverswitchmockname")
@@ -243,9 +234,7 @@ async def test_security_feature(
     assert entity._last_ext_temperature_measure is not None
     assert entity._last_temperature_measure is not None
     assert (entity._last_temperature_measure.astimezone(tz) - now).total_seconds() < 1
-    assert (
-        entity._last_ext_temperature_measure.astimezone(tz) - now
-    ).total_seconds() < 1
+    assert (entity._last_ext_temperature_measure.astimezone(tz) - now).total_seconds() < 1
 
     # set a preset
     assert entity.preset_mode is VThermPreset.NONE
@@ -258,9 +247,7 @@ async def test_security_feature(
     assert entity.vtherm_hvac_mode is VThermHvacMode_HEAT
 
     # 2. activate security feature when date is expired
-    with patch(
-        "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
-    ) as mock_send_event, patch(
+    with patch("custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event") as mock_send_event, patch(
         "custom_components.versatile_thermostat.underlyings.UnderlyingSwitch.turn_on"
     ) as mock_heater_on:
         event_timestamp = now - timedelta(minutes=6)
@@ -309,9 +296,7 @@ async def test_security_feature(
         mock_heater_on.assert_called_once_with()
 
     # 3. Change the preset to Boost (we should stay in SAFETY)
-    with patch(
-        "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
-    ) as mock_send_event, patch(
+    with patch("custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event") as mock_send_event, patch(
         "custom_components.versatile_thermostat.underlyings.UnderlyingSwitch.turn_on"
     ) as mock_heater_on:
         await entity.async_set_preset_mode(VThermPreset.BOOST)
@@ -327,9 +312,7 @@ async def test_security_feature(
         assert entity.target_temperature == 19  # Boost
 
     # 5. resolve the datetime issue
-    with patch(
-        "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
-    ) as mock_send_event, patch(
+    with patch("custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event") as mock_send_event, patch(
         "custom_components.versatile_thermostat.underlyings.UnderlyingSwitch.turn_on"
     ) as mock_heater_on:
         event_timestamp = datetime.now()
@@ -420,9 +403,7 @@ async def test_security_feature_back_on_percent(hass: HomeAssistant, skip_hass_s
 
     # 1. creates a thermostat and check that security is off
     now: datetime = datetime.now(tz=tz)
-    entity: ThermostatOverSwitch = await create_thermostat(
-        hass, entry, "climate.theoverswitchmockname"
-    )
+    entity: ThermostatOverSwitch = await create_thermostat(hass, entry, "climate.theoverswitchmockname")
     assert entity
 
     await set_all_climate_preset_temp(hass, entity, temps, "theoverswitchmockname")
@@ -434,9 +415,7 @@ async def test_security_feature_back_on_percent(hass: HomeAssistant, skip_hass_s
     assert entity._last_ext_temperature_measure is not None
     assert entity._last_temperature_measure is not None
     assert (entity._last_temperature_measure.astimezone(tz) - now).total_seconds() < 1
-    assert (
-        entity._last_ext_temperature_measure.astimezone(tz) - now
-    ).total_seconds() < 1
+    assert (entity._last_ext_temperature_measure.astimezone(tz) - now).total_seconds() < 1
 
     # set a preset
     assert entity.preset_mode is VThermPreset.NONE
@@ -450,9 +429,7 @@ async def test_security_feature_back_on_percent(hass: HomeAssistant, skip_hass_s
 
     # 2. activate on_percent
     await entity.cycle_scheduler.cancel_cycle()
-    with patch(
-        "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
-    ) as mock_send_event, patch(
+    with patch("custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event") as mock_send_event, patch(
         "custom_components.versatile_thermostat.underlyings.UnderlyingSwitch.turn_on"
     ) as mock_heater_on:
         event_timestamp = now + timedelta(minutes=1)
@@ -471,9 +448,7 @@ async def test_security_feature_back_on_percent(hass: HomeAssistant, skip_hass_s
 
     # 3. Set safety mode with a preset change
     await entity.cycle_scheduler.cancel_cycle()
-    with patch(
-        "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
-    ) as mock_send_event, patch(
+    with patch("custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event") as mock_send_event, patch(
         "custom_components.versatile_thermostat.underlyings.UnderlyingSwitch.turn_on"
     ) as mock_heater_on:
         # 6 min between two mesure
@@ -530,9 +505,7 @@ async def test_security_feature_back_on_percent(hass: HomeAssistant, skip_hass_s
     assert entity.preset_mode == VThermPreset.SAFETY
 
     # 5. resolve the datetime issue
-    with patch(
-        "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
-    ) as mock_send_event, patch(
+    with patch("custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event") as mock_send_event, patch(
         "custom_components.versatile_thermostat.underlyings.UnderlyingSwitch.turn_on"
     ) as mock_heater_on:
         # +2 min between two mesure
@@ -606,10 +579,7 @@ async def test_security_over_climate(
         await wait_for_local_condition(lambda: entity.is_ready)
 
         # Even if the underlying is HEATING it will be off at startup
-        await wait_for_local_condition(
-            lambda: entity.vtherm_hvac_mode is VThermHvacMode_OFF
-            and entity.hvac_action is HVACAction.OFF
-        )
+        await wait_for_local_condition(lambda: entity.vtherm_hvac_mode is VThermHvacMode_OFF and entity.hvac_action is HVACAction.OFF)
         assert entity.hvac_action is HVACAction.OFF
         assert fake_underlying_climate.hvac_mode == HVACMode.OFF
         assert fake_underlying_climate.hvac_action == HVACAction.OFF
@@ -661,9 +631,7 @@ async def test_security_over_climate(
         )
 
         # 2. activate security feature when date is expired
-        with patch(
-            "custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event"
-        ) as mock_send_event, patch(
+        with patch("custom_components.versatile_thermostat.base_thermostat.BaseThermostat.send_event") as mock_send_event, patch(
             "custom_components.versatile_thermostat.underlyings.UnderlyingSwitch.turn_on"
         ):
             event_timestamp = now - timedelta(minutes=6)
@@ -675,3 +643,248 @@ async def test_security_over_climate(
             # assert entity._saved_preset_mode == "none"
 
     entity.remove_thermostat()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_safety_over_climate_with_sync_device_temp(
+    hass: HomeAssistant,
+    fake_temp_sensor: MockTemperatureSensor,
+    fake_ext_temp_sensor: MockTemperatureSensor,
+):
+    """An over_climate VTherm with device temperature sync enters safety mode on a stale room sensor and stops writing stale values."""
+    tz = get_tz(hass)  # pylint: disable=invalid-name
+    now: datetime = datetime.now(tz=tz)
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="TheOverClimateSyncMock",
+        unique_id="uniqueIdSyncSafety",
+        version=CONFIG_VERSION,
+        minor_version=CONFIG_MINOR_VERSION,
+        data={
+            CONF_NAME: "TheOverClimateSyncMock",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CLIMATE,
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_STEP_TEMPERATURE: 0.1,
+            CONF_UNDERLYING_LIST: ["climate.mock_climate_sync"],
+            CONF_AC_MODE: False,
+            CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_NONE,
+            CONF_SYNC_DEVICE_INTERNAL_TEMP: True,
+            CONF_SYNC_WITH_CALIBRATION: False,
+            CONF_SYNC_ENTITY_LIST: ["number.mock_ext_temp_sync"],
+            CONF_SAFETY_DELAY_MIN: 5,
+            CONF_SAFETY_MIN_ON_PERCENT: 0.5,
+            CONF_SAFETY_DEFAULT_ON_PERCENT: 0.1,
+            CONF_USE_WINDOW_FEATURE: False,
+            CONF_USE_MOTION_FEATURE: False,
+            CONF_USE_POWER_FEATURE: False,
+            CONF_USE_PRESENCE_FEATURE: False,
+        },
+    )
+
+    fake_underlying_climate = await create_and_register_mock_climate(hass, "mock_climate_sync", "MockClimateSync", {}, VThermHvacMode_HEAT, HVACAction.HEATING)
+    mock_ext_temp = await create_and_register_mock_number(hass, "mock_ext_temp_sync", "MockExtTempSync", 10, 0, 35, 0.1)
+
+    entity: ThermostatOverClimate = await create_thermostat(hass, entry, "climate.theoverclimatesyncmock", temps=default_temperatures)
+    now = datetime.now(tz=tz)
+    entity._set_now(now)
+
+    await entity.async_set_preset_mode(VThermPreset.COMFORT)
+    await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
+    fake_ext_temp_sensor.set_native_value(10)
+    await send_ext_temperature_change_event(entity, 10, now)
+    await send_temperature_change_event(entity, 16, now)
+    await hass.async_block_till_done()
+
+    assert entity.safety_manager.is_safety_detected is False
+    assert mock_ext_temp.state == 16.0
+
+    # Simulate the device resetting its external sensor value after timeout while room sensor stays silent
+    mock_ext_temp.set_native_value(0)
+    await hass.async_block_till_done()
+
+    stale_cycle_time = now + timedelta(minutes=35)
+    entity._set_now(stale_cycle_time)
+    await send_ext_temperature_change_event(entity, 10, stale_cycle_time)
+    await entity.async_control_heating(timestamp=stale_cycle_time)
+    await hass.async_block_till_done()
+
+    assert entity.safety_manager.is_safety_detected is True
+    assert entity.safety_state == STATE_ON
+    assert entity.vtherm_hvac_mode == VThermHvacMode_HEAT
+    assert entity.preset_mode == VThermPreset.SAFETY
+    # Stale temperature (16.0) must NOT be re-sent on entry or on later periodic refresh ticks
+    assert mock_ext_temp.state == 0
+
+    # Even if the underlying TRV reports IDLE on its internal sensor, safety stays active while room sensor is stale
+    fake_underlying_climate.set_hvac_action(HVACAction.IDLE)
+    later_cycle_time = stale_cycle_time + timedelta(minutes=35)
+    entity._set_now(later_cycle_time)
+    await send_ext_temperature_change_event(entity, 10, later_cycle_time)
+    await entity.async_control_heating(timestamp=later_cycle_time)
+    await hass.async_block_till_done()
+
+    assert entity.safety_manager.is_safety_detected is True
+    assert mock_ext_temp.state == 0
+
+    # A fresh room temperature exits safety mode and resumes synchronization immediately
+    recovery_time = later_cycle_time + timedelta(minutes=1)
+    entity._set_now(recovery_time)
+    await send_temperature_change_event(entity, 17.5, recovery_time)
+    await hass.async_block_till_done()
+
+    assert entity.safety_manager.is_safety_detected is False
+    assert entity.preset_mode == VThermPreset.COMFORT
+    assert mock_ext_temp.state == 17.5
+
+    entity.remove_thermostat()
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("expected_lingering_tasks", [True])
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_safety_over_climate_direct_valve_control(
+    hass: HomeAssistant,
+    fake_temp_sensor: MockTemperatureSensor,
+    fake_ext_temp_sensor: MockTemperatureSensor,
+):
+    """An over_climate VTherm with direct valve control enters safety mode even if climate reports IDLE and applies safety_default_on_percent."""
+    tz = get_tz(hass)  # pylint: disable=invalid-name
+    now: datetime = datetime.now(tz=tz)
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="TheOverClimateValveSafetyMock",
+        unique_id="uniqueIdValveSafety",
+        version=CONFIG_VERSION,
+        minor_version=CONFIG_MINOR_VERSION,
+        data={
+            CONF_NAME: "TheOverClimateValveSafetyMock",
+            CONF_THERMOSTAT_TYPE: CONF_THERMOSTAT_CLIMATE,
+            CONF_TEMP_SENSOR: "sensor.mock_temp_sensor",
+            CONF_EXTERNAL_TEMP_SENSOR: "sensor.mock_ext_temp_sensor",
+            CONF_CYCLE_MIN: 5,
+            CONF_TEMP_MIN: 15,
+            CONF_TEMP_MAX: 30,
+            CONF_STEP_TEMPERATURE: 0.1,
+            CONF_UNDERLYING_LIST: ["climate.mock_climate_valve_safety"],
+            CONF_AC_MODE: False,
+            CONF_AUTO_REGULATION_MODE: CONF_AUTO_REGULATION_VALVE,
+            CONF_AUTO_REGULATION_DTEMP: 0.0,
+            CONF_AUTO_REGULATION_PERIOD_MIN: 0,
+            CONF_PROP_FUNCTION: PROPORTIONAL_FUNCTION_TPI,
+            CONF_TPI_COEF_INT: 0.6,
+            CONF_TPI_COEF_EXT: 0.01,
+            CONF_OPENING_DEGREE_LIST: ["number.mock_opening_valve_safety"],
+            CONF_CLOSING_DEGREE_LIST: [],
+            CONF_SAFETY_DELAY_MIN: 5,
+            CONF_SAFETY_MIN_ON_PERCENT: 0.2,
+            CONF_SAFETY_DEFAULT_ON_PERCENT: 0.1,
+            CONF_USE_WINDOW_FEATURE: False,
+            CONF_USE_MOTION_FEATURE: False,
+            CONF_USE_POWER_FEATURE: False,
+            CONF_USE_PRESENCE_FEATURE: False,
+        },
+    )
+
+    fake_underlying_climate = await create_and_register_mock_climate(hass, "mock_climate_valve_safety", "MockClimateValveSafety", {}, VThermHvacMode_HEAT, HVACAction.IDLE)
+    mock_opening = await create_and_register_mock_number(hass, "mock_opening_valve_safety", "MockOpeningValveSafety", 0, 0, 100)
+
+    entity = await create_thermostat(hass, entry, "climate.theoverclimatevalvesafetymock", temps=default_temperatures)
+    now = datetime.now(tz=tz)
+    entity._set_now(now)
+
+    await entity.async_set_preset_mode(VThermPreset.COMFORT)
+    await entity.async_set_hvac_mode(VThermHvacMode_HEAT)
+    await send_ext_temperature_change_event(entity, 10, now)
+    await send_temperature_change_event(entity, 15, now)
+    await hass.async_block_till_done()
+
+    assert entity.safety_manager.is_safety_detected is False
+    assert entity.valve_open_percent == 100
+    assert mock_opening.state == 100
+
+    # Underlying climate reports IDLE while valve demand >= safety_min_on_percent and room temperature goes stale
+    fake_underlying_climate.set_hvac_action(HVACAction.IDLE)
+    mock_opening.set_native_value(0)
+    await hass.async_block_till_done()
+
+    stale_time = now + timedelta(minutes=6)
+    entity._set_now(stale_time)
+    await send_ext_temperature_change_event(entity, 10, stale_time)
+    await entity.async_control_heating(timestamp=stale_time)
+    await hass.async_block_till_done()
+
+    assert entity.safety_manager.is_safety_detected is True
+    assert entity.safety_state == STATE_ON
+    assert entity.vtherm_hvac_mode == VThermHvacMode_HEAT
+    assert entity.preset_mode == VThermPreset.SAFETY
+    assert entity.on_percent == 0.1
+    assert entity.valve_open_percent == 10
+    assert mock_opening.state == 10
+
+    # Fresh room temperature restores normal valve opening
+    recovery_time = stale_time + timedelta(minutes=1)
+    entity._set_now(recovery_time)
+    await send_temperature_change_event(entity, 15, recovery_time)
+    await hass.async_block_till_done()
+
+    assert entity.safety_manager.is_safety_detected is False
+    assert entity.preset_mode == VThermPreset.COMFORT
+    assert entity.valve_open_percent == 100
+    assert mock_opening.state == 100
+
+    entity.remove_thermostat()
+    await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
+async def test_safety_exits_when_default_on_percent_zero_and_effective_mode_off(hass: HomeAssistant):
+    """Ensure an effective OFF hvac_mode (e.g. from safety_default_on_percent == 0) still exits safety mode on fresh data."""
+    tz = get_tz(hass)
+    now = datetime(2024, 1, 1, 10, 0, 0, tzinfo=tz)
+
+    vtherm = MagicMock()
+    vtherm.now = now
+    vtherm.is_over_climate = False
+    vtherm.has_prop = True
+    vtherm.has_sync_entities = False
+    vtherm.requested_state = MagicMock(hvac_mode=VThermHvacMode_HEAT)
+    vtherm.hvac_mode = VThermHvacMode_HEAT
+    vtherm.hvac_action = HVACAction.HEATING
+    vtherm.proportional_algorithm = MagicMock(calculated_on_percent=0.5, on_percent=0.5)
+    vtherm.last_temperature_measure = now - timedelta(minutes=65)
+    vtherm.last_ext_temperature_measure = now
+    vtherm.current_temperature = 19.0
+    vtherm.current_outdoor_temperature = 5.0
+    vtherm.target_temperature = 21.0
+
+    manager = FeatureSafetyManager(vtherm, hass)
+    manager.post_init(
+        {
+            CONF_SAFETY_DELAY_MIN: 60,
+            CONF_SAFETY_MIN_ON_PERCENT: 0.2,
+            CONF_SAFETY_DEFAULT_ON_PERCENT: 0.0,
+        }
+    )
+
+    assert await manager.refresh_state() is True
+    assert manager.is_safety_detected is True
+    vtherm.set_safety.assert_called_once_with(0.0)
+
+    # Simulate effective hvac_mode becoming OFF while requested_state remains HEAT during safety_default_on_percent == 0
+    vtherm.hvac_mode = VThermHvacMode_OFF
+    vtherm.proportional_algorithm.calculated_on_percent = 0.0
+    vtherm.proportional_algorithm.on_percent = 0.0
+
+    # Fresh room temperature arrives -> safety must end despite effective hvac_mode == OFF
+    vtherm.now = now + timedelta(minutes=1)
+    vtherm.last_temperature_measure = vtherm.now
+    assert await manager.refresh_state() is False
+    assert manager.is_safety_detected is False
+    vtherm.unset_safety.assert_called_once()
