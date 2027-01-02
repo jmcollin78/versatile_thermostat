@@ -1,6 +1,6 @@
 # pylint: disable=line-too-long
 
-""" Implements the Safety as a Feature Manager"""
+"""Implements the Safety as a Feature Manager"""
 
 from typing import Any
 from homeassistant.const import (
@@ -21,7 +21,13 @@ from .commons_type import ConfigData
 
 from .base_manager import BaseFeatureManager
 from .vtherm_central_api import VersatileThermostatAPI
-from .vtherm_hvac_mode import VThermHvacMode
+from .vtherm_hvac_mode import (
+    VThermHvacMode,
+    VThermHvacMode_COOL,
+    VThermHvacMode_DRY,
+    VThermHvacMode_FAN_ONLY,
+    VThermHvacMode_OFF,
+)
 from vtherm_api.log_collector import get_vtherm_logger
 
 _LOGGER = get_vtherm_logger(__name__)
@@ -52,22 +58,12 @@ class FeatureSafetyManager(BaseFeatureManager):
     def post_init(self, entry_infos: ConfigData):
         """Reinit of the manager"""
         self._safety_delay_min = entry_infos.get(CONF_SAFETY_DELAY_MIN)
-        self._safety_min_on_percent = (
-            entry_infos.get(CONF_SAFETY_MIN_ON_PERCENT)
-            if entry_infos.get(CONF_SAFETY_MIN_ON_PERCENT) is not None
-            else DEFAULT_SAFETY_MIN_ON_PERCENT
-        )
+        self._safety_min_on_percent = entry_infos.get(CONF_SAFETY_MIN_ON_PERCENT) if entry_infos.get(CONF_SAFETY_MIN_ON_PERCENT) is not None else DEFAULT_SAFETY_MIN_ON_PERCENT
         self._safety_default_on_percent = (
-            entry_infos.get(CONF_SAFETY_DEFAULT_ON_PERCENT)
-            if entry_infos.get(CONF_SAFETY_DEFAULT_ON_PERCENT) is not None
-            else DEFAULT_SAFETY_DEFAULT_ON_PERCENT
+            entry_infos.get(CONF_SAFETY_DEFAULT_ON_PERCENT) if entry_infos.get(CONF_SAFETY_DEFAULT_ON_PERCENT) is not None else DEFAULT_SAFETY_DEFAULT_ON_PERCENT
         )
 
-        if (
-            self._safety_delay_min is not None
-            and self._safety_default_on_percent is not None
-            and self._safety_default_on_percent is not None
-        ):
+        if self._safety_delay_min is not None and self._safety_default_on_percent is not None and self._safety_default_on_percent is not None:
             self._safety_state = STATE_UNKNOWN
             self._is_configured = True
 
@@ -84,11 +80,52 @@ class FeatureSafetyManager(BaseFeatureManager):
     def stop_listening(self):
         """Stop listening and remove the eventual timer still running"""
 
+    def _evaluate_safety_conditions(self) -> tuple[bool, bool, bool, float, float]:
+        """Evaluate safety trigger conditions without mutating manager state."""
+        now = self._vtherm.now
+        current_tz = dt_util.get_time_zone(self._hass.config.time_zone)
+
+        delta_temp = (now - self._vtherm.last_temperature_measure.replace(tzinfo=current_tz)).total_seconds() / 60.0 if self._vtherm.last_temperature_measure is not None else 0.0
+        delta_ext_temp = (
+            (now - self._vtherm.last_ext_temperature_measure.replace(tzinfo=current_tz)).total_seconds() / 60.0 if self._vtherm.last_ext_temperature_measure is not None else 0.0
+        )
+
+        temp_cond: bool = delta_temp > self._safety_delay_min or (self._is_outdoor_checked and delta_ext_temp > self._safety_delay_min)
+        climate_cond: bool = (
+            self._vtherm.is_over_climate
+            and not self._vtherm.has_prop
+            and self._vtherm.has_sync_entities is True
+            and self._vtherm.requested_state.hvac_mode
+            not in [
+                VThermHvacMode_OFF,
+                VThermHvacMode_COOL,
+                VThermHvacMode_FAN_ONLY,
+                VThermHvacMode_DRY,
+            ]
+            and self._vtherm.hvac_action != HVACAction.COOLING
+        )
+        switch_cond: bool = (
+            self._vtherm.has_prop
+            and self._vtherm.proportional_algorithm is not None
+            and self._vtherm.proportional_algorithm.calculated_on_percent is not None
+            and self._vtherm.proportional_algorithm.calculated_on_percent >= self._safety_min_on_percent
+        )
+        return temp_cond, climate_cond, switch_cond, delta_temp, delta_ext_temp
+
+    def is_safety_pending(self) -> bool:
+        """Return True if safety mode would trigger on the current state without mutating manager state."""
+        if not self._is_configured or self.is_safety_detected:
+            return False
+        if self._vtherm.requested_state.hvac_mode == VThermHvacMode_OFF or self._vtherm.hvac_mode == VThermHvacMode_OFF or self._vtherm.last_temperature_measure is None:
+            return False
+
+        temp_cond, climate_cond, switch_cond, _, _ = self._evaluate_safety_conditions()
+        return bool(temp_cond and (climate_cond or switch_cond))
+
     @overrides
     async def refresh_state(self) -> bool:
         """Check the safety and an eventual action
         Return True is safety should be active"""
-
         if not self._is_configured:
             _LOGGER.debug("%s - safety is disabled (or not configured)", self)
             return False
@@ -100,36 +137,11 @@ class FeatureSafetyManager(BaseFeatureManager):
             _LOGGER.debug("%s - safety is OFF because requested_state is OFF", self)
             return False
 
-        now = self._vtherm.now
         current_tz = dt_util.get_time_zone(self._hass.config.time_zone)
-
         is_safety_detected = self.is_safety_detected
-
-        delta_temp = (
-            now - self._vtherm.last_temperature_measure.replace(tzinfo=current_tz)
-        ).total_seconds() / 60.0
-        delta_ext_temp = (
-            now - self._vtherm.last_ext_temperature_measure.replace(tzinfo=current_tz)
-        ).total_seconds() / 60.0
-
         mode_cond = self._vtherm.hvac_mode != VThermHvacMode_OFF
 
-        temp_cond: bool = delta_temp > self._safety_delay_min or (self._is_outdoor_checked and delta_ext_temp > self._safety_delay_min)
-        climate_cond: bool = (
-            self._vtherm.is_over_climate
-            and self._vtherm.hvac_action
-            not in [
-                HVACAction.COOLING,
-                HVACAction.IDLE,
-            ]
-        )
-        switch_cond: bool = (
-            not self._vtherm.is_over_climate
-            and self._vtherm.has_prop
-            and self._vtherm.proportional_algorithm is not None
-            and self._vtherm.proportional_algorithm.calculated_on_percent
-            >= self._safety_min_on_percent
-        )
+        temp_cond, climate_cond, switch_cond, delta_temp, delta_ext_temp = self._evaluate_safety_conditions()
 
         _LOGGER.debug(
             "%s - checking safety delta_temp=%.1f delta_ext_temp=%.1f mod_cond=%s temp_cond=%s climate_cond=%s switch_cond=%s",
@@ -142,8 +154,9 @@ class FeatureSafetyManager(BaseFeatureManager):
             switch_cond,
         )
 
-        # Issue 99 - a climate is regulated by the device itself and not by VTherm. So a VTherm should never be in safety !
-        should_climate_be_in_safety = False  # temp_cond and climate_cond
+        # Self-regulated over_climate devices rely on their own internal sensor unless VTherm
+        # synchronizes the room temperature to the device or drives the valve opening directly.
+        should_climate_be_in_safety = temp_cond and climate_cond
         should_switch_be_in_safety = temp_cond and switch_cond
         should_be_in_safety = should_climate_be_in_safety or should_switch_be_in_safety
 
@@ -176,12 +189,8 @@ class FeatureSafetyManager(BaseFeatureManager):
             self._vtherm.send_event(
                 EventType.TEMPERATURE_EVENT,
                 {
-                    "last_temperature_measure": self._vtherm.last_temperature_measure.replace(
-                        tzinfo=current_tz
-                    ).isoformat(),
-                    "last_ext_temperature_measure": self._vtherm.last_ext_temperature_measure.replace(
-                        tzinfo=current_tz
-                    ).isoformat(),
+                    "last_temperature_measure": self._vtherm.last_temperature_measure.replace(tzinfo=current_tz).isoformat(),
+                    "last_ext_temperature_measure": self._vtherm.last_ext_temperature_measure.replace(tzinfo=current_tz).isoformat(),
                     "current_temp": self._vtherm.current_temperature,
                     "current_ext_temp": self._vtherm.current_outdoor_temperature,
                     "target_temp": self._vtherm.target_temperature,

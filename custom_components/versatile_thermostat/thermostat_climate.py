@@ -223,10 +223,14 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             )
             return
 
-        if not compute_only and self.vtherm_hvac_mode not in (VThermHvacMode_HEAT, VThermHvacMode_COOL):
+        if not compute_only and (
+            self._safety_manager.is_safety_detected
+            or self.vtherm_hvac_mode not in (VThermHvacMode_HEAT, VThermHvacMode_COOL)
+        ):
             _LOGGER.debug(
-                "%s - auto-regulation is disabled cause VTherm hvac_mode is %s (not heat nor cool). Sending the raw target temperature",
+                "%s - auto-regulation is disabled (safety=%s, hvac_mode=%s). Sending the raw target temperature",
                 self,
+                self._safety_manager.is_safety_detected,
                 self.vtherm_hvac_mode,
             )
             # Outside of heat/cool the device is active but must receive the original
@@ -719,10 +723,15 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
             _LOGGER.debug("%s - async_control_heating is called but the entity is not initialized yet. Skip the cycle", self)
             return False
 
+        safety_pending = bool(timestamp and self._safety_manager.is_safety_pending())
+
         # A stable room temperature fires no event, so the device temperature is refreshed here
-        last_sync = self._last_device_temp_sync
-        if self.has_sync_entities and (last_sync is None or (self.now - last_sync).total_seconds() >= SYNC_DEVICE_TEMP_REFRESH_SEC):
-            await self.synchronize_device_temperature()
+        if self._safety_manager.is_safety_detected or safety_pending:
+            self._last_device_temp_sync = None
+        else:
+            last_sync = self._last_device_temp_sync
+            if self.has_sync_entities and (last_sync is None or (self.now - last_sync).total_seconds() >= SYNC_DEVICE_TEMP_REFRESH_SEC):
+                await self.synchronize_device_temperature()
 
         # Check if an external auto-start/stop manager requests a state change.
         # Suspended while overpowering is active so auto_start_stop never evaluates power_temp.
@@ -741,7 +750,8 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         # Continue the normal async_control_heating
 
         # Send the regulated temperature to the underlyings
-        await self._send_regulated_temperature(force=force, _command_cause=_command_cause)
+        if not safety_pending:
+            await self._send_regulated_temperature(force=force, _command_cause=_command_cause)
 
         ret = await super().async_control_heating(timestamp=timestamp, force=force)
 
@@ -755,6 +765,10 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         Return the function to dearm (clear) the window auto check"""
 
         ret = await super()._async_temperature_changed(event)
+
+        new_state: State = event.data.get("new_state")
+        if new_state is None or new_state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return ret
 
         # Synchronize the device temperature if needed
         await self.synchronize_device_temperature()
@@ -771,6 +785,11 @@ class ThermostatOverClimate(BaseThermostat[UnderlyingClimate]):
         # The next temperature change will synchronize the device once the VTherm is ready.
         if not self.is_ready:
             _LOGGER.debug("%s - VTherm is not ready. Skip the device temperature synchronization", self)
+            return
+
+        if self._safety_manager.is_safety_detected:
+            _LOGGER.debug("%s - VTherm is in safety mode. Skip the device temperature synchronization", self)
+            self._last_device_temp_sync = None
             return
 
         self._last_device_temp_sync = self.now

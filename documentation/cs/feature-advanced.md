@@ -16,7 +16,7 @@ Výzva spočívá v tom, že některé teploměry—zejména ty na baterie—pos
 
 Pokud má váš teploměr atribut `last seen` indikující čas posledního kontaktu, můžete jej specifikovat v hlavních atributech _VTherm_ pro výrazné snížení falešných aktivací Bezpečnostního režimu. Viz [konfigurace](base-attributes.md#volba-základních-atributů) a [řešení problémů](troubleshooting.md#proč-můj-versatile-thermostat-přejde-do-režimu-bezpečnosti-).
 
-Pro _VTherm_ typu `over_climate`, které se samo-regulují, je Bezpečnostní režim deaktivován. V tomto případě není žádné nebezpečí, pouze riziko nesprávné teploty.
+Pro _VTherm_ typu `over_climate`, které regulují podle vlastního senzoru zařízení (bez přímého řízení ventilu a bez synchronizace interní teploty zařízení), je Bezpečnostní režim deaktivován, protože hrozí pouze nekomfortní teplota. Při přímém řízení ventilu nastaví Bezpečnostní režim otevření ventilu na `safety_default_on_percent`; při synchronizaci interní teploty zařízení zastaví odesílání neaktuální teploty místnosti, aby zařízení přešlo na vlastní senzor.
 
 ## Pokročilá nastavení
 

@@ -61,7 +61,7 @@ A particular challenge comes from battery-powered sensors that only send data wh
 
 ### Limitations
 
-- **_VTherm_ of type `over_climate` self-regulated**: safety mode is automatically disabled. Indeed, there is no danger risk if the equipment regulates itself (it maintains its own temperature). The only risk is an uncomfortable temperature, not a physical danger.
+- **_VTherm_ of type `over_climate` self-regulated on its own sensor**: safety mode is automatically disabled when neither direct valve control nor internal device temperature synchronization is used. In that case the equipment regulates itself on its own internal sensor, so the only risk is an uncomfortable temperature rather than runaway heating. When direct valve control is active, safety mode applies `safety_default_on_percent` to the valve opening; when internal device temperature synchronization is active, safety mode stops sending stale room temperatures so the device can fall back to its own sensor.
 
 ## Configuration
 

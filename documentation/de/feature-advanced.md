@@ -61,7 +61,7 @@ Eine besondere Herausforderung stellen batteriebetriebene Sensoren dar, die nur 
 
 ### Einschränkungen
 
-- **_VTherm_ vom Typ `over_climate` mit Selbstregulierung**: der Sicherheitsmodus ist automatisch deaktiviert. Es gibt kein Risiko, wenn sich das Gerät selbst regelt (es behält seine eigene Temperatur). Das einzige Risiko ist eine unbequeme Temperatur, kein physisches Risiko.
+- **_VTherm_ vom Typ `over_climate` mit Regelung über den eigenen Gerätesensor**: der Sicherheitsmodus ist automatisch deaktiviert, sofern weder direkte Ventilsteuerung noch Synchronisierung der internen Gerätetemperatur aktiviert ist. In diesem Fall regelt sich das Gerät über seinen eigenen Sensor selbst, sodass lediglich eine unkomfortable Temperatur droht. Mit direkter Ventilsteuerung begrenzt der Sicherheitsmodus die Ventilöffnung auf `safety_default_on_percent`; mit Synchronisierung der Gerätetemperatur stoppt der Sicherheitsmodus das Senden veralteter Raumtemperaturen, damit das Gerät auf seinen internen Sensor zurückfällt.
 
 ## Konfiguration
 

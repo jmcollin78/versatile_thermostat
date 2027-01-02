@@ -61,7 +61,7 @@ Szczególnym wyzwaniem są czujniki zasilane baterią, które wysyłają dane ty
 
 ### Ograniczenia
 
-- **_VTherm_ typu `over_climate` autoregulatora**: tryb bezpieczeństwa jest automatycznie wyłączony. Nie ma ryzyka, jeśli urządzenie reguluje się samo (utrzymuje własną temperaturę). Jedynym ryzykiem jest niekomfortowa temperatura, nie zagrożenie fizyczne.
+- **_VTherm_ typu `over_climate` regulowany własnym czujnikiem urządzenia**: tryb bezpieczeństwa jest automatycznie wyłączony, gdy nie jest używane ani bezpośrednie sterowanie zaworem, ani synchronizacja wewnętrznej temperatury urządzenia. Urządzenie reguluje się wtedy na podstawie własnego czujnika, więc jedynym ryzykiem jest niekomfortowa temperatura. Przy bezpośrednim sterowaniu zaworem tryb bezpieczeństwa ustawia otwarcie zaworu na `safety_default_on_percent`, a przy synchronizacji temperatury urządzenia wstrzymuje wysyłanie nieaktualnej temperatury pokojowej, aby urządzenie mogło wrócić do własnego czujnika.
 
 ## Konfiguracja
 

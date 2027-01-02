@@ -2,25 +2,35 @@
 
 ## Purpose
 
-Defines stale-sensor safety mode for proportional thermostats, the expected state a cycling switch adopts at startup, automatic repair of divergent underlying device states, and user/automation lock protection with optional PIN codes and auto-relock.
+Defines stale-sensor safety mode for proportional and device-temperature-synchronized thermostats, the expected state a cycling switch adopts at startup, automatic repair of divergent underlying device states, and user/automation lock protection with optional PIN codes and auto-relock.
 
 ## Requirements
 
 ### Requirement: Stale temperature sensor safety mode
-For active proportional thermostats whose calculated `on_percent >= safety_min_on_percent`, the thermostat SHALL enter safety mode when room temperature age (or outdoor temperature age when outdoor check is enabled) exceeds `safety_delay_min`, applying `safety_default_on_percent` (forcing `off` if `<= 0`, else the hidden `safety` preset), updating the safety binary sensor, and firing temperature and safety events.
+For active proportional thermostats (`over_switch`, `over_valve`, and `over_climate` with direct valve control) whose calculated `on_percent >= safety_min_on_percent`, and for active heating `over_climate` thermostats configured with device temperature synchronization (`sync_device_internal_temp`), the thermostat SHALL enter safety mode when room temperature age (or outdoor temperature age when outdoor check is enabled) exceeds `safety_delay_min`. Proportional thermostats SHALL apply `safety_default_on_percent` (forcing `off` if `<= 0`, else the hidden `safety` preset). Synchronized `over_climate` thermostats SHALL stop sending stale device temperature updates and send the raw target setpoint (forcing `off` if `safety_default_on_percent <= 0`, else keeping heating active in the hidden `safety` preset so the underlying climate device can fall back to its internal sensor). Self-regulated `over_climate` thermostats without direct valve control or device temperature synchronization SHALL NOT enter safety mode.
 
 #### Scenario: Stale room sensor triggers proportional safety mode
 - **GIVEN** an active `over_switch` thermostat with `safety_delay_min=60`, `safety_min_on_percent=0.5`, `safety_default_on_percent=0.1`, and calculated demand `0.7`
 - **WHEN** 65 minutes elapse since the last room temperature update
 - **THEN** safety mode activates, effective power is forced to `0.1`, effective preset becomes `safety`, the safety binary sensor reports `on`, and temperature and safety start events are fired
 
+#### Scenario: Direct-valve over-climate enters safety mode even when underlying climate reports idle
+- **GIVEN** an active `over_climate` thermostat with direct valve control (`auto_regulation_valve`), `safety_delay_min=5`, `safety_min_on_percent=0.2`, `safety_default_on_percent=0.1`, calculated demand `1.0`, and an underlying climate reporting `idle`
+- **WHEN** more than 5 minutes elapse since the last room temperature update
+- **THEN** safety mode activates, effective preset becomes `safety`, and the valve opening is commanded to `10%`
+
+#### Scenario: Synchronized over-climate stops sending stale device temperatures in safety mode
+- **GIVEN** an active heating `over_climate` thermostat with `sync_device_internal_temp` enabled, `safety_delay_min=5`, and `safety_default_on_percent=0.1`
+- **WHEN** more than 5 minutes elapse since the last room temperature update and periodic control cycles run
+- **THEN** safety mode activates, effective HVAC mode remains `heat` with preset `safety`, no stale temperature or calibration offset is written to the synchronized entity, and synchronization resumes once a fresh temperature measurement arrives
+
 #### Scenario: Last-seen sensor refreshes freshness and exits safety mode
 - **GIVEN** a thermostat in safety mode with `last_seen_temperature_sensor_entity_id` configured
 - **WHEN** the last-seen sensor updates to a valid non-unknown state
 - **THEN** the room temperature freshness timestamp updates to the event's `last_updated` time and safety mode ends with a safety end event
 
-#### Scenario: Safety mode never triggers on setpoint-only over-climate thermostats
-- **GIVEN** a setpoint-only `over_climate` thermostat whose room temperature sensor has not updated for more than `safety_delay_min`
+#### Scenario: Safety mode never triggers on self-regulated over-climate thermostats without sync or valve control
+- **GIVEN** a setpoint-only `over_climate` thermostat without device temperature synchronization or direct valve control whose room temperature sensor has not updated for more than `safety_delay_min`
 - **WHEN** safety evaluation runs
 - **THEN** safety mode remains `off`
 
