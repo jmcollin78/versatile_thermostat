@@ -4,6 +4,27 @@ All notable changes to Versatile Thermostat are recorded in this file. It is the
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow `MAJOR.MINOR.PATCH`. Versions are listed newest first. The published releases, their assets, the complete list of merged pull requests and the comparison links between versions are on the [GitHub releases page](https://github.com/jmcollin78/versatile_thermostat/releases/).
 
+## [14.0.0] - 2027-01-02
+
+> **Breaking changes & compatibility warnings**:
+> - **Activity state semantics**: `device_actives` and `is_device_active` describe observed underlying activity, not eligibility to request the central boiler. Use `devices_calling_for_boiler` and `is_calling_for_boiler` for boiler demand. Update automations and dashboards that used activity state as a boiler-demand indicator. No stored configuration migration is required.
+> - **Sleeping direct-valve thermostats**: reported-open valves remain observable during sleep but do not contribute to central boiler demand or electrical load-shedding gain. Sleeping direct-valve thermostats are not selected for load shedding.
+
+- **Boiler demand and power**: central boiler decisions distinguish observed activity from boiler eligibility; power contributions and load-shedding calculations follow eligible underlying devices (#2418).
+- **Direct-valve activity**: valve activity reflects reported opening independently of thermostat mode; boiler eligibility and HVAC action follow the associated climate and operating state (#2418).
+- **Underlying climate actions**: `HVACAction.PREHEATING` is normalized to `HVACAction.HEATING`; defrosting remains observable activity without boiler eligibility, and distinct nonthermal actions aggregate safely to an unknown action (#2418).
+- **Window-off delay after restart**: a previously detected open window keeps its state until the complete configured `window_off_delay` elapses after the sensor reports an available `off` state, and pending timers remain isolated from unrelated sensor changes (#2440, fixes #2439).
+- **Valve recalibration**: incorrect-state repair is suspended during recalibration and resumes after state restoration; open valves remain observable without calling the central boiler (#2418).
+- **Per-device setpoint diagnostics**: restore `underlying_temperature_tracking.underlyings[entity_id].last_sent_temperature` under `vtherm_over_climate` for automations that compare device setpoints (#2432, fixes #2378).
+- **Reliable restart commands**: heat and cool modes sent during restart are carried by the next temperature command; delayed repair restores mode and setpoint sequentially, and redundant setpoint resends are suppressed when state already matches (#2325, fixes #2310 and #2336).
+- **Central boiler decision plugins**: a plugin can decide whether to activate the central boiler or defer to configured thresholds; without a registered plugin the threshold-based decision remains unchanged (#2358, closes #2352). This requires `vtherm_api` 0.15.0 or later.
+- **Central mode propagation**: selection changes publish immediately, notifications reach thermostats concurrently, reload reapplies the selected mode before the first calculation, and overlapping requests preserve the latest choice (#2417 and #2421, fixes #2398).
+- **Preset after manual override**: selecting the previous preset again ends the manual override and reapplies that preset's temperature (#2425, fixes #2422).
+- **YAML configuration on reload**: retain the global configuration when the last thermostat entry is reloaded, preserving expert regulation and other settings (#2407, fixes #2406).
+- **Open-valve startup protection**: avoid closing open valves before the first central demand calculation (#2394, fixes #2343).
+- **Central boiler climate tests**: stabilize central boiler state propagation across climate underlyings (#2436, fixes #2397).
+- **Maintenance**: remove the unsupported PreCompact prompt hook (#2420, fixes #2419).
+
 ## [14.0.0-beta1] - 2026-12-30
 
 > **Breaking changes & compatibility warnings**:
