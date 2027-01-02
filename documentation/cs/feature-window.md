@@ -30,6 +30,8 @@ Podobně, když detektor přepne na zavřeno:
 1. _VTherm_ čeká specifikované zpoždění.
 2. Pokud je okno stále zavřené po zpoždění, stav před otevřením okna je obnoven.
 
+Po restartu Home Assistantu zůstane akce otevřeného okna aktivní, pokud již bylo otevřené okno detekováno a senzor hlásí zavřeno. Celé zpoždění zavření začne znovu od chvíle, kdy je senzor poprvé dostupný se stavem `off`.
+
 ## Auto režim
 V auto režimu je konfigurace následující:
 

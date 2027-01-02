@@ -2,7 +2,7 @@
 
 # pylint: disable=line-too-long
 
-from typing import Any
+from typing import Any, Callable
 from datetime import timedelta
 
 from homeassistant.const import (
@@ -64,6 +64,7 @@ class FeatureWindowManager(BaseFeatureManager):
         self._window_off_delay_sec: int | None = 0
         self._is_configured: bool = False
         self._is_window_auto_configured: bool = False
+        self._window_state_restored: bool = False
         self._window_call_cancel: callable = None
         self._window_observation_generation = 0
 
@@ -74,6 +75,7 @@ class FeatureWindowManager(BaseFeatureManager):
 
         self._window_auto_state = STATE_UNAVAILABLE
         self._window_state = STATE_UNAVAILABLE
+        self._window_state_restored = False
 
         self._window_sensor_entity_id = entry_infos.get(CONF_WINDOW_SENSOR)
         self._window_delay_sec = entry_infos.get(CONF_WINDOW_DELAY)
@@ -129,7 +131,15 @@ class FeatureWindowManager(BaseFeatureManager):
         # Try to get last window bypass state
         old_state = await self._vtherm.async_get_last_state()
         old_attributes = getattr(old_state, "attributes", None) or {}
-        self._is_window_bypass = (old_attributes.get("window_manager") or {}).get("is_window_bypass") is True
+        window_attributes = old_attributes.get("window_manager") or {}
+        self._is_window_bypass = window_attributes.get("is_window_bypass") is True
+        if (
+            self._is_configured
+            and self._window_sensor_entity_id is not None
+            and window_attributes.get("window_state") == STATE_ON
+        ):
+            self._window_state = STATE_ON
+            self._window_state_restored = True
 
         if self._is_configured:
             self.stop_listening()
@@ -141,6 +151,13 @@ class FeatureWindowManager(BaseFeatureManager):
                         self._window_sensor_changed,
                     )
                 )
+                window_state = self.hass.states.get(self._window_sensor_entity_id)
+                if (
+                    self._window_state_restored
+                    and window_state is not None
+                    and window_state.state == STATE_OFF
+                ):
+                    self._schedule_window_observation(STATE_OFF)
 
     @overrides
     def stop_listening(self):
@@ -171,6 +188,15 @@ class FeatureWindowManager(BaseFeatureManager):
                 STATE_UNAVAILABLE,
                 STATE_UNKNOWN,
             ):
+                if (
+                    self._window_state_restored
+                    and self._window_state == STATE_ON
+                    and window_state.state == STATE_OFF
+                ):
+                    if self._window_call_cancel is None:
+                        self._schedule_window_observation(STATE_OFF)
+                    return False
+
                 _LOGGER.debug(
                     "%s - Window state have been retrieved: %s",
                     self,
@@ -209,9 +235,12 @@ class FeatureWindowManager(BaseFeatureManager):
             self._invalidate_window_observation()
             return no_window_condition
 
+        return self._schedule_window_observation(new_state.state)
+
+    def _schedule_window_observation(self, expected_state: str) -> Callable[[Any], Any]:
+        """Schedule a delayed observation of the expected window sensor state."""
         self._invalidate_window_observation()
-        delay = self._window_delay_sec if new_state.state == STATE_ON else self._window_off_delay_sec
-        expected_state = new_state.state
+        delay = self._window_delay_sec if expected_state == STATE_ON else self._window_off_delay_sec
         generation = self._window_observation_generation
 
         async def try_window_condition(_):
@@ -245,6 +274,8 @@ class FeatureWindowManager(BaseFeatureManager):
                 )
                 # We change the state but we don't apply the change
                 self._window_state = expected_state
+                if expected_state != STATE_ON:
+                    self._window_state_restored = False
             else:
                 await self.update_window_state(expected_state)
 
@@ -272,6 +303,8 @@ class FeatureWindowManager(BaseFeatureManager):
             write_event_log(_LOGGER, self._vtherm, f"Window is detected as open ({self._window_action})")
 
         self._window_state = new_state
+        if new_state != STATE_ON:
+            self._window_state_restored = False
         if old_state != new_state:
             if self._vtherm.auto_start_stop_manager:
                 # because window may have an impact on auto-start/stop
